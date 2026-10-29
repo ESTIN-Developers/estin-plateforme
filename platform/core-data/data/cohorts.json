@@ -1,0 +1,182 @@
+[
+  {
+    "id": "pro-2026-1cp",
+    "code": "1CP",
+    "label": "1re année cycle préparatoire (2026-2027)",
+    "level": "1CP",
+    "cycle": "preparatory",
+    "departmentId": "dep-cp",
+    "academicYearId": "au-2026-2027",
+    "groups": [
+      {
+        "id": "grp-2026-1cp-g1",
+        "code": "G1",
+        "label": "Groupe 1"
+      },
+      {
+        "id": "grp-2026-1cp-g2",
+        "code": "G2",
+        "label": "Groupe 2"
+      }
+    ],
+    "studentCount": 24
+  },
+  {
+    "id": "pro-2026-2cp",
+    "code": "2CP",
+    "label": "2e année cycle préparatoire (2026-2027)",
+    "level": "2CP",
+    "cycle": "preparatory",
+    "departmentId": "dep-cp",
+    "academicYearId": "au-2026-2027",
+    "groups": [
+      {
+        "id": "grp-2026-2cp-g1",
+        "code": "G1",
+        "label": "Groupe 1"
+      },
+      {
+        "id": "grp-2026-2cp-g2",
+        "code": "G2",
+        "label": "Groupe 2"
+      }
+    ],
+    "studentCount": 20
+  },
+  {
+    "id": "pro-2026-1cs-ia",
+    "code": "1CS-IA",
+    "label": "1re année cycle supérieur — Intelligence artificielle et science des données (2026-2027)",
+    "level": "1CS",
+    "cycle": "higher",
+    "departmentId": "dep-ia",
+    "academicYearId": "au-2026-2027",
+    "groups": [
+      {
+        "id": "grp-2026-1cs-ia-g1",
+        "code": "G1",
+        "label": "Groupe 1"
+      }
+    ],
+    "studentCount": 10
+  },
+  {
+    "id": "pro-2026-1cs-cyb",
+    "code": "1CS-CYB",
+    "label": "1re année cycle supérieur — Cybersécurité (2026-2027)",
+    "level": "1CS",
+    "cycle": "higher",
+    "departmentId": "dep-cyb",
+    "academicYearId": "au-2026-2027",
+    "groups": [
+      {
+        "id": "grp-2026-1cs-cyb-g1",
+        "code": "G1",
+        "label": "Groupe 1"
+      }
+    ],
+    "studentCount": 10
+  },
+  {
+    "id": "pro-2026-2cs-ia",
+    "code": "2CS-IA",
+    "label": "2e année cycle supérieur — Intelligence artificielle et science des données (2026-2027)",
+    "level": "2CS",
+    "cycle": "higher",
+    "departmentId": "dep-ia",
+    "academicYearId": "au-2026-2027",
+    "groups": [
+      {
+        "id": "grp-2026-2cs-ia-g1",
+        "code": "G1",
+        "label": "Groupe 1"
+      }
+    ],
+    "studentCount": 9
+  },
+  {
+    "id": "pro-2026-2cs-cyb",
+    "code": "2CS-CYB",
+    "label": "2e année cycle supérieur — Cybersécurité (2026-2027)",
+    "level": "2CS",
+    "cycle": "higher",
+    "departmentId": "dep-cyb",
+    "academicYearId": "au-2026-2027",
+    "groups": [
+      {
+        "id": "grp-2026-2cs-cyb-g1",
+        "code": "G1",
+        "label": "Groupe 1"
+      }
+    ],
+    "studentCount": 9
+  },
+  {
+    "id": "pro-2026-3cs-ia",
+    "code": "3CS-IA",
+    "label": "3e année cycle supérieur — Intelligence artificielle et science des données (2026-2027)",
+    "level": "3CS",
+    "cycle": "higher",
+    "departmentId": "dep-ia",
+    "academicYearId": "au-2026-2027",
+    "groups": [
+      {
+        "id": "grp-2026-3cs-ia-g1",
+        "code": "G1",
+        "label": "Groupe 1"
+      }
+    ],
+    "studentCount": 8
+  },
+  {
+    "id": "pro-2026-3cs-cyb",
+    "code": "3CS-CYB",
+    "label": "3e année cycle supérieur — Cybersécurité (2026-2027)",
+    "level": "3CS",
+    "cycle": "higher",
+    "departmentId": "dep-cyb",
+    "academicYearId": "au-2026-2027",
+    "groups": [
+      {
+        "id": "grp-2026-3cs-cyb-g1",
+        "code": "G1",
+        "label": "Groupe 1"
+      }
+    ],
+    "studentCount": 8
+  },
+  {
+    "id": "pro-2025-3cs-ia",
+    "code": "3CS-IA",
+    "label": "3e année cycle supérieur — Intelligence artificielle et science des données (2025-2026)",
+    "level": "3CS",
+    "cycle": "higher",
+    "departmentId": "dep-ia",
+    "academicYearId": "au-2025-2026",
+    "groups": [
+      {
+        "id": "grp-2025-3cs-ia-g1",
+        "code": "G1",
+        "label": "Groupe 1"
+      }
+    ],
+    "studentCount": 4
+  },
+  {
+    "id": "pro-2025-3cs-cyb",
+    "code": "3CS-CYB",
+    "label": "3e année cycle supérieur — Cybersécurité (2025-2026)",
+    "level": "3CS",
+    "cycle": "higher",
+    "departmentId": "dep-cyb",
+    "academicYearId": "au-2025-2026",
+    "groups": [
+      {
+        "id": "grp-2025-3cs-cyb-g1",
+        "code": "G1",
+        "label": "Groupe 1"
+      }
+    ],
+    "studentCount": 4
+  }
+]
