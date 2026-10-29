@@ -12,7 +12,8 @@ automatiquement l'est dans la CI.
 
 `platform/shell/` : application hôte (menu, mise en page, navigation entre modules), design system,
 gabarit de module, pipeline CI/CD, environnements (dont staging). Clients : toutes les équipes.
-P3 est aussi responsable de la structure du monorepo et de `.github/`.
+P3 est aussi responsable de la structure du monorepo, de la configuration racine (`package.json`,
+`pnpm-workspace.yaml`, `nx.json`, `tsconfig.base.json`) et de `.github/`.
 
 ## Livrables du Sprint 0
 
@@ -20,8 +21,11 @@ P3 est aussi responsable de la structure du monorepo et de `.github/`.
 - [ ] Schéma JSON du format d'erreur commun `{ code, message, detail }`
 - [ ] Guide d'intégration d'un module (README pas à pas)
 - [ ] Spécification des premiers composants du design system : boutons, formulaires, tableaux, mise en page
-- [ ] Gabarit de module (frontend et backend) avec exemple « Hello module » — **après acceptation de l'ADR-0002**
-- [ ] Pipeline CI minimal : lint, tests, build à chaque PR — **après acceptation de l'ADR-0002**
+- [ ] Espace de travail pnpm + Nx à la racine, avec `enforce-module-boundaries`
+- [ ] Coque Next.js et application NestJS hôtes (guard global « fermé par défaut »)
+- [ ] Gabarit de module (frontend et backend) avec exemple « Hello module »
+- [ ] Pipeline CI minimal : lint, tests, build à chaque PR (GitHub Actions)
+- [ ] `docker-compose` de développement (PostgreSQL, Keycloak, Caddy)
 
 ## Interfaces
 

@@ -11,4 +11,4 @@ Cycle de vie : `Proposé` → `Accepté` ou `Rejeté` → éventuellement `Rempl
 | N° | Titre | Statut |
 |---|---|---|
 | [0001](0001-monolithe-modulaire.md) | Monolithe modulaire dans un monorepo | Accepté |
-| [0002](0002-stack-technique.md) | Stack technique | Proposé — à trancher au comité |
+| [0002](0002-stack-technique.md) | Stack technique (TypeScript, NestJS, Next.js, Nx) | Accepté |

@@ -20,10 +20,14 @@ Ce dépôt est partagé par plusieurs équipes, humaines et sessions Claude. Le 
 
 ## Stack
 
-La stack technique n'est pas encore choisie (voir `docs/adr/0002-stack-technique.md`).
-Tant qu'elle ne l'est pas, ne produire que des livrables indépendants de la stack : contrats
-OpenAPI 3.1, schémas JSON, configurations Keycloak, données fictives (JSON/CSV), diagrammes,
-documentation, ADR.
+Stack acceptée : voir `docs/adr/0002-stack-technique.md` (TypeScript, NestJS, Next.js, pnpm + Nx,
+PostgreSQL + Prisma, Keycloak, Caddy, GitHub Actions, Docker Compose).
+
+- La configuration racine appartient à P3 : `package.json`, `pnpm-workspace.yaml`, `nx.json`,
+  `tsconfig.base.json`, `.github/workflows/`. Les autres équipes n'y touchent pas ; elles demandent
+  via `docs/coordination/interfaces.md`.
+- Chaque paquet a son propre `package.json`, nommé `@estin/<périmètre>-<nom>`, dans le dossier de son équipe.
+- Ne pas ajouter de brique hors de cette stack sans ADR.
 
 ## Conventions
 

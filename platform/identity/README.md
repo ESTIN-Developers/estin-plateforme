@@ -19,6 +19,7 @@ vérification des jetons. Clients : toutes les équipes.
 - [ ] Comptes de test pour chaque rôle (fictifs), alignés sur les identifiants du jeu de données de P2
 - [ ] Règles de nommage des routes derrière la passerelle (`/api/v1/<module>/…`)
 - [ ] Configuration Keycloak exportable (realm de développement) servant de « faux serveur » d'authentification
+- [ ] Bibliothèque de vérification des jetons pour NestJS (`@estin/identity-auth`) : guard, décorateur `@Roles(...)`, accès à l'utilisateur courant
 
 ## Interfaces
 

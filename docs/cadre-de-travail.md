@@ -76,7 +76,7 @@ modification cassante passe par `/v2` et une annonce au Scrum of Scrums au moins
 | Documentation | README par module ; ADR (une page par décision) |
 | Données | Fictives uniquement (loi 18-07) |
 
-Stack de référence à confirmer par le comité : voir [ADR-0002](adr/0002-stack-technique.md).
+Stack retenue : voir [ADR-0002](adr/0002-stack-technique.md) (TypeScript, NestJS, Next.js, pnpm + Nx, PostgreSQL + Prisma, Keycloak).
 
 ## Definition of Done commune
 
