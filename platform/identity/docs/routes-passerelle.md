@@ -48,6 +48,8 @@ Versionnement : `v1` pour tout le monde au départ. Un changement cassant d'un m
 4. **Exceptions publiques** : uniquement via `@Public()`, réservé aux sondes de santé
    (`GET /api/v1/<module>/health`) et à de rares cas validés par P1 en revue de code. Toute PR
    ajoutant `@Public()` requiert l'approbation de P1 (CODEOWNERS ou relecture).
+   `@Authenticated()` (tout jeton valide, même sans rôle) est réservé aux routes qui ne concernent
+   que l'utilisateur lui-même, comme `GET /api/v1/identity/me` ; même relecture.
 5. **Portée** : `@Roles` contrôle le rôle ; « soi » et « son département » se vérifient dans le
    service avec `person_id` / `department_id` (voir [roles-et-permissions.md](roles-et-permissions.md)).
    Une ressource hors portée renvoie `404` si son existence est elle-même sensible, sinon `403`.

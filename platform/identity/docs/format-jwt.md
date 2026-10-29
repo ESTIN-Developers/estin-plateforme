@@ -92,7 +92,7 @@ Charge utile (champs contractuels en tête) :
 }
 ```
 
-Côté module (aperçu de l'API prévue de `@estin/identity-auth`, sous réserve) :
+Côté module, avec [`@estin/identity-auth`](../auth/README.md) :
 
 ```ts
 @Get('my-courses')

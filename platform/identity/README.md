@@ -16,10 +16,10 @@ vérification des jetons. Clients : toutes les équipes.
 
 - [x] Liste des rôles (étudiant, enseignant, administration, chef de département) et des permissions de base → [docs/roles-et-permissions.md](docs/roles-et-permissions.md) — **en attente de validation du comité**
 - [x] Format du JWT documenté : champs disponibles (identifiant, rôles, département), exemple de jeton décodé → [docs/format-jwt.md](docs/format-jwt.md), [JSON Schema](contracts/jwt-claims.schema.json), [ADR-0003](../../docs/adr/0003-claims-du-jeton.md) (Proposé)
-- [x] Comptes de test pour chaque rôle (fictifs) → [docs/comptes-de-test.md](docs/comptes-de-test.md) — alignement avec le jeu de données P2 à confirmer
+- [x] Comptes de test pour chaque rôle (fictifs), alignés sur les identifiants du jeu de données de P2 → [docs/comptes-de-test.md](docs/comptes-de-test.md) (alignement vérifié par le générateur du realm et par les tests)
 - [x] Règles de nommage des routes derrière la passerelle (`/api/v1/<module>/…`) et « fermé par défaut » → [docs/routes-passerelle.md](docs/routes-passerelle.md)
 - [x] Configuration Keycloak exportable (realm de développement) servant de « faux serveur » d'authentification → [keycloak/](keycloak/README.md) (import non encore testé sur un Keycloak réel)
-- [ ] Bibliothèque de vérification des jetons pour NestJS (`@estin/identity-auth`) : guard, décorateur `@Roles(...)`, accès à l'utilisateur courant — attend l'espace de travail pnpm + Nx de P3
+- [x] Bibliothèque de vérification des jetons pour NestJS (`@estin/identity-auth`) : guard, décorateur `@Roles(...)`, accès à l'utilisateur courant → [auth/](auth/README.md) — branchement dans l'application hôte : P3
 
 ## Organisation du dossier
 
@@ -28,12 +28,13 @@ vérification des jetons. Clients : toutes les équipes.
 | `docs/` | Contrats rédigés : rôles, JWT, comptes de test, routes, [notes de version](docs/notes-de-version.md) |
 | `contracts/` | Contrats machine : JSON Schema des claims, exemple de jeton |
 | `keycloak/` | Realm de développement (source, générateur, export importable) |
-| `packages/` | (à venir) `@estin/identity-auth` |
+| `auth/` | Paquet `@estin/identity-auth` (NestJS) et `@estin/identity-auth/testing` |
 
 ## Interfaces
 
-- **Fournit** : format du JWT et rôles (à P2, P3 et toutes les équipes), comptes de test, règles de routage (à P3 pour le gabarit).
-- **Attend** : identifiants des personnes fictives de P2 ; schéma du format d'erreur commun de P3.
+- **Fournit** : format du JWT et rôles (à P2, P3 et toutes les équipes), comptes de test, règles de routage (à P3 pour le gabarit), `@estin/identity-auth`.
+- **Attend** : alignement du contrat de P2 sur `department-head` et `person_id` ; branchement du guard par P3 dans l'application hôte.
+- **Sources de vérité** : P2 pour les personnes et départements, P1 pour les rôles et les claims du jeton.
 
 Les accords se notent dans [docs/coordination/interfaces.md](../../docs/coordination/interfaces.md).
 
