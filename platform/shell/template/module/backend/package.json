@@ -1,0 +1,44 @@
+{
+  "name": "@estin/__module__-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Module NestJS « __MODULE_LABEL__ » (API /api/v1/__module__).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@estin/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@estin/shell-errors": "workspace:*",
+    "@estin/shell-nest": "workspace:*"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^12.3.2",
+    "@nestjs/core": "^12.3.2"
+  },
+  "devDependencies": {
+    "@nestjs/common": "12.3.2",
+    "@nestjs/core": "12.3.2",
+    "@nestjs/platform-express": "12.3.2",
+    "@nestjs/testing": "12.3.2",
+    "@types/supertest": "7.2.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "supertest": "7.3.1"
+  },
+  "nx": {
+    "tags": [
+      "scope:module",
+      "scope:__module__",
+      "type:backend"
+    ]
+  }
+}
