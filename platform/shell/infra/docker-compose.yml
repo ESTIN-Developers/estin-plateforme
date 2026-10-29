@@ -1,0 +1,85 @@
+# Environnement de développement — propriété de P3.
+#
+#   docker compose -f platform/shell/infra/docker-compose.yml up -d
+#   docker compose -f platform/shell/infra/docker-compose.yml --profile referentiel up -d   # + mock P2
+#
+# Les applications (coque Next.js, API NestJS) tournent sur la machine avec `pnpm dev` ;
+# Caddy les expose avec Keycloak derrière une seule adresse : http://localhost:8000.
+# Données et mots de passe : développement uniquement, jamais réels (loi 18-07).
+name: estin-dev
+
+services:
+  postgres:
+    image: postgres:18.6
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-estin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-estin-dev}
+      POSTGRES_DB: ${POSTGRES_DB:-estin}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      # PostgreSQL 18 : le volume se monte sur /var/lib/postgresql (et non plus /data).
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.1
+    # Importe au démarrage chaque realm du dossier monté (realm « estin » de P1), s'il n'existe pas déjà.
+    command: ['start-dev', '--import-realm']
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      # Émetteur des jetons fixe, quelle que soit l'adresse d'accès : http://localhost:8080/realms/estin
+      # (valeur documentée par P1 dans platform/identity/docs/format-jwt.md).
+      KC_HOSTNAME: ${KEYCLOAK_HOSTNAME:-http://localhost:8080}
+      KC_HEALTH_ENABLED: 'true'
+    ports:
+      - '${KEYCLOAK_PORT:-8080}:8080'
+    volumes:
+      # Dépendance P1 : realm de développement fourni par l'équipe Identité.
+      # Le dossier doit exister (P1 fusionné dans votre branche) : il n'est jamais créé ici.
+      - type: bind
+        source: ${KEYCLOAK_IMPORT_DIR:-../../identity/keycloak/import}
+        target: /opt/keycloak/data/import
+        read_only: true
+        bind:
+          create_host_path: false
+
+  caddy:
+    image: caddy:2.11.7
+    ports:
+      - '${CADDY_PORT:-8000}:80'
+    environment:
+      WEB_UPSTREAM: ${WEB_UPSTREAM:-host.docker.internal:3000}
+      API_UPSTREAM: ${API_UPSTREAM:-host.docker.internal:3333}
+      CORE_DATA_UPSTREAM: ${CORE_DATA_UPSTREAM:-core-data-mock:4010}
+    extra_hosts:
+      # Accès aux applications lancées sur la machine (nécessaire sous Linux).
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - keycloak
+
+  # Mock du référentiel (P2), en attendant son implémentation dans l'application hôte.
+  # Dépendance P2 : contrat platform/core-data/contracts/referentiel.openapi.yaml.
+  core-data-mock:
+    image: stoplight/prism:5.15.10
+    profiles: ['referentiel']
+    command: ['mock', '--host', '0.0.0.0', '--port', '4010', '/contracts/referentiel.openapi.yaml']
+    ports:
+      - '${CORE_DATA_MOCK_PORT:-4010}:4010'
+    volumes:
+      - type: bind
+        source: ${CORE_DATA_CONTRACTS_DIR:-../../core-data/contracts}
+        target: /contracts
+        read_only: true
+        bind:
+          create_host_path: false
+
+volumes:
+  postgres-data:
