@@ -20,13 +20,13 @@ vérifie la signature et expose l'utilisateur courant. Ce document dit ce qu'ell
 
 | Claim | Type | Toujours présent | Exemple | Usage |
 |---|---|---|---|---|
-| `person_id` | chaîne | oui | `"etu-0001"` | **Identifiant de la personne.** Même valeur que l'identifiant du référentiel P2. Clé à stocker dans vos tables (ex. `author_id`). |
+| `person_id` | chaîne | oui | `"etu-0083"` | **Identifiant de la personne.** Même valeur que l'identifiant du référentiel P2. Clé à stocker dans vos tables (ex. `author_id`). |
 | `roles` | tableau de chaînes | non : absent si la personne n'a aucun rôle (la bibliothèque le traite comme `[]`) | `["teacher", "department-head"]` | Contrôle d'accès. Valeurs : `student`, `teacher`, `administration`, `department-head`. |
-| `department_id` | chaîne | non | `"dep-0001"` | Département de rattachement. Absent pour l'administration (transverse). |
-| `preferred_username` | chaîne | oui | `"etu-0001"` | Identifiant de connexion ; égal à `person_id`. |
-| `name` | chaîne | oui | `"Yacine Test-Etudiant"` | Affichage uniquement. |
-| `given_name`, `family_name` | chaîne | oui | `"Yacine"`, `"Test-Etudiant"` | Affichage uniquement. |
-| `email` | chaîne | oui | `"etu-0001@estin.test"` | Affichage, pré-remplissage. Ne pas l'utiliser comme clé. |
+| `department_id` | chaîne | non | `"dep-ia"` | Département de rattachement (identifiant du référentiel P2 : `dep-cp`, `dep-ia`, `dep-cyb`…). Absent pour l'administration (transverse). |
+| `preferred_username` | chaîne | oui | `"etu-0083"` | Identifiant de connexion ; égal à `person_id`. |
+| `name` | chaîne | oui | `"Karim Ouali"` | Affichage uniquement. |
+| `given_name`, `family_name` | chaîne | oui | `"Karim"`, `"Ouali"` | Affichage uniquement. |
+| `email` | chaîne | oui | `"karim.ouali@etu.estin.test"` | Affichage, pré-remplissage. Ne pas l'utiliser comme clé. |
 
 Sens de `department_id` selon le rôle :
 
@@ -71,14 +71,14 @@ Charge utile (champs contractuels en tête) :
 
 ```json
 {
-  "person_id": "ens-0003",
+  "person_id": "ens-0009",
   "roles": ["teacher", "department-head"],
-  "department_id": "dep-0001",
-  "preferred_username": "ens-0003",
-  "name": "Karim Test-Chef",
-  "given_name": "Karim",
-  "family_name": "Test-Chef",
-  "email": "ens-0003@estin.test",
+  "department_id": "dep-ia",
+  "preferred_username": "ens-0009",
+  "name": "Idir Saidi",
+  "given_name": "Idir",
+  "family_name": "Saidi",
+  "email": "idir.saidi@estin.test",
   "email_verified": true,
   "iss": "http://localhost:8080/realms/estin",
   "aud": ["estin-api", "account"],
@@ -98,7 +98,7 @@ Côté module (aperçu de l'API prévue de `@estin/identity-auth`, sous réserve
 @Get('my-courses')
 @Roles('teacher', 'department-head')
 findMine(@CurrentUser() user: AuthenticatedUser) {
-  // user.personId === 'ens-0003', user.roles, user.departmentId === 'dep-0001'
+  // user.personId === 'ens-0009', user.roles, user.departmentId === 'dep-ia'
   return this.courses.findByTeacher(user.personId);
 }
 ```

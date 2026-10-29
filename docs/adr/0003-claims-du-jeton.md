@@ -37,9 +37,10 @@ vérifie la portée (« soi », « son département ») avec `person_id` et `dep
 
 ## Conséquences
 
-- Les modules stockent `person_id` (ex. `etu-0001`), identique à l'identifiant du référentiel P2 :
+- Les modules stockent `person_id` (ex. `etu-0083`), identique à l'identifiant du référentiel P2 :
   pas de table de correspondance, jeux de données de test alignés par construction.
-- P2 adopte la convention d'identifiants `<préfixe>-<4 chiffres>` (`etu-`, `ens-`, `adm-`, `dep-`).
+- Les identifiants sont ceux du référentiel de P2 (`etu-0083`, `ens-0009`, `dep-ia` ; voir ADR-0004) ;
+  P1 n'ajoute que le préfixe `tst-` pour ses comptes techniques sans fiche.
 - Le code des modules ne dépend pas de la structure Keycloak ; changer de fournisseur ne toucherait
   que la bibliothèque `@estin/identity-auth`.
 - Ajouter un rôle reste un ajout non cassant ; le renommer est cassant.
