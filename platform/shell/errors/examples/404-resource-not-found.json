@@ -1,0 +1,5 @@
+{
+  "code": "RESOURCE_NOT_FOUND",
+  "message": "La ressource demandée n'existe pas.",
+  "detail": { "resource": "internship-offer", "id": "off-0042" }
+}

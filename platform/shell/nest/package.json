@@ -1,0 +1,56 @@
+{
+  "name": "@estin/shell-nest",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Socle backend NestJS de la coque : configuration /api/v1, filtre d'erreurs, X-Request-Id, emplacement du guard global, utilitaires de test.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@estin/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "@estin/source": "./src/testing/index.ts",
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@estin/shell-errors": "workspace:*"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^12.3.2",
+    "@nestjs/core": "^12.3.2",
+    "@nestjs/testing": "^12.3.2",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "peerDependenciesMeta": {
+    "@nestjs/testing": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@nestjs/common": "12.3.2",
+    "@nestjs/core": "12.3.2",
+    "@nestjs/platform-express": "12.3.2",
+    "@nestjs/testing": "12.3.2",
+    "@types/supertest": "7.2.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "supertest": "7.3.1"
+  },
+  "nx": {
+    "tags": [
+      "scope:platform",
+      "scope:shell",
+      "type:backend"
+    ]
+  }
+}

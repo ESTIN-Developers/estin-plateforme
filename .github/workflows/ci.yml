@@ -1,0 +1,51 @@
+# Intégration continue — propriété de P3.
+# Sur chaque PR : installation, format, lint (frontières entre modules incluses), tests, build,
+# uniquement pour les projets touchés par la PR (nx affected) et ceux qui en dépendent.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    name: Lint, tests, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Historique complet : nx affected compare la PR à sa base.
+          fetch-depth: 0
+
+      # Version de pnpm lue dans package.json (champ packageManager).
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Installer les dépendances
+        run: pnpm install --frozen-lockfile
+
+      # Fixe NX_BASE / NX_HEAD : base de la PR, ou dernier commit vert de main.
+      - uses: nrwl/nx-set-shas@v5
+
+      - name: Vérifier le formatage (fichiers modifiés)
+        run: pnpm nx format:check --base="$NX_BASE" --head="$NX_HEAD"
+
+      - name: Lint, tests et build des projets touchés
+        run: pnpm nx affected -t lint test build --base="$NX_BASE" --head="$NX_HEAD" --parallel=3
+
+      - name: Vérifier le gabarit de module
+        run: pnpm test:gabarit

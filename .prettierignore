@@ -1,0 +1,12 @@
+node_modules
+dist
+.next
+coverage
+pnpm-lock.yaml
+.nx
+# Documents rédigés à la main : tableaux et retours à la ligne voulus
+*.md
+# Fichier généré par P1
+platform/identity/keycloak/import/
+# Modèles GitHub rédigés à la main
+.github/ISSUE_TEMPLATE/

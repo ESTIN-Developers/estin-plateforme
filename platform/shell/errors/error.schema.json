@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://estin.dz/schemas/plateforme/error/v1/error.schema.json",
+  "title": "Erreur",
+  "description": "Format d'erreur commun de la plateforme ESTIN (v1). Toute réponse HTTP 4xx ou 5xx d'une API /api/v1/… renvoie ce corps, avec le type de contenu application/json.",
+  "type": "object",
+  "required": ["code", "message"],
+  "additionalProperties": false,
+  "properties": {
+    "code": {
+      "description": "Code machine stable, en majuscules : <DOMAINE>_<CAUSE>. Les codes génériques sont listés dans catalogue.json ; un module préfixe ses propres codes par son identifiant (ex. STAGES_OFFER_EXPIRED). Un client ne s'appuie que sur ce champ, jamais sur le message.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$",
+      "maxLength": 64,
+      "examples": [
+        "VALIDATION_FAILED",
+        "RESOURCE_NOT_FOUND",
+        "AUTH_FORBIDDEN",
+        "STAGES_OFFER_EXPIRED"
+      ]
+    },
+    "message": {
+      "description": "Message lisible, en français, affichable à l'utilisateur final. Ne contient ni trace technique, ni donnée personnelle, ni secret.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "examples": ["La requête contient des champs invalides."]
+    },
+    "detail": {
+      "description": "Informations complémentaires, facultatives, dont la forme dépend du code. VALIDATION_FAILED : forme « validation ». INTERNAL_ERROR : uniquement requestId. Autres codes : objet libre documenté dans le contrat OpenAPI du module, ou null.",
+      "anyOf": [
+        { "$ref": "#/$defs/validationDetail" },
+        { "$ref": "#/$defs/requestIdDetail" },
+        { "type": "object" },
+        { "type": "null" }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "code": { "const": "VALIDATION_FAILED" } } },
+      "then": {
+        "required": ["detail"],
+        "properties": { "detail": { "$ref": "#/$defs/validationDetail" } }
+      }
+    },
+    {
+      "if": { "properties": { "code": { "const": "INTERNAL_ERROR" } } },
+      "then": {
+        "required": ["detail"],
+        "properties": { "detail": { "$ref": "#/$defs/requestIdDetail" } }
+      }
+    }
+  ],
+  "$defs": {
+    "validationDetail": {
+      "title": "Détail d'une erreur de validation",
+      "type": "object",
+      "required": ["fields"],
+      "additionalProperties": false,
+      "properties": {
+        "fields": {
+          "description": "Une entrée par champ invalide.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/fieldError" }
+        },
+        "requestId": { "$ref": "#/$defs/requestId" }
+      }
+    },
+    "fieldError": {
+      "type": "object",
+      "required": ["path", "rule", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Chemin du champ, notation pointée (ex. « period.start », « students[2].id », « query.page »).",
+          "type": "string",
+          "minLength": 1
+        },
+        "rule": {
+          "description": "Règle violée : REQUIRED, TYPE, FORMAT, MIN_LENGTH, MAX_LENGTH, MINIMUM, MAXIMUM, NOT_ALLOWED, ou une règle métier en majuscules.",
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "message": {
+          "description": "Message en français pour ce champ, affichable sous le champ du formulaire.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "requestIdDetail": {
+      "title": "Détail réduit à l'identifiant de requête",
+      "type": "object",
+      "required": ["requestId"],
+      "additionalProperties": false,
+      "properties": {
+        "requestId": { "$ref": "#/$defs/requestId" }
+      }
+    },
+    "requestId": {
+      "description": "Identifiant de la requête, repris de l'en-tête X-Request-Id (ajouté par Caddy ou par l'application hôte) et des journaux du serveur, pour le support.",
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 64
+    }
+  }
+}

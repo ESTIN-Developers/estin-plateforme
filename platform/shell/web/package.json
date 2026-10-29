@@ -1,0 +1,33 @@
+{
+  "name": "@estin/shell-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Coque Next.js : l'unique application frontend, qui affiche les pages des modules.",
+  "type": "module",
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev --port 3000",
+    "start": "next start --port 3000",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@estin/hello-frontend": "workspace:*",
+    "@estin/shell-errors": "workspace:*",
+    "@estin/shell-ui": "workspace:*",
+    "next": "16.4.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0"
+  },
+  "nx": {
+    "tags": [
+      "scope:host",
+      "scope:shell",
+      "type:frontend"
+    ]
+  }
+}

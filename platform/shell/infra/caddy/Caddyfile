@@ -1,0 +1,30 @@
+# Passerelle de développement (règles de P1 : platform/identity/docs/routes-passerelle.md).
+# Caddy route seulement : aucune autorisation ici, l'en-tête Authorization est transmis tel quel.
+{
+	auto_https off
+}
+
+:80 {
+	# Traçabilité : un X-Request-Id par requête, s'il n'est pas déjà fourni.
+	request_header ?X-Request-Id {http.request.uuid}
+
+	# Référentiel (P2) : mock Prism tant que le noyau n'est pas dans l'application hôte.
+	handle /api/v1/core-data/* {
+		reverse_proxy {$CORE_DATA_UPSTREAM}
+	}
+
+	# API : application NestJS hôte.
+	handle /api/* {
+		reverse_proxy {$API_UPSTREAM}
+	}
+
+	# Keycloak (pages de connexion, OIDC). L'émetteur des jetons reste http://localhost:8080/realms/estin.
+	handle_path /auth/* {
+		reverse_proxy keycloak:8080
+	}
+
+	# Tout le reste : coque Next.js.
+	handle {
+		reverse_proxy {$WEB_UPSTREAM}
+	}
+}

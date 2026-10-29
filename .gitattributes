@@ -1,0 +1,5 @@
+# Fins de ligne LF partout (Prettier les vérifie), y compris sous Windows avec core.autocrlf.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

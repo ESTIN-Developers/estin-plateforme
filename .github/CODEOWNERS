@@ -6,8 +6,14 @@
 /platform/core-data/  @estin-plateforme/p2-noyau
 /platform/shell/      @estin-plateforme/p3-coque-devops
 
-# Outillage du dépôt et CI : P3
+# Outillage du dépôt, configuration racine et CI : P3
 /.github/             @estin-plateforme/p3-coque-devops
+/package.json         @estin-plateforme/p3-coque-devops
+/pnpm-workspace.yaml  @estin-plateforme/p3-coque-devops
+/nx.json              @estin-plateforme/p3-coque-devops
+/tsconfig.base.json   @estin-plateforme/p3-coque-devops
+/eslint.config.mjs    @estin-plateforme/p3-coque-devops
+/.nvmrc               @estin-plateforme/p3-coque-devops
 
 # Gouvernance : chef d'orchestre et comité
 /docs/adr/            @estin-plateforme/comite-architecture
@@ -16,3 +22,4 @@
 
 # Modules métier : ajouter une ligne par module, par exemple
 # /modules/stages/    @estin-plateforme/stages
+/modules/hello/       @estin-plateforme/p3-coque-devops

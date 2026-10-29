@@ -1,0 +1,36 @@
+{
+  "name": "@estin/shell-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Application NestJS hôte : assemble les modules métier et le socle sous /api/v1.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "node scripts/dev.mjs",
+    "start": "node --enable-source-maps dist/main.js",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@estin/hello-backend": "workspace:*",
+    "@estin/shell-errors": "workspace:*",
+    "@estin/shell-nest": "workspace:*",
+    "@nestjs/common": "12.3.2",
+    "@nestjs/core": "12.3.2",
+    "@nestjs/platform-express": "12.3.2",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "12.3.2",
+    "@types/supertest": "7.2.1",
+    "supertest": "7.3.1"
+  },
+  "nx": {
+    "tags": [
+      "scope:host",
+      "scope:shell",
+      "type:backend"
+    ]
+  }
+}

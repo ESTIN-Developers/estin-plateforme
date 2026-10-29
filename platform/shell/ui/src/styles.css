@@ -1,0 +1,329 @@
+/*
+ * Design system ESTIN — jetons et styles des composants.
+ * Importé une seule fois par la coque (platform/shell/web/src/app/layout.tsx).
+ * Les modules n'écrivent pas de CSS global : ils composent les composants ci-dessous.
+ */
+
+:root {
+  /* Couleurs */
+  --ds-color-primary: #0b4f8a;
+  --ds-color-primary-hover: #093f6e;
+  --ds-color-primary-contrast: #ffffff;
+  --ds-color-danger: #b42318;
+  --ds-color-danger-hover: #912018;
+  --ds-color-success: #067647;
+  --ds-color-warning: #b54708;
+  --ds-color-text: #1d2939;
+  --ds-color-text-muted: #475467;
+  --ds-color-border: #d0d5dd;
+  --ds-color-surface: #ffffff;
+  --ds-color-background: #f5f7fa;
+  --ds-color-focus: #f79009;
+
+  /* Typographie */
+  --ds-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+  --ds-font-size-sm: 0.875rem;
+  --ds-font-size-md: 1rem;
+  --ds-font-size-lg: 1.25rem;
+  --ds-font-size-xl: 1.75rem;
+
+  /* Espacements (multiples de 4 px) */
+  --ds-space-1: 0.25rem;
+  --ds-space-2: 0.5rem;
+  --ds-space-3: 0.75rem;
+  --ds-space-4: 1rem;
+  --ds-space-6: 1.5rem;
+  --ds-space-8: 2rem;
+
+  --ds-radius: 6px;
+  --ds-sidebar-width: 15rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--ds-font-family);
+  font-size: var(--ds-font-size-md);
+  color: var(--ds-color-text);
+  background: var(--ds-color-background);
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ds-color-focus);
+  outline-offset: 2px;
+}
+
+.ds-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Mise en page : AppShell ---------- */
+
+.ds-skip-link {
+  position: absolute;
+  left: var(--ds-space-4);
+  top: -3rem;
+  background: var(--ds-color-surface);
+  padding: var(--ds-space-2) var(--ds-space-4);
+  z-index: 10;
+}
+.ds-skip-link:focus {
+  top: var(--ds-space-2);
+}
+
+.ds-app-shell {
+  display: grid;
+  grid-template-columns: var(--ds-sidebar-width) 1fr;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+.ds-app-shell__header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-3) var(--ds-space-6);
+  background: var(--ds-color-primary);
+  color: var(--ds-color-primary-contrast);
+}
+.ds-app-shell__brand {
+  font-size: var(--ds-font-size-lg);
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ds-app-shell__nav {
+  background: var(--ds-color-surface);
+  border-right: 1px solid var(--ds-color-border);
+  padding: var(--ds-space-4) 0;
+}
+.ds-app-shell__nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ds-app-shell__nav a {
+  display: block;
+  padding: var(--ds-space-2) var(--ds-space-6);
+  color: var(--ds-color-text);
+  text-decoration: none;
+}
+.ds-app-shell__nav a:hover {
+  background: var(--ds-color-background);
+}
+.ds-app-shell__nav a[aria-current='page'] {
+  font-weight: 600;
+  color: var(--ds-color-primary);
+  border-left: 4px solid var(--ds-color-primary);
+  padding-left: calc(var(--ds-space-6) - 4px);
+}
+.ds-app-shell__nav-title {
+  margin: 0 var(--ds-space-6) var(--ds-space-2);
+  font-size: var(--ds-font-size-sm);
+  text-transform: uppercase;
+  color: var(--ds-color-text-muted);
+}
+
+.ds-app-shell__main {
+  padding: var(--ds-space-8);
+  min-width: 0;
+}
+
+@media (max-width: 48rem) {
+  .ds-app-shell {
+    grid-template-columns: 1fr;
+  }
+  .ds-app-shell__nav {
+    border-right: none;
+    border-bottom: 1px solid var(--ds-color-border);
+  }
+  .ds-app-shell__main {
+    padding: var(--ds-space-4);
+  }
+}
+
+/* ---------- PageHeader ---------- */
+
+.ds-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ds-space-4);
+  margin-bottom: var(--ds-space-6);
+}
+.ds-page-header__title {
+  margin: 0;
+  font-size: var(--ds-font-size-xl);
+}
+.ds-page-header__description {
+  margin: var(--ds-space-1) 0 0;
+  color: var(--ds-color-text-muted);
+}
+.ds-page-header__actions {
+  display: flex;
+  gap: var(--ds-space-2);
+}
+
+/* ---------- Button ---------- */
+
+.ds-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-2);
+  min-height: 2.5rem;
+  padding: var(--ds-space-2) var(--ds-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ds-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.ds-button--sm {
+  min-height: 2rem;
+  padding: var(--ds-space-1) var(--ds-space-3);
+  font-size: var(--ds-font-size-sm);
+}
+.ds-button--primary {
+  background: var(--ds-color-primary);
+  color: var(--ds-color-primary-contrast);
+}
+.ds-button--primary:hover:not(:disabled) {
+  background: var(--ds-color-primary-hover);
+}
+.ds-button--secondary {
+  background: var(--ds-color-surface);
+  color: var(--ds-color-primary);
+  border-color: var(--ds-color-primary);
+}
+.ds-button--danger {
+  background: var(--ds-color-danger);
+  color: #ffffff;
+}
+.ds-button--danger:hover:not(:disabled) {
+  background: var(--ds-color-danger-hover);
+}
+.ds-button--ghost {
+  background: transparent;
+  color: var(--ds-color-primary);
+}
+
+/* ---------- TextField ---------- */
+
+.ds-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+  margin-bottom: var(--ds-space-4);
+  max-width: 32rem;
+}
+.ds-field__label {
+  font-weight: 600;
+}
+.ds-field__required {
+  font-weight: 400;
+  color: var(--ds-color-text-muted);
+}
+.ds-field__hint {
+  font-size: var(--ds-font-size-sm);
+  color: var(--ds-color-text-muted);
+}
+.ds-field__input {
+  min-height: 2.5rem;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius);
+  font: inherit;
+  background: var(--ds-color-surface);
+}
+.ds-field__input[aria-invalid='true'] {
+  border: 2px solid var(--ds-color-danger);
+}
+.ds-field__error {
+  font-size: var(--ds-font-size-sm);
+  color: var(--ds-color-danger);
+  font-weight: 600;
+}
+
+/* ---------- DataTable ---------- */
+
+.ds-table-wrapper {
+  overflow-x: auto;
+  background: var(--ds-color-surface);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius);
+}
+.ds-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ds-table caption {
+  text-align: left;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  font-weight: 600;
+}
+.ds-table th,
+.ds-table td {
+  padding: var(--ds-space-2) var(--ds-space-4);
+  border-top: 1px solid var(--ds-color-border);
+  text-align: left;
+}
+.ds-table th {
+  background: var(--ds-color-background);
+  font-size: var(--ds-font-size-sm);
+}
+.ds-table [data-align='right'] {
+  text-align: right;
+}
+.ds-table [data-align='center'] {
+  text-align: center;
+}
+.ds-table__empty {
+  text-align: center;
+  color: var(--ds-color-text-muted);
+}
+
+/* ---------- Alert ---------- */
+
+.ds-alert {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border-left: 4px solid;
+  border-radius: var(--ds-radius);
+  background: var(--ds-color-surface);
+  margin-bottom: var(--ds-space-4);
+}
+.ds-alert__title {
+  margin: 0 0 var(--ds-space-1);
+  font-weight: 700;
+}
+.ds-alert--info {
+  border-color: var(--ds-color-primary);
+}
+.ds-alert--success {
+  border-color: var(--ds-color-success);
+}
+.ds-alert--warning {
+  border-color: var(--ds-color-warning);
+}
+.ds-alert--error {
+  border-color: var(--ds-color-danger);
+}

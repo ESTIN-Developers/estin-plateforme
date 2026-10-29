@@ -1,0 +1,5 @@
+{
+  "code": "ROUTE_NOT_FOUND",
+  "message": "Cette adresse d'API n'existe pas.",
+  "detail": { "method": "GET", "path": "/api/v1/inconnu" }
+}
