@@ -14,7 +14,9 @@ const { password, accounts: declared } = readJson(join(here, 'comptes-de-test.js
 // on lit son jeu de données, on ne le recopie pas.
 const coreData = join(here, '..', '..', 'core-data', 'data');
 const people = new Map(
-  [...readJson(join(coreData, 'students.json')), ...readJson(join(coreData, 'teachers.json'))].map((p) => [p.id, p]),
+  [...readJson(join(coreData, 'students.json')), ...readJson(join(coreData, 'teachers.json'))].map(
+    (p) => [p.id, p],
+  ),
 );
 const departments = readJson(join(coreData, 'departments.json'));
 const headOf = new Map(departments.map((d) => [d.headTeacherId, d.id]));
@@ -29,7 +31,9 @@ const accounts = declared.map((a) => {
     }
     const isHead = a.roles.includes('department-head');
     if (isHead !== headOf.has(a.personId)) {
-      problems.push(`${a.personId} : rôle department-head incohérent avec departments.json (headTeacherId).`);
+      problems.push(
+        `${a.personId} : rôle department-head incohérent avec departments.json (headTeacherId).`,
+      );
     }
     return {
       ...a,
@@ -55,14 +59,24 @@ const ROLES = {
   'department-head': 'Chef de département',
 };
 
-const tokenClaim = { 'access.token.claim': 'true', 'id.token.claim': 'true', 'userinfo.token.claim': 'true', 'introspection.token.claim': 'true' };
+const tokenClaim = {
+  'access.token.claim': 'true',
+  'id.token.claim': 'true',
+  'userinfo.token.claim': 'true',
+  'introspection.token.claim': 'true',
+};
 
 const attributeMapper = (attribute) => ({
   name: attribute,
   protocol: 'openid-connect',
   protocolMapper: 'oidc-usermodel-attribute-mapper',
   consentRequired: false,
-  config: { 'user.attribute': attribute, 'claim.name': attribute, 'jsonType.label': 'String', ...tokenClaim },
+  config: {
+    'user.attribute': attribute,
+    'claim.name': attribute,
+    'jsonType.label': 'String',
+    ...tokenClaim,
+  },
 });
 
 // Claims contractuels (voir docs/format-jwt.md), posés sur chaque client qui émet des jetons.
@@ -87,7 +101,12 @@ const estinMappers = [
     protocol: 'openid-connect',
     protocolMapper: 'oidc-audience-mapper',
     consentRequired: false,
-    config: { 'included.client.audience': API_CLIENT, 'access.token.claim': 'true', 'id.token.claim': 'false', 'introspection.token.claim': 'true' },
+    config: {
+      'included.client.audience': API_CLIENT,
+      'access.token.claim': 'true',
+      'id.token.claim': 'false',
+      'introspection.token.claim': 'true',
+    },
   },
 ];
 
@@ -102,21 +121,43 @@ const builtin = (name, validations, extra = {}) => ({
 
 const userProfile = {
   attributes: [
-    builtin('username', { length: { min: 3, max: 255 }, 'username-prohibited-characters': {}, 'up-username-not-idn-homograph': {} }),
+    builtin('username', {
+      length: { min: 3, max: 255 },
+      'username-prohibited-characters': {},
+      'up-username-not-idn-homograph': {},
+    }),
     builtin('email', { email: {}, length: { max: 255 } }, { required: { roles: ['user'] } }),
-    builtin('firstName', { length: { max: 255 }, 'person-name-prohibited-characters': {} }, { required: { roles: ['user'] } }),
-    builtin('lastName', { length: { max: 255 }, 'person-name-prohibited-characters': {} }, { required: { roles: ['user'] } }),
+    builtin(
+      'firstName',
+      { length: { max: 255 }, 'person-name-prohibited-characters': {} },
+      { required: { roles: ['user'] } },
+    ),
+    builtin(
+      'lastName',
+      { length: { max: 255 }, 'person-name-prohibited-characters': {} },
+      { required: { roles: ['user'] } },
+    ),
     {
       name: 'person_id',
       displayName: 'Identifiant ESTIN',
-      validations: { pattern: { pattern: '^(etu|ens|adm|tst)-[0-9]{4}$', 'error-message': 'Identifiant attendu : etu-0001, ens-0001, adm-0001…' } },
+      validations: {
+        pattern: {
+          pattern: '^(etu|ens|adm|tst)-[0-9]{4}$',
+          'error-message': 'Identifiant attendu : etu-0001, ens-0001, adm-0001…',
+        },
+      },
       permissions: { view: ['admin', 'user'], edit: ['admin'] },
       multivalued: false,
     },
     {
       name: 'department_id',
       displayName: 'Département',
-      validations: { pattern: { pattern: '^dep-[a-z0-9]+$', 'error-message': 'Identifiant attendu : dep-cp, dep-ia…' } },
+      validations: {
+        pattern: {
+          pattern: '^dep-[a-z0-9]+$',
+          'error-message': 'Identifiant attendu : dep-cp, dep-ia…',
+        },
+      },
       permissions: { view: ['admin', 'user'], edit: ['admin'] },
       multivalued: false,
     },
@@ -130,7 +171,10 @@ const users = accounts.map((a) => ({
   emailVerified: true,
   firstName: a.firstName,
   lastName: a.lastName,
-  attributes: { person_id: [a.personId], ...(a.departmentId ? { department_id: [a.departmentId] } : {}) },
+  attributes: {
+    person_id: [a.personId],
+    ...(a.departmentId ? { department_id: [a.departmentId] } : {}),
+  },
   credentials: [{ type: 'password', value: password, temporary: false }],
   ...(a.roles.length ? { clientRoles: { [API_CLIENT]: a.roles } } : {}),
 }));
@@ -154,14 +198,19 @@ const realm = {
   defaultLocale: 'fr',
   roles: {
     client: {
-      [API_CLIENT]: Object.entries(ROLES).map(([name, description]) => ({ name, description, composite: false, clientRole: true })),
+      [API_CLIENT]: Object.entries(ROLES).map(([name, description]) => ({
+        name,
+        description,
+        composite: false,
+        clientRole: true,
+      })),
     },
   },
   clients: [
     {
       clientId: API_CLIENT,
       name: 'API ESTIN (audience et rôles)',
-      description: 'Ne délivre pas de jetons : porte les rôles applicatifs et sert d\'audience.',
+      description: "Ne délivre pas de jetons : porte les rôles applicatifs et sert d'audience.",
       enabled: true,
       bearerOnly: true,
       publicClient: false,
@@ -209,7 +258,11 @@ const realm = {
   users,
   components: {
     'org.keycloak.userprofile.UserProfileProvider': [
-      { providerId: 'declarative-user-profile', subComponents: {}, config: { 'kc.user.profile.config': [JSON.stringify(userProfile)] } },
+      {
+        providerId: 'declarative-user-profile',
+        subComponents: {},
+        config: { 'kc.user.profile.config': [JSON.stringify(userProfile)] },
+      },
     ],
   },
 };
@@ -223,7 +276,9 @@ if (process.argv.includes('--check')) {
     );
     process.exit(1);
   }
-  console.log(`import/realm-estin-dev.json à jour : ${users.length} comptes alignés sur le référentiel P2.`);
+  console.log(
+    `import/realm-estin-dev.json à jour : ${users.length} comptes alignés sur le référentiel P2.`,
+  );
 } else {
   writeFileSync(target, content);
   console.log(`import/realm-estin-dev.json généré : ${users.length} comptes.`);
