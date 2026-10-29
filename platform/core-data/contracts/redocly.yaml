@@ -1,0 +1,7 @@
+# Configuration du linter OpenAPI (Redocly) pour les contrats du noyau.
+# npx @redocly/cli@1 lint platform/core-data/contracts/referentiel.openapi.yaml --config platform/core-data/contracts/redocly.yaml
+extends:
+  - recommended
+rules:
+  # Les serveurs déclarés sont les maquettes locales ; staging sera ajouté par P3.
+  no-server-example.com: off

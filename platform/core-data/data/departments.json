@@ -1,0 +1,20 @@
+[
+  {
+    "id": "dep-cp",
+    "code": "CP",
+    "name": "Département du cycle préparatoire",
+    "headTeacherId": "ens-0001"
+  },
+  {
+    "id": "dep-ia",
+    "code": "IA",
+    "name": "Département intelligence artificielle et science des données",
+    "headTeacherId": "ens-0009"
+  },
+  {
+    "id": "dep-cyb",
+    "code": "CYB",
+    "name": "Département cybersécurité",
+    "headTeacherId": "ens-0017"
+  }
+]

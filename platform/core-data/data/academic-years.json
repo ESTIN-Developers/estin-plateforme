@@ -1,0 +1,40 @@
+[
+  {
+    "id": "au-2025-2026",
+    "label": "2025-2026",
+    "startDate": "2025-09-14",
+    "endDate": "2026-07-02",
+    "status": "closed",
+    "semesters": [
+      {
+        "number": 1,
+        "startDate": "2025-09-14",
+        "endDate": "2026-01-29"
+      },
+      {
+        "number": 2,
+        "startDate": "2026-02-08",
+        "endDate": "2026-07-02"
+      }
+    ]
+  },
+  {
+    "id": "au-2026-2027",
+    "label": "2026-2027",
+    "startDate": "2026-09-13",
+    "endDate": "2027-07-01",
+    "status": "current",
+    "semesters": [
+      {
+        "number": 1,
+        "startDate": "2026-09-13",
+        "endDate": "2027-01-28"
+      },
+      {
+        "number": 2,
+        "startDate": "2027-02-07",
+        "endDate": "2027-07-01"
+      }
+    ]
+  }
+]

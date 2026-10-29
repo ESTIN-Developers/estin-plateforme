@@ -1,0 +1,17 @@
+{
+  "name": "@estin/core-data-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Contrat OpenAPI, jeu de données fictives et serveurs de maquettes du référentiel (P2 — Noyau de données)",
+  "type": "module",
+  "scripts": {
+    "mock": "npx --yes @stoplight/prism-cli@5 mock contracts/referentiel.openapi.yaml --port 4010",
+    "mock:data": "node mock/server.mjs --port 4011",
+    "mock:proxy": "npx --yes @stoplight/prism-cli@5 proxy contracts/referentiel.openapi.yaml http://localhost:4011 --port 4012 --errors",
+    "lint:contract": "npx --yes @redocly/cli@1 lint contracts/referentiel.openapi.yaml --config contracts/redocly.yaml",
+    "data:generate": "node scripts/generate-data.mjs",
+    "data:check": "node scripts/check-data.mjs",
+    "contract:check": "node scripts/check-contract.mjs",
+    "token": "node mock/token.mjs"
+  }
+}
