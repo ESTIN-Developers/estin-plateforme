@@ -1,0 +1,18 @@
+{
+  "description": "Comptes de test fictifs du realm de développement `estin`. Source unique : keycloak/generate-realm.mjs construit import/realm-estin-dev.json à partir de ce fichier. Données fictives uniquement (loi 18-07).",
+  "password": "estin-dev",
+  "departments": [
+    { "id": "dep-0001", "label": "Département fictif A (provisoire, libellé fourni par P2)" },
+    { "id": "dep-0002", "label": "Département fictif B (provisoire, libellé fourni par P2)" }
+  ],
+  "accounts": [
+    { "personId": "etu-0001", "firstName": "Yacine", "lastName": "Test-Etudiant", "roles": ["student"], "departmentId": "dep-0001" },
+    { "personId": "etu-0002", "firstName": "Lina", "lastName": "Test-Etudiante", "roles": ["student"], "departmentId": "dep-0002" },
+    { "personId": "ens-0001", "firstName": "Samir", "lastName": "Test-Enseignant", "roles": ["teacher"], "departmentId": "dep-0001" },
+    { "personId": "ens-0002", "firstName": "Nadia", "lastName": "Test-Enseignante", "roles": ["teacher"], "departmentId": "dep-0002" },
+    { "personId": "ens-0003", "firstName": "Karim", "lastName": "Test-Chef", "roles": ["teacher", "department-head"], "departmentId": "dep-0001" },
+    { "personId": "ens-0004", "firstName": "Amel", "lastName": "Test-Cheffe", "roles": ["teacher", "department-head"], "departmentId": "dep-0002" },
+    { "personId": "adm-0001", "firstName": "Sofiane", "lastName": "Test-Scolarite", "roles": ["administration"], "departmentId": null },
+    { "personId": "tst-0001", "firstName": "Compte", "lastName": "Sans-Role", "roles": [], "departmentId": null }
+  ]
+}

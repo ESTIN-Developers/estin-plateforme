@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://estin.test/schemas/identity/jwt-claims/v1.json",
+  "title": "Claims du jeton d'accès ESTIN",
+  "description": "Charge utile contractuelle du jeton d'accès émis par le realm Keycloak `estin`. Les claims non listés (realm_access, resource_access, sid…) existent mais ne font pas partie du contrat. Voir platform/identity/docs/format-jwt.md.",
+  "type": "object",
+  "required": [
+    "person_id",
+    "preferred_username",
+    "name",
+    "given_name",
+    "family_name",
+    "email",
+    "iss",
+    "aud",
+    "sub",
+    "typ",
+    "iat",
+    "exp"
+  ],
+  "properties": {
+    "person_id": {
+      "description": "Identifiant de la personne, identique à celui du référentiel P2. Clé à stocker par les modules.",
+      "$ref": "#/$defs/personId"
+    },
+    "roles": {
+      "description": "Rôles applicatifs de la personne. Absent si la personne n'a aucun rôle : à traiter comme un tableau vide (aucun accès).",
+      "type": "array",
+      "items": { "$ref": "#/$defs/role" },
+      "uniqueItems": true
+    },
+    "department_id": {
+      "description": "Département de rattachement (ou dirigé, pour un chef de département). Absent pour l'administration.",
+      "type": "string",
+      "pattern": "^dep-[0-9]{4}$",
+      "examples": ["dep-0001"]
+    },
+    "preferred_username": {
+      "description": "Identifiant de connexion, égal à person_id.",
+      "$ref": "#/$defs/personId"
+    },
+    "name": { "type": "string", "minLength": 1 },
+    "given_name": { "type": "string", "minLength": 1 },
+    "family_name": { "type": "string", "minLength": 1 },
+    "email": { "type": "string", "format": "email" },
+    "email_verified": { "type": "boolean" },
+    "iss": {
+      "description": "Émetteur ; en développement http://localhost:8080/realms/estin.",
+      "type": "string",
+      "format": "uri"
+    },
+    "aud": {
+      "description": "Doit contenir estin-api.",
+      "oneOf": [
+        { "const": "estin-api" },
+        { "type": "array", "items": { "type": "string" }, "contains": { "const": "estin-api" } }
+      ]
+    },
+    "sub": {
+      "description": "Identifiant interne Keycloak, opaque. Ne pas stocker : utiliser person_id.",
+      "type": "string"
+    },
+    "azp": { "type": "string" },
+    "typ": { "const": "Bearer" },
+    "iat": { "type": "integer" },
+    "exp": { "type": "integer" },
+    "jti": { "type": "string" },
+    "scope": { "type": "string" }
+  },
+  "allOf": [
+    {
+      "description": "Un chef de département est aussi enseignant et a toujours un département.",
+      "if": {
+        "properties": { "roles": { "contains": { "const": "department-head" } } },
+        "required": ["roles"]
+      },
+      "then": {
+        "properties": { "roles": { "contains": { "const": "teacher" } } },
+        "required": ["department_id"]
+      }
+    },
+    {
+      "description": "Un étudiant ou un enseignant a toujours un département.",
+      "if": {
+        "properties": {
+          "roles": { "contains": { "enum": ["student", "teacher"] } }
+        },
+        "required": ["roles"]
+      },
+      "then": { "required": ["department_id"] }
+    }
+  ],
+  "additionalProperties": true,
+  "$defs": {
+    "personId": {
+      "type": "string",
+      "pattern": "^(etu|ens|adm|tst)-[0-9]{4}$",
+      "examples": ["etu-0001", "ens-0003", "adm-0001"]
+    },
+    "role": {
+      "type": "string",
+      "enum": ["student", "teacher", "administration", "department-head"]
+    }
+  }
+}

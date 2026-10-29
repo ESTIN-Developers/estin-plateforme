@@ -1,0 +1,451 @@
+{
+  "realm": "estin",
+  "displayName": "ESTIN — développement",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": false,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 3600,
+  "ssoSessionMaxLifespan": 36000,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr"
+  ],
+  "defaultLocale": "fr",
+  "roles": {
+    "client": {
+      "estin-api": [
+        {
+          "name": "student",
+          "description": "Étudiant",
+          "composite": false,
+          "clientRole": true
+        },
+        {
+          "name": "teacher",
+          "description": "Enseignant",
+          "composite": false,
+          "clientRole": true
+        },
+        {
+          "name": "administration",
+          "description": "Administration",
+          "composite": false,
+          "clientRole": true
+        },
+        {
+          "name": "department-head",
+          "description": "Chef de département",
+          "composite": false,
+          "clientRole": true
+        }
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "estin-api",
+      "name": "API ESTIN (audience et rôles)",
+      "description": "Ne délivre pas de jetons : porte les rôles applicatifs et sert d'audience.",
+      "enabled": true,
+      "bearerOnly": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "estin-shell",
+      "name": "Coque ESTIN (Next.js)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "rootUrl": "http://localhost:3000",
+      "redirectUris": [
+        "http://localhost:3000/*",
+        "http://localhost/*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3000/*##http://localhost/*"
+      },
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "person_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "person_id",
+            "claim.name": "person_id",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "department_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "department_id",
+            "claim.name": "department_id",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "usermodel.clientRoleMapping.clientId": "estin-api",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience-estin-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "estin-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "estin-dev-cli",
+      "name": "Outils de développement (curl, tests)",
+      "description": "Développement et tests uniquement : mot de passe direct. Jamais en production.",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "person_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "person_id",
+            "claim.name": "person_id",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "department_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "department_id",
+            "claim.name": "department_id",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "usermodel.clientRoleMapping.clientId": "estin-api",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience-estin-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "estin-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "etu-0001",
+      "enabled": true,
+      "email": "etu-0001@estin.test",
+      "emailVerified": true,
+      "firstName": "Yacine",
+      "lastName": "Test-Etudiant",
+      "attributes": {
+        "person_id": [
+          "etu-0001"
+        ],
+        "department_id": [
+          "dep-0001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "estin-dev",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "estin-api": [
+          "student"
+        ]
+      }
+    },
+    {
+      "username": "etu-0002",
+      "enabled": true,
+      "email": "etu-0002@estin.test",
+      "emailVerified": true,
+      "firstName": "Lina",
+      "lastName": "Test-Etudiante",
+      "attributes": {
+        "person_id": [
+          "etu-0002"
+        ],
+        "department_id": [
+          "dep-0002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "estin-dev",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "estin-api": [
+          "student"
+        ]
+      }
+    },
+    {
+      "username": "ens-0001",
+      "enabled": true,
+      "email": "ens-0001@estin.test",
+      "emailVerified": true,
+      "firstName": "Samir",
+      "lastName": "Test-Enseignant",
+      "attributes": {
+        "person_id": [
+          "ens-0001"
+        ],
+        "department_id": [
+          "dep-0001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "estin-dev",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "estin-api": [
+          "teacher"
+        ]
+      }
+    },
+    {
+      "username": "ens-0002",
+      "enabled": true,
+      "email": "ens-0002@estin.test",
+      "emailVerified": true,
+      "firstName": "Nadia",
+      "lastName": "Test-Enseignante",
+      "attributes": {
+        "person_id": [
+          "ens-0002"
+        ],
+        "department_id": [
+          "dep-0002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "estin-dev",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "estin-api": [
+          "teacher"
+        ]
+      }
+    },
+    {
+      "username": "ens-0003",
+      "enabled": true,
+      "email": "ens-0003@estin.test",
+      "emailVerified": true,
+      "firstName": "Karim",
+      "lastName": "Test-Chef",
+      "attributes": {
+        "person_id": [
+          "ens-0003"
+        ],
+        "department_id": [
+          "dep-0001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "estin-dev",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "estin-api": [
+          "teacher",
+          "department-head"
+        ]
+      }
+    },
+    {
+      "username": "ens-0004",
+      "enabled": true,
+      "email": "ens-0004@estin.test",
+      "emailVerified": true,
+      "firstName": "Amel",
+      "lastName": "Test-Cheffe",
+      "attributes": {
+        "person_id": [
+          "ens-0004"
+        ],
+        "department_id": [
+          "dep-0002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "estin-dev",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "estin-api": [
+          "teacher",
+          "department-head"
+        ]
+      }
+    },
+    {
+      "username": "adm-0001",
+      "enabled": true,
+      "email": "adm-0001@estin.test",
+      "emailVerified": true,
+      "firstName": "Sofiane",
+      "lastName": "Test-Scolarite",
+      "attributes": {
+        "person_id": [
+          "adm-0001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "estin-dev",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "estin-api": [
+          "administration"
+        ]
+      }
+    },
+    {
+      "username": "tst-0001",
+      "enabled": true,
+      "email": "tst-0001@estin.test",
+      "emailVerified": true,
+      "firstName": "Compte",
+      "lastName": "Sans-Role",
+      "attributes": {
+        "person_id": [
+          "tst-0001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "estin-dev",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false,\"required\":{\"roles\":[\"user\"]}},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false,\"required\":{\"roles\":[\"user\"]}},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false,\"required\":{\"roles\":[\"user\"]}},{\"name\":\"person_id\",\"displayName\":\"Identifiant ESTIN\",\"validations\":{\"pattern\":{\"pattern\":\"^(etu|ens|adm|tst)-[0-9]{4}$\",\"error-message\":\"Identifiant attendu : etu-0001, ens-0001, adm-0001…\"}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"department_id\",\"displayName\":\"Département\",\"validations\":{\"pattern\":{\"pattern\":\"^dep-[0-9]{4}$\",\"error-message\":\"Identifiant attendu : dep-0001…\"}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false}]}"
+          ]
+        }
+      }
+    ]
+  }
+}
