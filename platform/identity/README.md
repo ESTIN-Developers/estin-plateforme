@@ -14,12 +14,21 @@ vérification des jetons. Clients : toutes les équipes.
 
 ## Livrables du Sprint 0
 
-- [ ] Liste des rôles (étudiant, enseignant, administration, chef de département) et des permissions de base — à faire valider en comité
-- [ ] Format du JWT documenté : champs disponibles (identifiant, rôles, département), exemple de jeton décodé
-- [ ] Comptes de test pour chaque rôle (fictifs), alignés sur les identifiants du jeu de données de P2
-- [ ] Règles de nommage des routes derrière la passerelle (`/api/v1/<module>/…`)
-- [ ] Configuration Keycloak exportable (realm de développement) servant de « faux serveur » d'authentification
-- [ ] Bibliothèque de vérification des jetons pour NestJS (`@estin/identity-auth`) : guard, décorateur `@Roles(...)`, accès à l'utilisateur courant
+- [x] Liste des rôles (étudiant, enseignant, administration, chef de département) et des permissions de base → [docs/roles-et-permissions.md](docs/roles-et-permissions.md) — **en attente de validation du comité**
+- [x] Format du JWT documenté : champs disponibles (identifiant, rôles, département), exemple de jeton décodé → [docs/format-jwt.md](docs/format-jwt.md), [JSON Schema](contracts/jwt-claims.schema.json), [ADR-0003](../../docs/adr/0003-claims-du-jeton.md) (Proposé)
+- [x] Comptes de test pour chaque rôle (fictifs) → [docs/comptes-de-test.md](docs/comptes-de-test.md) — alignement avec le jeu de données P2 à confirmer
+- [x] Règles de nommage des routes derrière la passerelle (`/api/v1/<module>/…`) et « fermé par défaut » → [docs/routes-passerelle.md](docs/routes-passerelle.md)
+- [x] Configuration Keycloak exportable (realm de développement) servant de « faux serveur » d'authentification → [keycloak/](keycloak/README.md) (import non encore testé sur un Keycloak réel)
+- [ ] Bibliothèque de vérification des jetons pour NestJS (`@estin/identity-auth`) : guard, décorateur `@Roles(...)`, accès à l'utilisateur courant — attend l'espace de travail pnpm + Nx de P3
+
+## Organisation du dossier
+
+| Chemin | Contenu |
+|---|---|
+| `docs/` | Contrats rédigés : rôles, JWT, comptes de test, routes, [notes de version](docs/notes-de-version.md) |
+| `contracts/` | Contrats machine : JSON Schema des claims, exemple de jeton |
+| `keycloak/` | Realm de développement (source, générateur, export importable) |
+| `packages/` | (à venir) `@estin/identity-auth` |
 
 ## Interfaces
 

@@ -1,0 +1,27 @@
+{
+  "header": {
+    "alg": "RS256",
+    "typ": "JWT",
+    "kid": "dev-kid-exemple"
+  },
+  "payload": {
+    "person_id": "ens-0003",
+    "roles": ["teacher", "department-head"],
+    "department_id": "dep-0001",
+    "preferred_username": "ens-0003",
+    "name": "Karim Test-Chef",
+    "given_name": "Karim",
+    "family_name": "Test-Chef",
+    "email": "ens-0003@estin.test",
+    "email_verified": true,
+    "iss": "http://localhost:8080/realms/estin",
+    "aud": ["estin-api", "account"],
+    "sub": "3f0c2a4e-8b1d-4c7a-9e55-0d6b7a1f2c90",
+    "azp": "estin-shell",
+    "typ": "Bearer",
+    "iat": 1793268000,
+    "exp": 1793268900,
+    "jti": "b7e1c2d4-0a9f-4e3b-8c61-5f2d9a7e4b10",
+    "scope": "openid profile email"
+  }
+}
