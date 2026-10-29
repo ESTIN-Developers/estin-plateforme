@@ -1,0 +1,14 @@
+# Décisions d'architecture (ADR)
+
+Une page par décision structurante, numérotée (`NNNN-titre-court.md`), à partir de [0000-modele.md](0000-modele.md).
+
+Cycle de vie : `Proposé` → `Accepté` ou `Rejeté` → éventuellement `Remplacé par ADR-NNNN`.
+
+- N'importe quelle équipe peut proposer un ADR (statut `Proposé`).
+- Le comité d'architecture en discute ; le chef d'orchestre le passe en `Accepté`.
+- Un ADR accepté ne se modifie plus : on en écrit un nouveau qui le remplace.
+
+| N° | Titre | Statut |
+|---|---|---|
+| [0001](0001-monolithe-modulaire.md) | Monolithe modulaire dans un monorepo | Accepté |
+| [0002](0002-stack-technique.md) | Stack technique | Proposé — à trancher au comité |

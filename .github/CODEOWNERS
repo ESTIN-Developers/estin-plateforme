@@ -1,0 +1,18 @@
+# Propriétaires de code : une PR qui touche un périmètre exige l'approbation de son équipe.
+# Remplacer les équipes GitHub ci-dessous par les vraies équipes de l'organisation.
+
+# Socle : chaque équipe plateforme possède son dossier
+/platform/identity/   @estin-plateforme/p1-identite
+/platform/core-data/  @estin-plateforme/p2-noyau
+/platform/shell/      @estin-plateforme/p3-coque-devops
+
+# Outillage du dépôt et CI : P3
+/.github/             @estin-plateforme/p3-coque-devops
+
+# Gouvernance : chef d'orchestre et comité
+/docs/adr/            @estin-plateforme/comite-architecture
+/docs/cadre-de-travail.md  @estin-plateforme/comite-architecture
+/CLAUDE.md            @estin-plateforme/comite-architecture
+
+# Modules métier : ajouter une ligne par module, par exemple
+# /modules/stages/    @estin-plateforme/stages

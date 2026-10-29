@@ -1,0 +1,49 @@
+name: Demande au socle (platform-request)
+description: Une équipe métier a besoin de quelque chose d'une équipe plateforme.
+labels: ["platform-request"]
+body:
+  - type: dropdown
+    id: equipe-plateforme
+    attributes:
+      label: Équipe plateforme concernée
+      options:
+        - P1 — Identité et accès
+        - P2 — Noyau de données
+        - P3 — Coque et DevOps
+        - Je ne sais pas
+    validations:
+      required: true
+  - type: input
+    id: equipe-demandeuse
+    attributes:
+      label: Équipe demandeuse
+      placeholder: "ex. Stages"
+    validations:
+      required: true
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Besoin
+      description: Ce qui vous manque, et ce que vous voulez pouvoir faire une fois que ce sera disponible.
+    validations:
+      required: true
+  - type: dropdown
+    id: urgence
+    attributes:
+      label: Urgence
+      options:
+        - Bloquant — nous ne pouvons plus avancer
+        - Gênant — nous contournons, mais mal
+        - Confort — pour plus tard
+    validations:
+      required: true
+  - type: input
+    id: autres-equipes
+    attributes:
+      label: Autres équipes concernées
+      description: Le référent de domaine s'en sert pour regrouper les demandes similaires.
+  - type: markdown
+    attributes:
+      value: |
+        L'équipe plateforme fournit un contournement (mock, donnée de test) **sous 48 h**,
+        puis priorise la vraie solution au Sprint Planning suivant.
