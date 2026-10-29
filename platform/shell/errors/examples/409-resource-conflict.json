@@ -1,0 +1,5 @@
+{
+  "code": "RESOURCE_CONFLICT",
+  "message": "Une candidature existe déjà pour cette offre.",
+  "detail": { "existingId": "cand-0007" }
+}

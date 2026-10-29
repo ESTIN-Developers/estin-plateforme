@@ -1,0 +1,5 @@
+{
+  "code": "INTERNAL_ERROR",
+  "message": "Une erreur inattendue s'est produite. Réessayez plus tard.",
+  "detail": { "requestId": "c0a8012e-7f3b-4d5a" }
+}

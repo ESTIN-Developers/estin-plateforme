@@ -1,0 +1,5 @@
+{
+  "code": "STAGES_OFFER_EXPIRED",
+  "message": "Cette offre de stage n'accepte plus de candidatures.",
+  "detail": { "offerId": "off-0042", "closedOn": "2026-10-15" }
+}

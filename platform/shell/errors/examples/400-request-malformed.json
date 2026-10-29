@@ -1,0 +1,5 @@
+{
+  "code": "REQUEST_MALFORMED",
+  "message": "La requête est mal formée.",
+  "detail": null
+}

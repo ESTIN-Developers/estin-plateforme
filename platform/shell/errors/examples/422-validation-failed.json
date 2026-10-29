@@ -1,0 +1,19 @@
+{
+  "code": "VALIDATION_FAILED",
+  "message": "La requête contient des champs invalides.",
+  "detail": {
+    "fields": [
+      {
+        "path": "period.start",
+        "rule": "REQUIRED",
+        "message": "La date de début est obligatoire."
+      },
+      {
+        "path": "durationWeeks",
+        "rule": "MINIMUM",
+        "message": "La durée doit être d'au moins 4 semaines."
+      }
+    ],
+    "requestId": "c0a8012e-7f3b-4d5a"
+  }
+}

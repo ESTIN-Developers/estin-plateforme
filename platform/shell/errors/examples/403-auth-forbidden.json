@@ -1,0 +1,5 @@
+{
+  "code": "AUTH_FORBIDDEN",
+  "message": "Accès refusé : rôle insuffisant.",
+  "detail": { "requiredRoles": ["administration"] }
+}
