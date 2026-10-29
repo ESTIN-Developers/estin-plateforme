@@ -1,0 +1,39 @@
+{
+  "name": "@estin/plateforme",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Monorepo de la plateforme intégrée ESTIN (espace de travail pnpm + Nx, propriété de P3).",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=24.15.0 <25",
+    "pnpm": ">=12.16.1 <13"
+  },
+  "scripts": {
+    "dev": "nx run-many -t dev --parallel=4 --output-style=stream",
+    "lint": "nx run-many -t lint",
+    "test": "nx run-many -t test",
+    "build": "nx run-many -t build",
+    "verifier": "nx run-many -t lint test build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "module:creer": "node platform/shell/tools/creer-module.mjs",
+    "test:gabarit": "node --test platform/shell/tools/creer-module.test.mjs",
+    "graphe": "nx graph"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@next/eslint-plugin-next": "16.4.3",
+    "@nx/eslint-plugin": "23.3.1",
+    "@types/node": "24.19.2",
+    "eslint": "10.13.0",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.13.0",
+    "jiti": "2.7.0",
+    "nx": "23.3.1",
+    "prettier": "3.9.10",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1",
+    "vitest": "5.0.5"
+  }
+}

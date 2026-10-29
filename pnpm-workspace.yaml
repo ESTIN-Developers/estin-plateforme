@@ -1,0 +1,12 @@
+# Espace de travail pnpm — propriété de P3 (voir platform/shell/docs/conventions-monorepo.md).
+# Tout dossier contenant un package.json sous platform/ ou modules/ est un paquet de l'espace.
+packages:
+  - 'platform/**'
+  - 'modules/**'
+  # Le gabarit de module est copié par `pnpm module:creer`, il n'est pas un paquet.
+  - '!platform/shell/template/**'
+  - '!**/node_modules/**'
+  - '!**/dist/**'
+  - '!**/.next/**'
+allowBuilds:
+  nx: true

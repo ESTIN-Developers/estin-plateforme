@@ -14,3 +14,8 @@ Thumbs.db
 .idea/
 .vscode/
 .claude/settings.local.json
+# Nx
+.nx/cache/
+.nx/workspace-data/
+*.tsbuildinfo
+next-env.d.ts
