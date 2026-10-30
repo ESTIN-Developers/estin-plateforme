@@ -12,6 +12,7 @@ et dans [orchestration.md](../coordination/orchestration.md), qui restent la ré
 |---|---|---|
 | Ce fichier | Tous les repreneurs | État du dépôt, premières actions, poste de travail, pièges connus |
 | [roles-et-synchronisation.md](roles-et-synchronisation.md) | Équipe architecture, cellule fonctionnelle, référents | Qui fait quoi, et comment se synchroniser avec les équipes de développement métier |
+| [passation-officielle-architecture.pdf](passation-officielle-architecture.pdf) | Équipes architecture, comité | Passation officielle : principes à respecter, décisions réservées au chef d'orchestre, accusé de réception à signer |
 
 ## 1. Ce qui existe
 

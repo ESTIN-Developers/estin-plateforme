@@ -15,8 +15,12 @@ d'équipes de développement métier**.
 | | Référents de domaine | 1 par domaine métier | Porte-parole du domaine auprès du socle, regroupe ses besoins |
 | | Analyste fonctionnel transverse | 1 à 2 étudiants | Cartographie des besoins entre domaines, données de référence partagées, parcours utilisateurs de bout en bout |
 
-Le chef d'orchestre (@dalil) garde trois prérogatives : valider les ADR (`Accepté`), modifier le
-cadre de travail, arbitrer en dernier ressort. Tout le reste est délégué.
+Le chef d'orchestre (@dalil) délègue l'exécution, pas les décisions importantes : **toute décision
+importante lui est soumise et ne s'applique qu'après son accord écrit** (ADR, dérogation aux principes,
+nouvelle brique, changement cassant ou passage en v1 d'un contrat, modèle de sécurité, modèle des
+données de référence, structure du dépôt et CI/CD, périmètres des équipes, cadre de travail). Liste
+complète et circuit de soumission : [passation officielle (PDF)](passation-officielle-architecture.pdf),
+sections 4 et 5.
 
 ## 2. Qui décide quoi après la passation
 
@@ -24,7 +28,7 @@ cadre de travail, arbitrer en dernier ressort. Tout le reste est délégué.
 |---|---|---|---|
 | Conception interne d'une équipe plateforme | L'équipe | — | Note de version |
 | Nouveau contrat ou ajout non cassant | Équipe propriétaire | Référents concernés | Scrum of Scrums |
-| Modification cassante, nouvelle brique, désaccord | Comité d'architecture | Équipes touchées | Tous (ADR) |
+| Modification cassante, nouvelle brique, désaccord | Chef d'orchestre, sur avis du comité | Équipes touchées | Tous (ADR) |
 | Validation d'un ADR | Chef d'orchestre, sur avis du comité | Architecte en chef | Tous |
 | Priorité d'une `platform-request` | PO de l'équipe plateforme | Référent de domaine | Ticket |
 | Besoin commun à plusieurs domaines (ex. une donnée de référence en plus) | Analyste transverse + PO P2 | Référents | Comité si cela change le modèle |
