@@ -49,7 +49,7 @@ Règles :
 
 | Élément | Règle | Exemple |
 |---|---|---|
-| Dossier de module | kebab-case, sans accent, nom court du domaine ; `identity`, `core-data`, `shell` réservés | `modules/emploi-du-temps/` |
+| Dossier de module | kebab-case, sans accent, nom court du domaine ; `identity`, `core-data`, `shell` et `connexion` (page de la coque) réservés | `modules/emploi-du-temps/` |
 | Identifiant de module | identique au nom du dossier | `emploi-du-temps` |
 | Paquet | `@estin/<périmètre>-<nom>` | `@estin/stages-backend`, `@estin/identity-auth` |
 | Préfixe d'API | `/api/v1/<module>/…` | `/api/v1/stages/offers` |

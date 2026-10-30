@@ -5,10 +5,16 @@
  */
 
 :root {
-  /* Couleurs */
-  --ds-color-primary: #0b4f8a;
-  --ds-color-primary-hover: #093f6e;
+  /* Couleurs — identité de l'ESTIN (bleu marine et rouge du site estin.dz) */
+  --ds-color-primary: #192f59;
+  --ds-color-primary-hover: #122244;
   --ds-color-primary-contrast: #ffffff;
+  --ds-color-primary-soft: #c9d3e6;
+  /* Rouge ESTIN : décor uniquement (filets, icônes) — contraste 3,7:1, insuffisant pour du texte. */
+  --ds-color-accent: #ed4d3b;
+  /* Rouge ESTIN assombri : texte et boutons d'appel à l'action (contraste 5,4:1 sur blanc). */
+  --ds-color-accent-strong: #c2372a;
+  --ds-color-accent-strong-hover: #a32d22;
   --ds-color-danger: #b42318;
   --ds-color-danger-hover: #912018;
   --ds-color-success: #067647;
@@ -21,7 +27,9 @@
   --ds-color-focus: #f79009;
 
   /* Typographie */
-  --ds-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+  /* Poppins (police du site estin.dz) si elle est installée sur le poste ; aucun téléchargement. */
+  --ds-font-family:
+    Poppins, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
   --ds-font-size-sm: 0.875rem;
   --ds-font-size-md: 1rem;
   --ds-font-size-lg: 1.25rem;

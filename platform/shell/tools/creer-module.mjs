@@ -19,7 +19,16 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 
 const workspaceRoot = resolve(import.meta.dirname, '../../..');
 const templateDir = join(workspaceRoot, 'platform/shell/template/module');
-const RESERVED = new Set(['identity', 'core-data', 'shell', 'api', 'auth', 'module', 'modules']);
+const RESERVED = new Set([
+  'identity',
+  'core-data',
+  'shell',
+  'api',
+  'auth',
+  'module',
+  'modules',
+  'connexion',
+]);
 
 export const registries = {
   backend: join(workspaceRoot, 'platform/shell/api/src/modules.ts'),

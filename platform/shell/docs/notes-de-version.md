@@ -1,5 +1,55 @@
 # Notes de version — P3 Coque et DevOps
 
+## 0.2.0 — Portail aux couleurs de l'ESTIN (2026-10-30)
+
+La page d'accueil `/` devient le **portail public** de la plateforme. Il reprend l'identité du site
+officiel [estin.dz](https://estin.dz/) (bleu marine et rouge, bandeau d'accès rapides, rubriques
+Actualités, pied de page en colonnes) avec un contenu propre à la plateforme. Aucun texte ni photo
+du site n'est repris ; le logo officiel n'est pas copié (pas de licence connue) : un logotype texte
+« ESTIN » en tient lieu jusqu'à ce que l'école fournisse le fichier.
+
+### Livré
+
+| Élément | Où | Pour qui |
+|---|---|---|
+| Portail : bannière de connexion, accès rapides, modules (« Disponible » / « Bientôt »), annonces fictives, aide | [`web/src/portail/`](../web/src/portail/), route `/` | toutes |
+| Page `/connexion` (point d'entrée du futur flux PKCE de P1, message « Bientôt disponible ») | `web/src/app/(portail)/connexion/` | P1, toutes |
+| Deux mises en page : `(portail)` (en-tête ESTIN, sans menu latéral) et `(coque)` (pages des modules, `AppShell` inchangé) | `web/src/app/` | — |
+| Jetons du design system aux couleurs de l'ESTIN : `--ds-color-primary` passe à `#192f59` ; nouveaux `--ds-color-primary-soft`, `--ds-color-accent` (`#ed4d3b`, décor seulement), `--ds-color-accent-strong` (`#c2372a`, texte et boutons d'appel, contraste AA) ; Poppins en tête de pile si installée | [`ui/src/styles.css`](../ui/src/styles.css) | équipes frontend |
+| Identifiant de module `connexion` réservé (`pnpm module:creer` le refuse) | `tools/creer-module.mjs` | équipes métier |
+
+### Ce qui change pour les équipes métier
+
+- **Rien à modifier.** Les pages des modules restent sous `/<module>` avec le menu latéral ; seul le
+  bleu de l'en-tête et des boutons primaires change de teinte (jeton `--ds-color-primary`).
+- Un module branché apparaît automatiquement sur le portail. Les modules attendus (`scolarite`,
+  `emploi-du-temps`, `stages`, `pfe`) y figurent déjà en « Bientôt » : utilisez **exactement** ces
+  identifiants pour que votre carte passe en « Disponible ».
+
+### Exemple d'utilisation
+
+```bash
+pnpm module:creer stages "Stages"
+pnpm install && pnpm dev     # http://localhost:3000 : la carte « Stages » passe en « Disponible »
+```
+
+Pour donner une description à la carte, la renseigner dans le manifeste du module :
+
+```ts
+export const stagesModule = defineModule({
+  id: 'stages',
+  label: 'Stages',
+  description: 'Offres, candidatures et conventions de stage.',
+  pages: [{ path: '', title: 'Stages', component: HomePage }],
+});
+```
+
+### À suivre
+
+- Bouton « Se connecter » branché sur le flux PKCE de P1 (client `estin-shell`) au Sprint 1.
+- Annonces servies par un module d'actualités plutôt qu'en dur dans la coque.
+- Logo officiel à intégrer dès qu'il est fourni avec une autorisation d'usage.
+
 ## 0.1.0 — Sprint 0 (2026-10-29)
 
 Première version du socle « coque et DevOps ». Tout est en **brouillon publié** jusqu'à la
