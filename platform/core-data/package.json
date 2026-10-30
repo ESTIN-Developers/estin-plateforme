@@ -1,17 +1,43 @@
 {
   "name": "@estin/core-data-contracts",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Contrat OpenAPI, jeu de données fictives et serveurs de maquettes du référentiel (P2 — Noyau de données)",
+  "description": "Contrat OpenAPI du référentiel (P2 — Noyau de données) : types TypeScript générés, contrat publié, jeu de données fictives et maquettes.",
   "type": "module",
+  "exports": {
+    ".": {
+      "@estin/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./referentiel.openapi.yaml": "./contracts/referentiel.openapi.yaml",
+    "./data/*.json": "./data/*.json"
+  },
   "scripts": {
-    "mock": "npx --yes @stoplight/prism-cli@5 mock contracts/referentiel.openapi.yaml --port 4010",
-    "mock:data": "node mock/server.mjs --port 4011",
-    "mock:proxy": "npx --yes @stoplight/prism-cli@5 proxy contracts/referentiel.openapi.yaml http://localhost:4011 --port 4012 --errors",
-    "lint:contract": "npx --yes @redocly/cli@1 lint contracts/referentiel.openapi.yaml --config contracts/redocly.yaml",
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint . && node scripts/lint-contract.mjs",
+    "test": "vitest run",
+    "generate": "node scripts/generate-contract.mjs",
     "data:generate": "node scripts/generate-data.mjs",
-    "data:check": "node scripts/check-data.mjs",
+    "prisma:validate": "prisma validate",
+    "mock": "npx --yes @stoplight/prism-cli@5.15.10 mock contracts/referentiel.openapi.yaml --port 4010",
+    "mock:data": "node mock/server.mjs --port 4011",
+    "mock:proxy": "npx --yes @stoplight/prism-cli@5.15.10 proxy contracts/referentiel.openapi.yaml http://localhost:4011 --port 4012 --errors",
     "contract:check": "node scripts/check-contract.mjs",
     "token": "node mock/token.mjs"
+  },
+  "devDependencies": {
+    "@redocly/openapi-core": "1.34.22",
+    "ajv": "8.20.0",
+    "openapi-typescript": "7.13.0",
+    "prettier": "3.9.10",
+    "prisma": "7.10.1"
+  },
+  "nx": {
+    "tags": [
+      "scope:platform",
+      "scope:core-data",
+      "type:lib"
+    ]
   }
 }

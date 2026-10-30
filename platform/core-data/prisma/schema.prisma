@@ -1,0 +1,306 @@
+// Schéma Prisma PRÉLIMINAIRE du référentiel — schéma PostgreSQL `core_data` (P2).
+// Statut : brouillon Sprint 0, aucune migration générée, aucun service NestJS encore.
+// Traduit le modèle validé en comité (docs/modele-donnees.md) ; le contrat d'API
+// (contracts/referentiel.openapi.yaml) reste la seule interface pour les modules :
+// aucun autre module ne lit ces tables (principe 4, conventions-monorepo.md §3).
+//
+// Choix de stockage (invisibles dans l'API) :
+// - identifiants texte à préfixe (ADR-0004), fournis par le noyau, jamais générés par la base ;
+// - l'inscription annuelle est séparée de l'étudiant (`Enrollment`) pour garder l'historique ;
+//   l'API projette l'inscription de l'année demandée dans la fiche étudiant ;
+// - noms de tables et de colonnes en snake_case, champs Prisma en camelCase.
+// Validation : pnpm --filter @estin/core-data-contracts prisma:validate
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["core_data"]
+}
+
+// --- Énumérations (valeurs stockées = valeurs du contrat) ---
+
+enum Level {
+  L1CP @map("1CP")
+  L2CP @map("2CP")
+  L1CS @map("1CS")
+  L2CS @map("2CS")
+  L3CS @map("3CS")
+
+  @@map("level")
+  @@schema("core_data")
+}
+
+enum Cycle {
+  preparatory
+  higher
+
+  @@map("cycle")
+  @@schema("core_data")
+}
+
+enum StudentStatus {
+  enrolled
+  suspended
+  withdrawn
+  graduated
+
+  @@map("student_status")
+  @@schema("core_data")
+}
+
+enum Sex {
+  F
+  M
+
+  @@map("sex")
+  @@schema("core_data")
+}
+
+enum Grade {
+  PR
+  MCA
+  MCB
+  MAA
+  MAB
+
+  @@map("grade")
+  @@schema("core_data")
+}
+
+enum TeacherTitle {
+  Pr
+  Dr
+  M   @map("M.")
+  Mme
+
+  @@map("teacher_title")
+  @@schema("core_data")
+}
+
+enum EmploymentStatus {
+  permanent
+  adjunct
+
+  @@map("employment_status")
+  @@schema("core_data")
+}
+
+enum AcademicYearStatus {
+  planned
+  current
+  closed
+
+  @@map("academic_year_status")
+  @@schema("core_data")
+}
+
+enum RoomType {
+  lecture_hall
+  classroom
+  computer_lab
+  research_lab
+  meeting_room
+
+  @@map("room_type")
+  @@schema("core_data")
+}
+
+enum Equipment {
+  projector
+  interactive_board
+  computers
+  sound_system
+  video_conference
+  air_conditioning
+  isolated_network
+  gpu_servers
+
+  @@map("equipment")
+  @@schema("core_data")
+}
+
+// --- Structure ---
+
+model AcademicYear {
+  id        String             @id @db.VarChar(40) // au-2026-2027
+  label     String             @unique @db.VarChar(20)
+  startDate DateTime           @map("start_date") @db.Date
+  endDate   DateTime           @map("end_date") @db.Date
+  status    AcademicYearStatus
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+
+  semesters   Semester[]
+  cohorts     Cohort[]
+  enrollments Enrollment[]
+
+  @@map("academic_years")
+  @@schema("core_data")
+}
+
+model Semester {
+  academicYearId String   @map("academic_year_id") @db.VarChar(40)
+  number         Int      @db.SmallInt // 1 ou 2
+  startDate      DateTime @map("start_date") @db.Date
+  endDate        DateTime @map("end_date") @db.Date
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+
+  @@id([academicYearId, number])
+  @@map("semesters")
+  @@schema("core_data")
+}
+
+model Department {
+  id            String   @id @db.VarChar(40) // dep-0002
+  code          String   @unique @db.VarChar(10)
+  name          String
+  // Chef de département : un enseignant du même département (contrôlé par le service).
+  headTeacherId String?  @unique @map("head_teacher_id") @db.VarChar(40)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  headTeacher Teacher?  @relation("DepartmentHead", fields: [headTeacherId], references: [id], onDelete: SetNull)
+  teachers    Teacher[] @relation("DepartmentTeachers")
+  cohorts     Cohort[]
+
+  @@map("departments")
+  @@schema("core_data")
+}
+
+model Cohort {
+  id             String   @id @db.VarChar(40) // pro-2026-3cs-ia
+  code           String   @db.VarChar(20)
+  label          String
+  level          Level
+  cycle          Cycle
+  departmentId   String   @map("department_id") @db.VarChar(40)
+  academicYearId String   @map("academic_year_id") @db.VarChar(40)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  department   Department   @relation(fields: [departmentId], references: [id])
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  groups       Group[]
+  enrollments  Enrollment[]
+
+  // Une promotion = un niveau d'un département pendant une année.
+  @@unique([academicYearId, departmentId, level])
+  @@index([departmentId])
+  @@map("cohorts")
+  @@schema("core_data")
+}
+
+model Group {
+  id       String @id @db.VarChar(40) // grp-2026-3cs-ia-g1
+  code     String @db.VarChar(10)
+  label    String
+  cohortId String @map("cohort_id") @db.VarChar(40)
+
+  cohort      Cohort       @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+  enrollments Enrollment[]
+
+  @@unique([cohortId, code])
+  @@map("groups")
+  @@schema("core_data")
+}
+
+// --- Personnes ---
+
+model Student {
+  id                 String   @id @db.VarChar(40) // etu-0083
+  registrationNumber String   @unique @map("registration_number") @db.VarChar(20)
+  lastName           String   @map("last_name")
+  firstName          String   @map("first_name")
+  lastNameAr         String?  @map("last_name_ar")
+  firstNameAr        String?  @map("first_name_ar")
+  sex                Sex
+  // Champs restreints (loi 18-07) : administration et l'étudiant lui-même.
+  birthDate          DateTime @map("birth_date") @db.Date
+  birthPlace         String   @map("birth_place")
+  institutionalEmail String   @unique @map("institutional_email")
+  entryYear          Int      @map("entry_year") @db.SmallInt
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  enrollments Enrollment[]
+
+  @@index([lastName, firstName])
+  @@map("students")
+  @@schema("core_data")
+}
+
+// Inscription d'un étudiant pour une année universitaire : promotion, groupe, statut.
+model Enrollment {
+  studentId      String        @map("student_id") @db.VarChar(40)
+  academicYearId String        @map("academic_year_id") @db.VarChar(40)
+  cohortId       String        @map("cohort_id") @db.VarChar(40)
+  groupId        String        @map("group_id") @db.VarChar(40)
+  status         StudentStatus
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  student      Student      @relation(fields: [studentId], references: [id])
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  cohort       Cohort       @relation(fields: [cohortId], references: [id])
+  group        Group        @relation(fields: [groupId], references: [id])
+
+  @@id([studentId, academicYearId])
+  @@index([cohortId])
+  @@index([groupId])
+  @@map("enrollments")
+  @@schema("core_data")
+}
+
+model Teacher {
+  id                 String           @id @db.VarChar(40) // ens-0009
+  staffNumber        String           @unique @map("staff_number") @db.VarChar(20)
+  title              TeacherTitle
+  lastName           String           @map("last_name")
+  firstName          String           @map("first_name")
+  lastNameAr         String?          @map("last_name_ar")
+  firstNameAr        String?          @map("first_name_ar")
+  sex                Sex
+  institutionalEmail String           @unique @map("institutional_email")
+  departmentId       String           @map("department_id") @db.VarChar(40)
+  grade              Grade
+  employmentStatus   EmploymentStatus @map("employment_status")
+  domains            String[]
+  active             Boolean          @default(true)
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+
+  department       Department  @relation("DepartmentTeachers", fields: [departmentId], references: [id])
+  headedDepartment Department? @relation("DepartmentHead")
+
+  @@index([departmentId])
+  @@index([lastName, firstName])
+  @@map("teachers")
+  @@schema("core_data")
+}
+
+// --- Salles ---
+
+model Room {
+  id           String      @id @db.VarChar(40) // sal-c101
+  code         String      @unique @db.VarChar(20)
+  label        String
+  building     String      @db.VarChar(50)
+  floor        Int         @db.SmallInt
+  type         RoomType
+  capacity     Int
+  examCapacity Int         @map("exam_capacity")
+  equipment    Equipment[]
+  accessible   Boolean
+  active       Boolean     @default(true)
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  @@index([type])
+  @@map("rooms")
+  @@schema("core_data")
+}

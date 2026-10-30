@@ -1,7 +1,10 @@
+# FICHIER GÉNÉRÉ — ne pas éditer.
+# Source : platform/core-data/contracts/source/referentiel.openapi.yaml
+# Régénérer : pnpm --filter @estin/core-data-contracts generate
 openapi: 3.1.0
 info:
   title: Référentiel ESTIN — API de lecture (noyau de données)
-  version: 0.1.0
+  version: 0.2.0
   summary: Lecture des données de référence partagées (étudiants, enseignants, promotions, salles…).
   description: |
     Contrat publié par l'équipe **P2 — Noyau de données**. Le noyau est l'**unique source de vérité**
@@ -17,17 +20,25 @@ info:
     - Recherche plein texte simple : `q` (insensible à la casse et aux accents).
     - Lecture groupée : `ids=etu-0001,etu-0002` (100 au plus) pour résoudre en un appel les
       identifiants stockés par un module.
-    - Erreurs : format commun `{ code, message, detail }` (message en français).
+    - Erreurs : format commun `{ code, message, detail }` publié par P3
+      (`platform/shell/errors/error.schema.json`) et codes de son catalogue : `VALIDATION_FAILED` (422),
+      `AUTH_TOKEN_MISSING`/`AUTH_TOKEN_INVALID`/`AUTH_TOKEN_EXPIRED` (401), `AUTH_FORBIDDEN` (403),
+      `RESOURCE_NOT_FOUND` (404), `INTERNAL_ERROR` (500).
+    - Fichier publié **généré** depuis `contracts/source/` (`pnpm --filter @estin/core-data-contracts generate`) : ne pas l'éditer.
 
-    ## Sécurité (provisoire)
-    Tout appel exige un jeton **bearer JWT** émis par P1. Le format exact du jeton et la liste
-    des rôles sont attendus de P1 (voir `docs/coordination/interfaces.md`). Les rôles indiqués
-    dans `x-estin-roles` sont une **proposition** de P2 à aligner avec P1 :
-    `student`, `teacher`, `administration`, `department_head`.
+    ## Sécurité
+    Tout appel exige un jeton d'accès **bearer JWT** émis par P1 (Keycloak), vérifié par
+    `@estin/identity-auth`. Claims utilisés (voir `platform/identity/docs/format-jwt.md`) :
+    `person_id` (identifiant du référentiel : `etu-NNNN`, `ens-NNNN`, `adm-NNNN`), `roles`,
+    `department_id`. Rôles (P1) : `student`, `teacher`, `administration`, `department-head`.
+    `x-estin-roles` liste, pour chaque opération, les rôles autorisés (fermé par défaut).
 
-    Minimisation (loi 18-07) : les champs `birthDate` et `birthPlace` d'un étudiant ne sont
-    renvoyés qu'aux rôles `administration` et `department_head`, ou à l'étudiant lui-même.
-    Un étudiant ne peut lire que sa propre fiche étudiant.
+    Portée et minimisation (loi 18-07) :
+    - un `student` ne lit que **sa** fiche (`person_id` = identifiant de la fiche) ;
+    - les champs `birthDate` et `birthPlace` ne sont renvoyés qu'à `administration` et à
+      l'étudiant lui-même ; ils sont **absents** de la réponse pour `teacher` et `department-head` ;
+    - tous les autres champs d'une fiche étudiant sont lisibles par `teacher`, `department-head`
+      et `administration`.
   contact:
     name: Équipe P2 — Noyau de données
   license:
@@ -51,18 +62,21 @@ tags:
     description: Salles et capacités (emploi du temps, examens, soutenances).
   - name: Structure
     description: Départements et années universitaires.
-
 paths:
   /api/v1/core-data/students:
     get:
       operationId: listStudents
-      tags: [Étudiants]
+      tags:
+        - Étudiants
       summary: Lister les étudiants
       description: |
-        Exemples : étudiants de 3CS en IA (`level=3CS&departmentId=dep-ia`), d'un groupe de TD
+        Exemples : étudiants de 3CS en IA (`level=3CS&departmentId=dep-0002`), d'un groupe de TD
         (`groupId=grp-2026-1cp-g1`), résolution groupée (`ids=etu-0083,etu-0084`).
         Par défaut, l'année universitaire **en cours** est sélectionnée.
-      x-estin-roles: [teacher, administration, department_head]
+      x-estin-roles:
+        - teacher
+        - administration
+        - department-head
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
@@ -71,80 +85,112 @@ paths:
         - name: cohortId
           in: query
           description: Identifiant de promotion.
-          schema: { $ref: '#/components/schemas/CohortId' }
+          schema:
+            $ref: '#/components/schemas/CohortId'
         - name: groupId
           in: query
           description: Identifiant de groupe.
-          schema: { $ref: '#/components/schemas/GroupId' }
+          schema:
+            $ref: '#/components/schemas/GroupId'
         - name: departmentId
           in: query
-          schema: { $ref: '#/components/schemas/DepartmentId' }
+          schema:
+            $ref: '#/components/schemas/DepartmentId'
         - name: level
           in: query
-          schema: { $ref: '#/components/schemas/Level' }
+          schema:
+            $ref: '#/components/schemas/Level'
         - name: academicYearId
           in: query
           description: Année universitaire (par défaut, l'année en cours).
-          schema: { $ref: '#/components/schemas/AcademicYearId' }
+          schema:
+            $ref: '#/components/schemas/AcademicYearId'
         - name: status
           in: query
           description: Statut d'inscription (par défaut, tous).
-          schema: { $ref: '#/components/schemas/StudentStatus' }
+          schema:
+            $ref: '#/components/schemas/StudentStatus'
         - name: sort
           in: query
           schema:
             type: string
-            enum: [lastName, -lastName, registrationNumber, -registrationNumber, id, -id]
+            enum:
+              - lastName
+              - '-lastName'
+              - registrationNumber
+              - '-registrationNumber'
+              - id
+              - '-id'
             default: lastName
       responses:
         '200':
           description: Page d'étudiants.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/StudentPage' }
+              schema:
+                $ref: '#/components/schemas/StudentPage'
               examples:
                 parDefaut:
                   $ref: '#/components/examples/StudentPage'
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '500': { $ref: '#/components/responses/InternalError' }
-
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/core-data/students/{studentId}:
     get:
       operationId: getStudent
-      tags: [Étudiants]
+      tags:
+        - Étudiants
       summary: Lire la fiche d'un étudiant
-      x-estin-roles: [student, teacher, administration, department_head]
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
       parameters:
         - name: studentId
           in: path
           required: true
-          schema: { $ref: '#/components/schemas/StudentId' }
+          schema:
+            $ref: '#/components/schemas/StudentId'
       responses:
         '200':
           description: Fiche étudiant.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Student' }
+              schema:
+                $ref: '#/components/schemas/Student'
               examples:
                 etudiant3csIa:
                   $ref: '#/components/examples/Student'
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '500': { $ref: '#/components/responses/InternalError' }
-
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/core-data/teachers:
     get:
       operationId: listTeachers
-      tags: [Enseignants]
+      tags:
+        - Enseignants
       summary: Lister les enseignants
       description: |
-        Exemples : encadrants possibles en cybersécurité (`departmentId=dep-cyb&employmentStatus=permanent`),
+        Exemples : encadrants possibles en cybersécurité (`departmentId=dep-0003&employmentStatus=permanent`),
         recherche par domaine (`q=cryptographie`).
-      x-estin-roles: [student, teacher, administration, department_head]
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
@@ -152,136 +198,189 @@ paths:
         - $ref: '#/components/parameters/Ids'
         - name: departmentId
           in: query
-          schema: { $ref: '#/components/schemas/DepartmentId' }
+          schema:
+            $ref: '#/components/schemas/DepartmentId'
         - name: grade
           in: query
-          schema: { $ref: '#/components/schemas/Grade' }
+          schema:
+            $ref: '#/components/schemas/Grade'
         - name: employmentStatus
           in: query
-          schema: { $ref: '#/components/schemas/EmploymentStatus' }
+          schema:
+            $ref: '#/components/schemas/EmploymentStatus'
         - name: active
           in: query
           description: Par défaut, seuls les enseignants actifs.
-          schema: { type: boolean, default: true }
+          schema:
+            type: boolean
+            default: true
         - name: sort
           in: query
           schema:
             type: string
-            enum: [lastName, -lastName, id, -id]
+            enum:
+              - lastName
+              - '-lastName'
+              - id
+              - '-id'
             default: lastName
       responses:
         '200':
           description: Page d'enseignants.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/TeacherPage' }
+              schema:
+                $ref: '#/components/schemas/TeacherPage'
               examples:
                 parDefaut:
                   $ref: '#/components/examples/TeacherPage'
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '500': { $ref: '#/components/responses/InternalError' }
-
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/core-data/teachers/{teacherId}:
     get:
       operationId: getTeacher
-      tags: [Enseignants]
+      tags:
+        - Enseignants
       summary: Lire la fiche d'un enseignant
-      x-estin-roles: [student, teacher, administration, department_head]
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
       parameters:
         - name: teacherId
           in: path
           required: true
-          schema: { $ref: '#/components/schemas/TeacherId' }
+          schema:
+            $ref: '#/components/schemas/TeacherId'
       responses:
         '200':
           description: Fiche enseignant.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Teacher' }
+              schema:
+                $ref: '#/components/schemas/Teacher'
               examples:
                 chefDepartementIa:
                   $ref: '#/components/examples/Teacher'
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '500': { $ref: '#/components/responses/InternalError' }
-
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/core-data/cohorts:
     get:
       operationId: listCohorts
-      tags: [Promotions]
+      tags:
+        - Promotions
       summary: Lister les promotions
       description: Par défaut, les promotions de l'année universitaire en cours.
-      x-estin-roles: [student, teacher, administration, department_head]
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
         - $ref: '#/components/parameters/Ids'
         - name: academicYearId
           in: query
-          schema: { $ref: '#/components/schemas/AcademicYearId' }
+          schema:
+            $ref: '#/components/schemas/AcademicYearId'
         - name: departmentId
           in: query
-          schema: { $ref: '#/components/schemas/DepartmentId' }
+          schema:
+            $ref: '#/components/schemas/DepartmentId'
         - name: level
           in: query
-          schema: { $ref: '#/components/schemas/Level' }
+          schema:
+            $ref: '#/components/schemas/Level'
         - name: cycle
           in: query
-          schema: { $ref: '#/components/schemas/Cycle' }
+          schema:
+            $ref: '#/components/schemas/Cycle'
       responses:
         '200':
           description: Page de promotions.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/CohortPage' }
+              schema:
+                $ref: '#/components/schemas/CohortPage'
               examples:
                 parDefaut:
                   $ref: '#/components/examples/CohortPage'
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '500': { $ref: '#/components/responses/InternalError' }
-
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/core-data/cohorts/{cohortId}:
     get:
       operationId: getCohort
-      tags: [Promotions]
+      tags:
+        - Promotions
       summary: Lire une promotion (avec ses groupes)
-      x-estin-roles: [student, teacher, administration, department_head]
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
       parameters:
         - name: cohortId
           in: path
           required: true
-          schema: { $ref: '#/components/schemas/CohortId' }
+          schema:
+            $ref: '#/components/schemas/CohortId'
       responses:
         '200':
           description: Promotion.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Cohort' }
+              schema:
+                $ref: '#/components/schemas/Cohort'
               examples:
                 promotion3csIa:
                   $ref: '#/components/examples/Cohort'
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '500': { $ref: '#/components/responses/InternalError' }
-
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/core-data/rooms:
     get:
       operationId: listRooms
-      tags: [Salles]
+      tags:
+        - Salles
       summary: Lister les salles
       description: |
         Exemples : salles de TP d'au moins 20 places (`type=computer_lab&minCapacity=20`),
         salles équipées en visioconférence pour une soutenance (`equipment=video_conference`).
         La disponibilité horaire relève de l'emploi du temps, pas du référentiel.
-      x-estin-roles: [student, teacher, administration, department_head]
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
@@ -289,15 +388,20 @@ paths:
         - $ref: '#/components/parameters/Ids'
         - name: type
           in: query
-          schema: { $ref: '#/components/schemas/RoomType' }
+          schema:
+            $ref: '#/components/schemas/RoomType'
         - name: building
           in: query
           description: Bâtiment, par exemple `Bloc C`.
-          schema: { type: string, maxLength: 50 }
+          schema:
+            type: string
+            maxLength: 50
         - name: minCapacity
           in: query
           description: Capacité minimale (places assises).
-          schema: { type: integer, minimum: 1 }
+          schema:
+            type: integer
+            minimum: 1
         - name: equipment
           in: query
           description: Équipements exigés (tous doivent être présents), séparés par des virgules.
@@ -305,68 +409,96 @@ paths:
           explode: false
           schema:
             type: array
-            items: { $ref: '#/components/schemas/Equipment' }
+            items:
+              $ref: '#/components/schemas/Equipment'
         - name: accessible
           in: query
           description: Uniquement les salles accessibles aux personnes à mobilité réduite.
-          schema: { type: boolean }
+          schema:
+            type: boolean
         - name: active
           in: query
           description: Par défaut, seules les salles en service.
-          schema: { type: boolean, default: true }
+          schema:
+            type: boolean
+            default: true
         - name: sort
           in: query
           schema:
             type: string
-            enum: [code, -code, capacity, -capacity]
+            enum:
+              - code
+              - '-code'
+              - capacity
+              - '-capacity'
             default: code
       responses:
         '200':
           description: Page de salles.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/RoomPage' }
+              schema:
+                $ref: '#/components/schemas/RoomPage'
               examples:
                 parDefaut:
                   $ref: '#/components/examples/RoomPage'
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '500': { $ref: '#/components/responses/InternalError' }
-
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/core-data/rooms/{roomId}:
     get:
       operationId: getRoom
-      tags: [Salles]
+      tags:
+        - Salles
       summary: Lire une salle
-      x-estin-roles: [student, teacher, administration, department_head]
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
       parameters:
         - name: roomId
           in: path
           required: true
-          schema: { $ref: '#/components/schemas/RoomId' }
+          schema:
+            $ref: '#/components/schemas/RoomId'
       responses:
         '200':
           description: Salle.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Room' }
+              schema:
+                $ref: '#/components/schemas/Room'
               examples:
                 salleTp:
                   $ref: '#/components/examples/Room'
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '500': { $ref: '#/components/responses/InternalError' }
-
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/core-data/departments:
     get:
       operationId: listDepartments
-      tags: [Structure]
+      tags:
+        - Structure
       summary: Lister les départements
       description: Liste courte, non paginée.
-      x-estin-roles: [student, teacher, administration, department_head]
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
       responses:
         '200':
           description: Départements.
@@ -374,59 +506,93 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [data]
+                required:
+                  - data
                 properties:
                   data:
                     type: array
-                    items: { $ref: '#/components/schemas/Department' }
+                    items:
+                      $ref: '#/components/schemas/Department'
               examples:
                 parDefaut:
                   value:
                     data:
-                      - { id: dep-cp, code: CP, name: Département du cycle préparatoire, headTeacherId: ens-0001 }
-                      - { id: dep-ia, code: IA, name: Département intelligence artificielle et science des données, headTeacherId: ens-0009 }
-                      - { id: dep-cyb, code: CYB, name: Département cybersécurité, headTeacherId: ens-0017 }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '500': { $ref: '#/components/responses/InternalError' }
-
+                      - id: dep-0001
+                        code: CP
+                        name: Département du cycle préparatoire
+                        headTeacherId: ens-0001
+                      - id: dep-0002
+                        code: IA
+                        name: Département intelligence artificielle et science des données
+                        headTeacherId: ens-0009
+                      - id: dep-0003
+                        code: CYB
+                        name: Département cybersécurité
+                        headTeacherId: ens-0017
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/core-data/departments/{departmentId}:
     get:
       operationId: getDepartment
-      tags: [Structure]
+      tags:
+        - Structure
       summary: Lire un département
-      x-estin-roles: [student, teacher, administration, department_head]
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
       parameters:
         - name: departmentId
           in: path
           required: true
-          schema: { $ref: '#/components/schemas/DepartmentId' }
+          schema:
+            $ref: '#/components/schemas/DepartmentId'
       responses:
         '200':
           description: Département.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Department' }
+              schema:
+                $ref: '#/components/schemas/Department'
               examples:
                 departementIa:
-                  value: { id: dep-ia, code: IA, name: Département intelligence artificielle et science des données, headTeacherId: ens-0009 }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '500': { $ref: '#/components/responses/InternalError' }
-
+                  value:
+                    id: dep-0002
+                    code: IA
+                    name: Département intelligence artificielle et science des données
+                    headTeacherId: ens-0009
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/core-data/academic-years:
     get:
       operationId: listAcademicYears
-      tags: [Structure]
+      tags:
+        - Structure
       summary: Lister les années universitaires
       description: Liste courte, non paginée, de la plus récente à la plus ancienne. `status=current` donne l'année en cours.
-      x-estin-roles: [student, teacher, administration, department_head]
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
       parameters:
         - name: status
           in: query
-          schema: { $ref: '#/components/schemas/AcademicYearStatus' }
+          schema:
+            $ref: '#/components/schemas/AcademicYearStatus'
       responses:
         '200':
           description: Années universitaires.
@@ -434,54 +600,74 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [data]
+                required:
+                  - data
                 properties:
                   data:
                     type: array
-                    items: { $ref: '#/components/schemas/AcademicYear' }
+                    items:
+                      $ref: '#/components/schemas/AcademicYear'
               examples:
                 anneeEnCours:
                   value:
                     data:
                       - id: au-2026-2027
-                        label: '2026-2027'
+                        label: 2026-2027
                         startDate: '2026-09-13'
                         endDate: '2027-07-01'
                         status: current
                         semesters:
-                          - { number: 1, startDate: '2026-09-13', endDate: '2027-01-28' }
-                          - { number: 2, startDate: '2027-02-07', endDate: '2027-07-01' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '500': { $ref: '#/components/responses/InternalError' }
-
+                          - number: 1
+                            startDate: '2026-09-13'
+                            endDate: '2027-01-28'
+                          - number: 2
+                            startDate: '2027-02-07'
+                            endDate: '2027-07-01'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/core-data/academic-years/{academicYearId}:
     get:
       operationId: getAcademicYear
-      tags: [Structure]
+      tags:
+        - Structure
       summary: Lire une année universitaire
-      x-estin-roles: [student, teacher, administration, department_head]
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
       parameters:
         - name: academicYearId
           in: path
           required: true
-          schema: { $ref: '#/components/schemas/AcademicYearId' }
+          schema:
+            $ref: '#/components/schemas/AcademicYearId'
       responses:
         '200':
           description: Année universitaire.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/AcademicYear' }
+              schema:
+                $ref: '#/components/schemas/AcademicYear'
               examples:
                 anneeEnCours:
                   $ref: '#/components/examples/AcademicYear'
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '500': { $ref: '#/components/responses/InternalError' }
-
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   securitySchemes:
     bearerAuth:
@@ -489,26 +675,34 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: |
-        Jeton d'accès émis par le fournisseur d'identité (P1, Keycloak). Format des claims et
-        rôles en attente de P1. P2 a besoin a minima : identifiant de la personne (égal à
-        `etu-NNNN` / `ens-NNNN`), rôles, département.
-
+        Jeton d'accès émis par Keycloak (P1). Claims contractuels : `person_id`, `roles`,
+        `department_id` (schéma : `platform/identity/contracts/jwt-claims.schema.json`).
   parameters:
     Page:
       name: page
       in: query
       description: Numéro de page, à partir de 1.
-      schema: { type: integer, minimum: 1, default: 1 }
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
     PageSize:
       name: pageSize
       in: query
       description: Nombre d'éléments par page.
-      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
     Query:
       name: q
       in: query
       description: Recherche texte (nom, prénom, matricule, code, domaine…), insensible à la casse et aux accents.
-      schema: { type: string, minLength: 2, maxLength: 100 }
+      schema:
+        type: string
+        minLength: 2
+        maxLength: 100
     Ids:
       name: ids
       in: query
@@ -518,208 +712,436 @@ components:
       schema:
         type: array
         maxItems: 100
-        items: { type: string, maxLength: 40 }
-
+        items:
+          type: string
+          maxLength: 40
   responses:
-    BadRequest:
-      description: Paramètre invalide.
+    ValidationFailed:
+      description: Paramètre de requête ou de chemin invalide.
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Error' }
+          schema:
+            $ref: '#/components/schemas/Error'
           examples:
             parametreInvalide:
               value:
-                code: VALIDATION_ERROR
-                message: Un ou plusieurs paramètres sont invalides.
+                code: VALIDATION_FAILED
+                message: La requête contient des champs invalides.
                 detail:
-                  - { field: pageSize, issue: 'doit être compris entre 1 et 100' }
+                  fields:
+                    - path: query.pageSize
+                      rule: MAXIMUM
+                      message: La valeur doit être comprise entre 1 et 100.
     Unauthorized:
-      description: Jeton absent, invalide ou expiré.
+      description: Jeton absent, invalide ou expiré (codes réservés à P1).
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Error' }
+          schema:
+            $ref: '#/components/schemas/Error'
           examples:
             jetonAbsent:
-              value: { code: UNAUTHENTICATED, message: Authentification requise., detail: null }
+              value:
+                code: AUTH_TOKEN_MISSING
+                message: Vous devez vous connecter pour accéder à cette ressource.
+            jetonExpire:
+              value:
+                code: AUTH_TOKEN_EXPIRED
+                message: Votre session a expiré. Veuillez vous reconnecter.
     Forbidden:
-      description: Le rôle du jeton n'autorise pas cette lecture.
+      description: Aucun rôle du jeton n'autorise cette lecture, ou ressource hors de la portée de l'utilisateur.
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Error' }
+          schema:
+            $ref: '#/components/schemas/Error'
           examples:
             roleInsuffisant:
               value:
-                code: FORBIDDEN
-                message: Vous n'avez pas les droits nécessaires pour cette ressource.
-                detail: { requiredRoles: [teacher, administration, department_head] }
+                code: AUTH_FORBIDDEN
+                message: Vous n'avez pas les droits nécessaires pour cette action.
+                detail:
+                  requiredRoles:
+                    - teacher
+                    - department-head
+                    - administration
     NotFound:
-      description: Ressource introuvable.
+      description: Identifiant inconnu.
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Error' }
+          schema:
+            $ref: '#/components/schemas/Error'
           examples:
             introuvable:
-              value: { code: NOT_FOUND, message: Ressource introuvable., detail: { id: etu-9999 } }
+              value:
+                code: RESOURCE_NOT_FOUND
+                message: La ressource demandée n'existe pas.
+                detail:
+                  id: etu-9999
     InternalError:
       description: Erreur interne.
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Error' }
+          schema:
+            $ref: '#/components/schemas/Error'
           examples:
             erreurInterne:
-              value: { code: INTERNAL_ERROR, message: Une erreur interne est survenue., detail: null }
-
+              value:
+                code: INTERNAL_ERROR
+                message: Une erreur inattendue s'est produite. Réessayez plus tard.
+                detail:
+                  requestId: c0a8012e-7f3b-4d5a
   schemas:
-    # --- Erreur commune (copie locale en attendant le schéma publié par P3) ---
     Error:
+      title: Erreur
+      description: Format d'erreur commun de la plateforme ESTIN (v1). Toute réponse HTTP 4xx ou 5xx d'une API /api/v1/… renvoie ce corps, avec le type de contenu application/json.
       type: object
-      description: Format d'erreur commun à toute la plateforme. À remplacer par une référence au schéma publié par P3.
-      required: [code, message]
+      required:
+        - code
+        - message
+      additionalProperties: false
       properties:
         code:
+          description: "Code machine stable, en majuscules : <DOMAINE>_<CAUSE>. Les codes génériques sont listés dans catalogue.json ; un module préfixe ses propres codes par son identifiant (ex. STAGES_OFFER_EXPIRED). Un client ne s'appuie que sur ce champ, jamais sur le message."
           type: string
-          description: Code machine stable, en majuscules (`VALIDATION_ERROR`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `INTERNAL_ERROR`).
-          pattern: '^[A-Z][A-Z0-9_]*$'
+          pattern: ^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$
+          maxLength: 64
+          examples:
+            - VALIDATION_FAILED
+            - RESOURCE_NOT_FOUND
+            - AUTH_FORBIDDEN
+            - STAGES_OFFER_EXPIRED
         message:
+          description: Message lisible, en français, affichable à l'utilisateur final. Ne contient ni trace technique, ni donnée personnelle, ni secret.
           type: string
-          description: Message lisible, en français.
+          minLength: 1
+          maxLength: 500
+          examples:
+            - La requête contient des champs invalides.
         detail:
-          description: Informations complémentaires (champ fautif, identifiant…), ou `null`.
-
-    # --- Identifiants ---
+          description: 'Informations complémentaires, facultatives, dont la forme dépend du code. VALIDATION_FAILED : forme « validation ». INTERNAL_ERROR : uniquement requestId. Autres codes : objet libre documenté dans le contrat OpenAPI du module, ou null.'
+          anyOf:
+            - $ref: '#/components/schemas/validationDetail'
+            - $ref: '#/components/schemas/requestIdDetail'
+            - type: object
+            - type: 'null'
+      allOf:
+        - if:
+            properties:
+              code:
+                const: VALIDATION_FAILED
+          then:
+            required:
+              - detail
+            properties:
+              detail:
+                $ref: '#/components/schemas/validationDetail'
+        - if:
+            properties:
+              code:
+                const: INTERNAL_ERROR
+          then:
+            required:
+              - detail
+            properties:
+              detail:
+                $ref: '#/components/schemas/requestIdDetail'
+      $defs:
+        validationDetail:
+          title: Détail d'une erreur de validation
+          type: object
+          required:
+            - fields
+          additionalProperties: false
+          properties:
+            fields:
+              description: Une entrée par champ invalide.
+              type: array
+              minItems: 1
+              items:
+                $ref: '#/components/schemas/fieldError'
+            requestId:
+              $ref: '#/components/schemas/requestId'
+        fieldError:
+          type: object
+          required:
+            - path
+            - rule
+            - message
+          additionalProperties: false
+          properties:
+            path:
+              description: Chemin du champ, notation pointée (ex. « period.start », « students[2].id », « query.page »).
+              type: string
+              minLength: 1
+            rule:
+              description: 'Règle violée : REQUIRED, TYPE, FORMAT, MIN_LENGTH, MAX_LENGTH, MINIMUM, MAXIMUM, NOT_ALLOWED, ou une règle métier en majuscules.'
+              type: string
+              pattern: ^[A-Z][A-Z0-9_]*$
+            message:
+              description: Message en français pour ce champ, affichable sous le champ du formulaire.
+              type: string
+              minLength: 1
+        requestIdDetail:
+          title: Détail réduit à l'identifiant de requête
+          type: object
+          required:
+            - requestId
+          additionalProperties: false
+          properties:
+            requestId:
+              $ref: '#/components/schemas/requestId'
+        requestId:
+          description: Identifiant de la requête, repris de l'en-tête X-Request-Id (ajouté par Caddy ou par l'application hôte) et des journaux du serveur, pour le support.
+          type: string
+          minLength: 8
+          maxLength: 64
     StudentId:
       type: string
-      pattern: '^etu-[0-9]{4}$'
-      examples: [etu-0083]
+      pattern: ^etu-[0-9]{4}$
+      examples:
+        - etu-0083
     TeacherId:
       type: string
-      pattern: '^ens-[0-9]{4}$'
-      examples: [ens-0009]
+      pattern: ^ens-[0-9]{4}$
+      examples:
+        - ens-0009
     DepartmentId:
       type: string
-      pattern: '^dep-[a-z]{2,10}$'
-      examples: [dep-ia]
+      pattern: ^dep-[0-9]{4}$
+      examples:
+        - dep-0002
     AcademicYearId:
       type: string
-      pattern: '^au-[0-9]{4}-[0-9]{4}$'
-      examples: [au-2026-2027]
+      pattern: ^au-[0-9]{4}-[0-9]{4}$
+      examples:
+        - au-2026-2027
     CohortId:
       type: string
-      pattern: '^pro-[0-9]{4}-[0-9][a-z]{2}(-[a-z]{2,10})?$'
-      examples: [pro-2026-3cs-ia]
+      pattern: ^pro-[0-9]{4}-[0-9][a-z]{2}(-[a-z]{2,10})?$
+      examples:
+        - pro-2026-3cs-ia
     GroupId:
       type: string
-      pattern: '^grp-[0-9]{4}-[0-9][a-z]{2}(-[a-z]{2,10})?-g[0-9]{1,2}$'
-      examples: [grp-2026-3cs-ia-g1]
+      pattern: ^grp-[0-9]{4}-[0-9][a-z]{2}(-[a-z]{2,10})?-g[0-9]{1,2}$
+      examples:
+        - grp-2026-3cs-ia-g1
     RoomId:
       type: string
-      pattern: '^sal-[a-z0-9-]{2,20}$'
-      examples: [sal-c101]
-
-    # --- Énumérations ---
+      pattern: ^sal-[a-z0-9-]{2,20}$
+      examples:
+        - sal-c101
     Level:
       type: string
       description: Niveau d'études (1re/2e année du cycle préparatoire, 1re à 3e année du cycle supérieur).
-      enum: [1CP, 2CP, 1CS, 2CS, 3CS]
+      enum:
+        - 1CP
+        - 2CP
+        - 1CS
+        - 2CS
+        - 3CS
     Cycle:
       type: string
       description: '`preparatory` : cycle préparatoire ; `higher` : cycle supérieur.'
-      enum: [preparatory, higher]
+      enum:
+        - preparatory
+        - higher
     StudentStatus:
       type: string
       description: '`enrolled` : inscrit ; `suspended` : inscription suspendue ; `withdrawn` : abandon ; `graduated` : diplômé.'
-      enum: [enrolled, suspended, withdrawn, graduated]
+      enum:
+        - enrolled
+        - suspended
+        - withdrawn
+        - graduated
     Sex:
       type: string
-      enum: [F, M]
+      enum:
+        - F
+        - M
     Grade:
       type: string
       description: |
         Grade de l'enseignant : `PR` professeur, `MCA`/`MCB` maître de conférences classe A/B,
         `MAA`/`MAB` maître assistant classe A/B.
-      enum: [PR, MCA, MCB, MAA, MAB]
+      enum:
+        - PR
+        - MCA
+        - MCB
+        - MAA
+        - MAB
     EmploymentStatus:
       type: string
       description: '`permanent` : enseignant permanent ; `adjunct` : vacataire.'
-      enum: [permanent, adjunct]
+      enum:
+        - permanent
+        - adjunct
     AcademicYearStatus:
       type: string
       description: '`planned` : à venir ; `current` : en cours ; `closed` : clôturée.'
-      enum: [planned, current, closed]
+      enum:
+        - planned
+        - current
+        - closed
     RoomType:
       type: string
       description: |
         `lecture_hall` amphithéâtre, `classroom` salle de TD, `computer_lab` salle de TP,
         `research_lab` laboratoire, `meeting_room` salle de réunion ou de soutenance.
-      enum: [lecture_hall, classroom, computer_lab, research_lab, meeting_room]
+      enum:
+        - lecture_hall
+        - classroom
+        - computer_lab
+        - research_lab
+        - meeting_room
     Equipment:
       type: string
       description: |
         `projector` vidéoprojecteur, `interactive_board` tableau interactif, `computers` postes
         informatiques, `sound_system` sonorisation, `video_conference` visioconférence,
         `air_conditioning` climatisation, `isolated_network` réseau isolé, `gpu_servers` serveurs de calcul.
-      enum: [projector, interactive_board, computers, sound_system, video_conference, air_conditioning, isolated_network, gpu_servers]
-
-    # --- Entités ---
+      enum:
+        - projector
+        - interactive_board
+        - computers
+        - sound_system
+        - video_conference
+        - air_conditioning
+        - isolated_network
+        - gpu_servers
     Student:
       type: object
-      required: [id, registrationNumber, lastName, firstName, sex, institutionalEmail, cohortId, groupId, level, departmentId, academicYearId, entryYear, status]
+      required:
+        - id
+        - registrationNumber
+        - lastName
+        - firstName
+        - sex
+        - institutionalEmail
+        - cohortId
+        - groupId
+        - level
+        - departmentId
+        - academicYearId
+        - entryYear
+        - status
       properties:
-        id: { $ref: '#/components/schemas/StudentId' }
+        id:
+          $ref: '#/components/schemas/StudentId'
         registrationNumber:
           type: string
           description: Matricule (année d'entrée et numéro d'ordre).
-          pattern: '^[0-9]{4}-[0-9]{4}$'
-        lastName: { type: string, description: Nom (caractères latins). }
-        firstName: { type: string, description: Prénom (caractères latins). }
-        lastNameAr: { type: string, description: Nom en arabe. }
-        firstNameAr: { type: string, description: Prénom en arabe. }
-        sex: { $ref: '#/components/schemas/Sex' }
+          pattern: ^[0-9]{4}-[0-9]{4}$
+        lastName:
+          type: string
+          description: Nom (caractères latins).
+        firstName:
+          type: string
+          description: Prénom (caractères latins).
+        lastNameAr:
+          type: string
+          description: Nom en arabe.
+        firstNameAr:
+          type: string
+          description: Prénom en arabe.
+        sex:
+          $ref: '#/components/schemas/Sex'
         birthDate:
           type: string
           format: date
-          description: Date de naissance. Champ restreint (voir la section Sécurité).
+          description: Date de naissance. Réservé à `administration` et à l'étudiant lui-même.
         birthPlace:
           type: string
-          description: Wilaya de naissance. Champ restreint (voir la section Sécurité).
-        institutionalEmail: { type: string, format: email }
-        cohortId: { $ref: '#/components/schemas/CohortId' }
-        groupId: { $ref: '#/components/schemas/GroupId' }
+          description: Wilaya de naissance. Réservé à `administration` et à l'étudiant lui-même.
+        institutionalEmail:
+          type: string
+          format: email
+        cohortId:
+          $ref: '#/components/schemas/CohortId'
+        groupId:
+          $ref: '#/components/schemas/GroupId'
         level:
           $ref: '#/components/schemas/Level'
           description: Recopié de la promotion, pour éviter un second appel.
-        departmentId: { $ref: '#/components/schemas/DepartmentId' }
-        academicYearId: { $ref: '#/components/schemas/AcademicYearId' }
-        entryYear: { type: integer, description: Année d'entrée à l'école., minimum: 2000 }
-        status: { $ref: '#/components/schemas/StudentStatus' }
+        departmentId:
+          $ref: '#/components/schemas/DepartmentId'
+        academicYearId:
+          $ref: '#/components/schemas/AcademicYearId'
+        entryYear:
+          type: integer
+          description: Année d'entrée à l'école.
+          minimum: 2000
+        status:
+          $ref: '#/components/schemas/StudentStatus'
     Teacher:
       type: object
-      required: [id, staffNumber, title, lastName, firstName, sex, institutionalEmail, departmentId, grade, employmentStatus, domains, active]
+      required:
+        - id
+        - staffNumber
+        - title
+        - lastName
+        - firstName
+        - sex
+        - institutionalEmail
+        - departmentId
+        - grade
+        - employmentStatus
+        - domains
+        - active
       properties:
-        id: { $ref: '#/components/schemas/TeacherId' }
-        staffNumber: { type: string, description: Matricule de l'enseignant., pattern: '^ENS-[0-9]{4}$' }
-        title: { type: string, enum: [Pr, Dr, M., Mme], description: Titre d'usage. }
-        lastName: { type: string }
-        firstName: { type: string }
-        lastNameAr: { type: string }
-        firstNameAr: { type: string }
-        sex: { $ref: '#/components/schemas/Sex' }
-        institutionalEmail: { type: string, format: email }
-        departmentId: { $ref: '#/components/schemas/DepartmentId' }
-        grade: { $ref: '#/components/schemas/Grade' }
-        employmentStatus: { $ref: '#/components/schemas/EmploymentStatus' }
+        id:
+          $ref: '#/components/schemas/TeacherId'
+        staffNumber:
+          type: string
+          description: Matricule de l'enseignant.
+          pattern: ^ENS-[0-9]{4}$
+        title:
+          type: string
+          enum:
+            - Pr
+            - Dr
+            - M.
+            - Mme
+          description: Titre d'usage.
+        lastName:
+          type: string
+        firstName:
+          type: string
+        lastNameAr:
+          type: string
+        firstNameAr:
+          type: string
+        sex:
+          $ref: '#/components/schemas/Sex'
+        institutionalEmail:
+          type: string
+          format: email
+        departmentId:
+          $ref: '#/components/schemas/DepartmentId'
+        grade:
+          $ref: '#/components/schemas/Grade'
+        employmentStatus:
+          $ref: '#/components/schemas/EmploymentStatus'
         domains:
           type: array
           description: Domaines d'enseignement et de recherche (utile pour choisir un encadrant).
-          items: { type: string }
-        active: { type: boolean }
+          items:
+            type: string
+        active:
+          type: boolean
     Department:
       type: object
-      required: [id, code, name, headTeacherId]
+      required:
+        - id
+        - code
+        - name
+        - headTeacherId
       properties:
-        id: { $ref: '#/components/schemas/DepartmentId' }
-        code: { type: string, description: 'Code court (CP, IA, CYB).' }
-        name: { type: string }
+        id:
+          $ref: '#/components/schemas/DepartmentId'
+        code:
+          type: string
+          description: Code court (CP, IA, CYB).
+        name:
+          type: string
         headTeacherId:
           description: Chef de département (identifiant enseignant), ou `null` si le poste est vacant.
           oneOf:
@@ -727,103 +1149,277 @@ components:
             - type: 'null'
     AcademicYear:
       type: object
-      required: [id, label, startDate, endDate, status, semesters]
+      required:
+        - id
+        - label
+        - startDate
+        - endDate
+        - status
+        - semesters
       properties:
-        id: { $ref: '#/components/schemas/AcademicYearId' }
-        label: { type: string, examples: ['2026-2027'] }
-        startDate: { type: string, format: date }
-        endDate: { type: string, format: date }
-        status: { $ref: '#/components/schemas/AcademicYearStatus' }
+        id:
+          $ref: '#/components/schemas/AcademicYearId'
+        label:
+          type: string
+          examples:
+            - 2026-2027
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/AcademicYearStatus'
         semesters:
           type: array
           items:
             type: object
-            required: [number, startDate, endDate]
+            required:
+              - number
+              - startDate
+              - endDate
             properties:
-              number: { type: integer, enum: [1, 2] }
-              startDate: { type: string, format: date }
-              endDate: { type: string, format: date }
+              number:
+                type: integer
+                enum:
+                  - 1
+                  - 2
+              startDate:
+                type: string
+                format: date
+              endDate:
+                type: string
+                format: date
     Group:
       type: object
-      required: [id, code, label]
+      required:
+        - id
+        - code
+        - label
       properties:
-        id: { $ref: '#/components/schemas/GroupId' }
-        code: { type: string, examples: [G1] }
-        label: { type: string, examples: [Groupe 1] }
+        id:
+          $ref: '#/components/schemas/GroupId'
+        code:
+          type: string
+          examples:
+            - G1
+        label:
+          type: string
+          examples:
+            - Groupe 1
     Cohort:
       type: object
       description: Promotion = un niveau d'un département pendant une année universitaire.
-      required: [id, code, label, level, cycle, departmentId, academicYearId, groups, studentCount]
+      required:
+        - id
+        - code
+        - label
+        - level
+        - cycle
+        - departmentId
+        - academicYearId
+        - groups
+        - studentCount
       properties:
-        id: { $ref: '#/components/schemas/CohortId' }
-        code: { type: string, examples: [3CS-IA] }
-        label: { type: string }
-        level: { $ref: '#/components/schemas/Level' }
-        cycle: { $ref: '#/components/schemas/Cycle' }
-        departmentId: { $ref: '#/components/schemas/DepartmentId' }
-        academicYearId: { $ref: '#/components/schemas/AcademicYearId' }
+        id:
+          $ref: '#/components/schemas/CohortId'
+        code:
+          type: string
+          examples:
+            - 3CS-IA
+        label:
+          type: string
+        level:
+          $ref: '#/components/schemas/Level'
+        cycle:
+          $ref: '#/components/schemas/Cycle'
+        departmentId:
+          $ref: '#/components/schemas/DepartmentId'
+        academicYearId:
+          $ref: '#/components/schemas/AcademicYearId'
         groups:
           type: array
-          items: { $ref: '#/components/schemas/Group' }
-        studentCount: { type: integer, minimum: 0, description: Effectif inscrit. }
+          items:
+            $ref: '#/components/schemas/Group'
+        studentCount:
+          type: integer
+          minimum: 0
+          description: Effectif inscrit.
     Room:
       type: object
-      required: [id, code, label, building, floor, type, capacity, examCapacity, equipment, accessible, active]
+      required:
+        - id
+        - code
+        - label
+        - building
+        - floor
+        - type
+        - capacity
+        - examCapacity
+        - equipment
+        - accessible
+        - active
       properties:
-        id: { $ref: '#/components/schemas/RoomId' }
-        code: { type: string, examples: [C101] }
-        label: { type: string }
-        building: { type: string, examples: [Bloc C] }
-        floor: { type: integer, description: Étage (0 = rez-de-chaussée). }
-        type: { $ref: '#/components/schemas/RoomType' }
-        capacity: { type: integer, minimum: 1, description: Places assises en cours. }
-        examCapacity: { type: integer, minimum: 0, description: Places en configuration d'examen. }
+        id:
+          $ref: '#/components/schemas/RoomId'
+        code:
+          type: string
+          examples:
+            - C101
+        label:
+          type: string
+        building:
+          type: string
+          examples:
+            - Bloc C
+        floor:
+          type: integer
+          description: Étage (0 = rez-de-chaussée).
+        type:
+          $ref: '#/components/schemas/RoomType'
+        capacity:
+          type: integer
+          minimum: 1
+          description: Places assises en cours.
+        examCapacity:
+          type: integer
+          minimum: 0
+          description: Places en configuration d'examen.
         equipment:
           type: array
-          items: { $ref: '#/components/schemas/Equipment' }
-        accessible: { type: boolean, description: Accessible aux personnes à mobilité réduite. }
-        active: { type: boolean, description: '`false` : salle hors service (travaux…).' }
-
-    # --- Pagination ---
+          items:
+            $ref: '#/components/schemas/Equipment'
+        accessible:
+          type: boolean
+          description: Accessible aux personnes à mobilité réduite.
+        active:
+          type: boolean
+          description: '`false` : salle hors service (travaux…).'
     Pagination:
       type: object
-      required: [page, pageSize, totalItems, totalPages]
+      required:
+        - page
+        - pageSize
+        - totalItems
+        - totalPages
       properties:
-        page: { type: integer, minimum: 1 }
-        pageSize: { type: integer, minimum: 1, maximum: 100 }
-        totalItems: { type: integer, minimum: 0 }
-        totalPages: { type: integer, minimum: 0 }
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
     StudentPage:
       type: object
-      required: [data, pagination]
+      required:
+        - data
+        - pagination
       properties:
-        data: { type: array, items: { $ref: '#/components/schemas/Student' } }
-        pagination: { $ref: '#/components/schemas/Pagination' }
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Student'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
     TeacherPage:
       type: object
-      required: [data, pagination]
+      required:
+        - data
+        - pagination
       properties:
-        data: { type: array, items: { $ref: '#/components/schemas/Teacher' } }
-        pagination: { $ref: '#/components/schemas/Pagination' }
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Teacher'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
     CohortPage:
       type: object
-      required: [data, pagination]
+      required:
+        - data
+        - pagination
       properties:
-        data: { type: array, items: { $ref: '#/components/schemas/Cohort' } }
-        pagination: { $ref: '#/components/schemas/Pagination' }
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Cohort'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
     RoomPage:
       type: object
-      required: [data, pagination]
+      required:
+        - data
+        - pagination
       properties:
-        data: { type: array, items: { $ref: '#/components/schemas/Room' } }
-        pagination: { $ref: '#/components/schemas/Pagination' }
-
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Room'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+    fieldError:
+      type: object
+      required:
+        - path
+        - rule
+        - message
+      additionalProperties: false
+      properties:
+        path:
+          description: Chemin du champ, notation pointée (ex. « period.start », « students[2].id », « query.page »).
+          type: string
+          minLength: 1
+        rule:
+          description: 'Règle violée : REQUIRED, TYPE, FORMAT, MIN_LENGTH, MAX_LENGTH, MINIMUM, MAXIMUM, NOT_ALLOWED, ou une règle métier en majuscules.'
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]*$
+        message:
+          description: Message en français pour ce champ, affichable sous le champ du formulaire.
+          type: string
+          minLength: 1
+    requestId:
+      description: Identifiant de la requête, repris de l'en-tête X-Request-Id (ajouté par Caddy ou par l'application hôte) et des journaux du serveur, pour le support.
+      type: string
+      minLength: 8
+      maxLength: 64
+    validationDetail:
+      title: Détail d'une erreur de validation
+      type: object
+      required:
+        - fields
+      additionalProperties: false
+      properties:
+        fields:
+          description: Une entrée par champ invalide.
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/fieldError'
+        requestId:
+          $ref: '#/components/schemas/requestId'
+    requestIdDetail:
+      title: Détail réduit à l'identifiant de requête
+      type: object
+      required:
+        - requestId
+      additionalProperties: false
+      properties:
+        requestId:
+          $ref: '#/components/schemas/requestId'
   examples:
     Student:
       summary: Étudiant de 3CS en IA (extrait du jeu de données fictives)
-      value: &exStudent
+      value:
         id: etu-0083
-        registrationNumber: '2022-0001'
+        registrationNumber: 2022-0001
         lastName: Ouali
         firstName: Karim
         lastNameAr: والي
@@ -835,7 +1431,7 @@ components:
         cohortId: pro-2026-3cs-ia
         groupId: grp-2026-3cs-ia-g1
         level: 3CS
-        departmentId: dep-ia
+        departmentId: dep-0002
         academicYearId: au-2026-2027
         entryYear: 2022
         status: enrolled
@@ -843,11 +1439,31 @@ components:
       summary: Première page des étudiants de 3CS-IA
       value:
         data:
-          - *exStudent
-        pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 }
+          - id: etu-0083
+            registrationNumber: 2022-0001
+            lastName: Ouali
+            firstName: Karim
+            lastNameAr: والي
+            firstNameAr: كريم
+            sex: M
+            birthDate: '2003-07-01'
+            birthPlace: Alger
+            institutionalEmail: karim.ouali@etu.estin.test
+            cohortId: pro-2026-3cs-ia
+            groupId: grp-2026-3cs-ia-g1
+            level: 3CS
+            departmentId: dep-0002
+            academicYearId: au-2026-2027
+            entryYear: 2022
+            status: enrolled
+        pagination:
+          page: 1
+          pageSize: 20
+          totalItems: 1
+          totalPages: 1
     Teacher:
       summary: Chef du département IA
-      value: &exTeacher
+      value:
         id: ens-0009
         staffNumber: ENS-0009
         title: Pr
@@ -857,39 +1473,75 @@ components:
         firstNameAr: إيدير
         sex: M
         institutionalEmail: idir.saidi@estin.test
-        departmentId: dep-ia
+        departmentId: dep-0002
         grade: PR
         employmentStatus: permanent
-        domains: [Apprentissage automatique]
+        domains:
+          - Apprentissage automatique
         active: true
     TeacherPage:
       summary: Une page d'enseignants
       value:
         data:
-          - *exTeacher
-        pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 }
+          - id: ens-0009
+            staffNumber: ENS-0009
+            title: Pr
+            lastName: Saidi
+            firstName: Idir
+            lastNameAr: سعيدي
+            firstNameAr: إيدير
+            sex: M
+            institutionalEmail: idir.saidi@estin.test
+            departmentId: dep-0002
+            grade: PR
+            employmentStatus: permanent
+            domains:
+              - Apprentissage automatique
+            active: true
+        pagination:
+          page: 1
+          pageSize: 20
+          totalItems: 1
+          totalPages: 1
     Cohort:
       summary: Promotion 3CS-IA 2026-2027
-      value: &exCohort
+      value:
         id: pro-2026-3cs-ia
         code: 3CS-IA
         label: 3e année cycle supérieur — Intelligence artificielle et science des données (2026-2027)
         level: 3CS
         cycle: higher
-        departmentId: dep-ia
+        departmentId: dep-0002
         academicYearId: au-2026-2027
         groups:
-          - { id: grp-2026-3cs-ia-g1, code: G1, label: Groupe 1 }
+          - id: grp-2026-3cs-ia-g1
+            code: G1
+            label: Groupe 1
         studentCount: 8
     CohortPage:
       summary: Une page de promotions
       value:
         data:
-          - *exCohort
-        pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 }
+          - id: pro-2026-3cs-ia
+            code: 3CS-IA
+            label: 3e année cycle supérieur — Intelligence artificielle et science des données (2026-2027)
+            level: 3CS
+            cycle: higher
+            departmentId: dep-0002
+            academicYearId: au-2026-2027
+            groups:
+              - id: grp-2026-3cs-ia-g1
+                code: G1
+                label: Groupe 1
+            studentCount: 8
+        pagination:
+          page: 1
+          pageSize: 20
+          totalItems: 1
+          totalPages: 1
     Room:
       summary: Salle de TP
-      value: &exRoom
+      value:
         id: sal-c101
         code: C101
         label: Salle de TP C101
@@ -898,23 +1550,47 @@ components:
         type: computer_lab
         capacity: 24
         examCapacity: 12
-        equipment: [computers, projector, air_conditioning]
+        equipment:
+          - computers
+          - projector
+          - air_conditioning
         accessible: true
         active: true
     RoomPage:
       summary: Une page de salles
       value:
         data:
-          - *exRoom
-        pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 }
+          - id: sal-c101
+            code: C101
+            label: Salle de TP C101
+            building: Bloc C
+            floor: 1
+            type: computer_lab
+            capacity: 24
+            examCapacity: 12
+            equipment:
+              - computers
+              - projector
+              - air_conditioning
+            accessible: true
+            active: true
+        pagination:
+          page: 1
+          pageSize: 20
+          totalItems: 1
+          totalPages: 1
     AcademicYear:
       summary: Année universitaire en cours
       value:
         id: au-2026-2027
-        label: '2026-2027'
+        label: 2026-2027
         startDate: '2026-09-13'
         endDate: '2027-07-01'
         status: current
         semesters:
-          - { number: 1, startDate: '2026-09-13', endDate: '2027-01-28' }
-          - { number: 2, startDate: '2027-02-07', endDate: '2027-07-01' }
+          - number: 1
+            startDate: '2026-09-13'
+            endDate: '2027-01-28'
+          - number: 2
+            startDate: '2027-02-07'
+            endDate: '2027-07-01'
