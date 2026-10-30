@@ -36,7 +36,7 @@ Ces branches locales contiennent du travail relu par ses auteurs mais pas encore
 | Ordre | Branche | Contenu | Point d'attention |
 |---|---|---|---|
 | 1 | `claude/p1-identite-sprint0-df72c5` (4 commits) | Comptes de test alignés sur le jeu de données P2, bibliothèque `@estin/identity-auth` (guard global fermé par défaut) | Modifie `pnpm-lock.yaml` |
-| 2 | `claude/p2-noyau-sprint0-2fe6d4` (3 commits) | Contrat v0.2.0 aligné sur P1 et P3, paquet `@estin/core-data-contracts` (types générés), schéma Prisma `core_data` | Cassant par rapport à 0.1.0 (départements `dep-0001`…) ; ne touche pas `pnpm-lock.yaml` : P3 doit le régénérer (`pnpm install`) juste après la fusion |
+| 2 | `claude/p2-noyau-sprint0-2fe6d4` | Contrat v0.2.0 aligné sur P1 et P3, paquet `@estin/core-data-contracts` (types générés), schéma Prisma `core_data`, ce dossier de passation | Cassant par rapport à 0.1.0 (départements `dep-0001`…) ; ne touche pas `pnpm-lock.yaml` : P3 doit le régénérer (`pnpm install`) juste après la fusion |
 | 3 | `feat/shell-portail` (1 commit) | Portail public de la plateforme aux couleurs de l'ESTIN | À valider visuellement par le comité avant fusion |
 | — | `claude/p2-noyau-sprint0-e688cd`, `claude/p3-coque-sprint0-de0f90` | Anciennes versions, reprises ou remplacées par les branches ci-dessus | À supprimer après vérification |
 
