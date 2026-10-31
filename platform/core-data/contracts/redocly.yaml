@@ -1,7 +1,10 @@
 # Configuration du linter OpenAPI (Redocly) pour les contrats du noyau.
-# npx @redocly/cli@1 lint platform/core-data/contracts/referentiel.openapi.yaml --config platform/core-data/contracts/redocly.yaml
+# Utilisée par scripts/lint-contract.mjs (cible `lint` du paquet @estin/core-data-contracts).
 extends:
   - recommended
 rules:
   # Les serveurs déclarés sont les maquettes locales ; staging sera ajouté par P3.
   no-server-example.com: off
+  # Le contrat publié intègre les $defs du schéma d'erreur de P3 (validationDetail, fieldError…) :
+  # ils ne sont référencés que depuis Error, ce que la règle ne suit pas (faux positif).
+  no-unused-components: off

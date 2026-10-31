@@ -30,7 +30,11 @@ de test et doit relier un jeton à une personne du jeu de données.
 
 Option 4. Les objets du référentiel ont un identifiant texte stable, à préfixe de type, jamais
 réattribué ; le détail est dans [conventions-identifiants.md](../../platform/core-data/docs/conventions-identifiants.md).
-L'identifiant d'une personne (`etu-NNNN`, `ens-NNNN`) est aussi celui que porte son jeton.
+Personnes et départements suivent le format commun `<préfixe>-<4 chiffres>` (`etu-0083`,
+`ens-0009`, `adm-0001`, `dep-0002`), partagé avec P1 ; promotions, groupes, années et salles gardent
+un identifiant lisible (`pro-2026-3cs-ia`, `sal-c101`). L'identifiant d'une personne est aussi celui
+que porte son jeton (claim `person_id`, [ADR-0003](0003-claims-du-jeton.md)), et celui d'un département
+le claim `department_id`.
 
 Corollaires pour l'API du référentiel (`/api/v1/core-data/…`) :
 
@@ -42,8 +46,8 @@ Corollaires pour l'API du référentiel (`/api/v1/core-data/…`) :
 ## Conséquences
 
 - Les modules stockent les identifiants en texte (40 caractères au plus) et ne les décodent pas.
-- P1 utilise ces identifiants pour les comptes de test et les place dans le JWT (`sub` ou claim
-  `personId`, à confirmer par P1).
+- P1 utilise ces identifiants pour les comptes de test et les place dans le JWT (claims
+  `person_id` et `department_id`).
 - Les journaux, tests et démonstrations restent lisibles sans jointure.
 - Le noyau doit garantir l'unicité et la non-réattribution (contrôlé par `scripts/check-data.mjs`
   sur le jeu de données ; par contrainte en base plus tard).
