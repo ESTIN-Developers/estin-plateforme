@@ -29,7 +29,7 @@ Définis dans [`src/styles.css`](src/styles.css), en variables CSS `--ds-*` :
 
 | Famille | Jetons | Usage |
 |---|---|---|
-| Couleurs | `--ds-color-primary`, `-danger`, `-success`, `-warning`, `-text`, `-text-muted`, `-border`, `-surface`, `-background`, `-focus` | Bleu institutionnel `#0b4f8a` pour l'action principale ; rouge réservé aux erreurs et actions destructrices |
+| Couleurs | `--ds-color-primary`, `-primary-soft`, `-accent`, `-accent-strong`, `-danger`, `-success`, `-warning`, `-text`, `-text-muted`, `-border`, `-surface`, `-background`, `-focus` | Bleu marine ESTIN `#192f59` pour l'action principale ; rouge ESTIN `#ed4d3b` en décor seulement, `-accent-strong` (`#c2372a`) pour un texte ou un bouton d'appel ; `-danger` réservé aux erreurs et actions destructrices |
 | Typographie | `--ds-font-family` (police système), `--ds-font-size-sm/md/lg/xl` | Corps 16 px |
 | Espacements | `--ds-space-1` à `--ds-space-8` (multiples de 4 px) | Marges et gouttières |
 | Divers | `--ds-radius` (6 px), `--ds-sidebar-width` | |

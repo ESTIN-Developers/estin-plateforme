@@ -33,7 +33,7 @@ pnpm verifier          # lint + tests + build de tout l'espace de travail
 
 Choisir l'identifiant du module : **kebab-case, sans accent**, identique au nom du dossier, au
 préfixe d'API et à l'adresse dans la coque (ex. `stages`, `emploi-du-temps`). Les préfixes
-`identity`, `core-data` et `shell` sont réservés.
+`identity`, `core-data`, `shell` et `connexion` sont réservés.
 
 ```bash
 git switch -c feat/stages-initialisation

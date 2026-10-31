@@ -69,6 +69,7 @@ describe('pnpm module:creer', () => {
   it('refuse un identifiant invalide, réservé ou déjà pris', () => {
     assert.ok(validateId('Emploi_du_temps'));
     assert.ok(validateId('core-data'));
+    assert.ok(validateId('connexion'));
     assert.equal(validateId('stages'), undefined);
     assert.throws(() =>
       createModule({ id: 'emploi-du-temps', label: 'x', parentDir, register: false }),

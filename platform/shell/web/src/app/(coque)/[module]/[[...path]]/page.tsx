@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { matchModulePage } from '@estin/shell-ui';
-import { findModule } from '../../../modules';
+import { findModule } from '../../../../modules';
 
 interface RouteProps {
   params: Promise<{ module: string; path?: string[] }>;
