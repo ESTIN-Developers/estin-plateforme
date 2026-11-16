@@ -32,8 +32,8 @@
     "department_id": {
       "description": "Département de rattachement (ou dirigé, pour un chef de département). Absent pour l'administration.",
       "type": "string",
-      "pattern": "^dep-[0-9]{4}$",
-      "examples": ["dep-0001"]
+      "pattern": "^dep-[a-z0-9]+$",
+      "examples": ["dep-cp", "dep-ia", "dep-cyb"]
     },
     "preferred_username": {
       "description": "Identifiant de connexion, égal à person_id.",
@@ -95,7 +95,7 @@
     "personId": {
       "type": "string",
       "pattern": "^(etu|ens|adm|tst)-[0-9]{4}$",
-      "examples": ["etu-0001", "ens-0003", "adm-0001"]
+      "examples": ["etu-0083", "ens-0009", "adm-0001"]
     },
     "role": {
       "type": "string",

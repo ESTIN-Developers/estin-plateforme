@@ -27,7 +27,7 @@ Forme : **`/api/v<majeure>/<module>/<ressource>[/<id>[/<sous-ressource>[/<id>]]]
 | Ressources : noms au **pluriel**, anglais, `kebab-case` | `/defense-sessions` | `/getDefenseSession` |
 | Pas de verbe dans le chemin ; l'action = méthode HTTP | `POST /internships` | `POST /internships/create` |
 | Identifiant dans le chemin, tel quel | `/students/etu-0001` | `/students?id=etu-0001` |
-| Filtres, tri, pagination en paramètres de requête `camelCase` | `?departmentId=dep-0001&page=2&pageSize=20` | `/students/department/dep-0001` |
+| Filtres, tri, pagination en paramètres de requête `camelCase` | `?departmentId=dep-ia&page=2&pageSize=20` | `/students/department/dep-ia` |
 | Imbrication limitée à deux niveaux | `/internships/12/reports` | `/departments/x/promotions/y/students/z/grades` |
 | Action métier non CRUD : sous-ressource nominale | `POST /internships/12/validation` | `POST /internships/12/validate` |
 | « Ma » ressource : alias `me` | `GET /api/v1/identity/me` | `GET /api/v1/identity/current-user` |
@@ -48,6 +48,8 @@ Versionnement : `v1` pour tout le monde au départ. Un changement cassant d'un m
 4. **Exceptions publiques** : uniquement via `@Public()`, réservé aux sondes de santé
    (`GET /api/v1/<module>/health`) et à de rares cas validés par P1 en revue de code. Toute PR
    ajoutant `@Public()` requiert l'approbation de P1 (CODEOWNERS ou relecture).
+   `@Authenticated()` (tout jeton valide, même sans rôle) est réservé aux routes qui ne concernent
+   que l'utilisateur lui-même, comme `GET /api/v1/identity/me` ; même relecture.
 5. **Portée** : `@Roles` contrôle le rôle ; « soi » et « son département » se vérifient dans le
    service avec `person_id` / `department_id` (voir [roles-et-permissions.md](roles-et-permissions.md)).
    Une ressource hors portée renvoie `404` si son existence est elle-même sensible, sinon `403`.
