@@ -34,7 +34,7 @@ Notes de version : [docs/notes-de-version.md](docs/notes-de-version.md).
 | Dossier | Paquet | Contenu |
 |---|---|---|
 | `api/` | `@estin/shell-api` | Application NestJS hôte : `/api/v1`, registre des modules (`src/modules.ts`) |
-| `web/` | `@estin/shell-web` | Coque Next.js (App Router) : mise en page, menu, pages des modules sous `/<module>` |
+| `web/` | `@estin/shell-web` | Coque Next.js (App Router) : portail public `/` aux couleurs de l'ESTIN, mise en page, menu, pages des modules sous `/<module>` |
 | `nest/` | `@estin/shell-nest` | Socle backend : `configureApp`, filtre d'erreurs, `ApiException`, `X-Request-Id`, emplacement du guard, `createModuleTestApp` |
 | `errors/` | `@estin/shell-errors` | Format d'erreur commun : JSON Schema, catalogue, exemples, types |
 | `ui/` | `@estin/shell-ui` | Design system, contrat `defineModule`, client d'API |

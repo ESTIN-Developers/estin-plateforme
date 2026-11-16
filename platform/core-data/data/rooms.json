@@ -8,11 +8,7 @@
     "type": "lecture_hall",
     "capacity": 220,
     "examCapacity": 110,
-    "equipment": [
-      "projector",
-      "sound_system",
-      "air_conditioning"
-    ],
+    "equipment": ["projector", "sound_system", "air_conditioning"],
     "accessible": true,
     "active": true
   },
@@ -25,10 +21,7 @@
     "type": "lecture_hall",
     "capacity": 150,
     "examCapacity": 75,
-    "equipment": [
-      "projector",
-      "sound_system"
-    ],
+    "equipment": ["projector", "sound_system"],
     "accessible": true,
     "active": true
   },
@@ -41,9 +34,7 @@
     "type": "classroom",
     "capacity": 40,
     "examCapacity": 20,
-    "equipment": [
-      "projector"
-    ],
+    "equipment": ["projector"],
     "accessible": true,
     "active": true
   },
@@ -56,10 +47,7 @@
     "type": "classroom",
     "capacity": 40,
     "examCapacity": 20,
-    "equipment": [
-      "projector",
-      "interactive_board"
-    ],
+    "equipment": ["projector", "interactive_board"],
     "accessible": true,
     "active": true
   },
@@ -72,9 +60,7 @@
     "type": "classroom",
     "capacity": 40,
     "examCapacity": 20,
-    "equipment": [
-      "projector"
-    ],
+    "equipment": ["projector"],
     "accessible": true,
     "active": true
   },
@@ -87,10 +73,7 @@
     "type": "classroom",
     "capacity": 40,
     "examCapacity": 20,
-    "equipment": [
-      "projector",
-      "interactive_board"
-    ],
+    "equipment": ["projector", "interactive_board"],
     "accessible": false,
     "active": true
   },
@@ -103,9 +86,7 @@
     "type": "classroom",
     "capacity": 40,
     "examCapacity": 20,
-    "equipment": [
-      "projector"
-    ],
+    "equipment": ["projector"],
     "accessible": false,
     "active": true
   },
@@ -118,10 +99,7 @@
     "type": "classroom",
     "capacity": 40,
     "examCapacity": 20,
-    "equipment": [
-      "projector",
-      "interactive_board"
-    ],
+    "equipment": ["projector", "interactive_board"],
     "accessible": false,
     "active": true
   },
@@ -134,9 +112,7 @@
     "type": "classroom",
     "capacity": 36,
     "examCapacity": 18,
-    "equipment": [
-      "projector"
-    ],
+    "equipment": ["projector"],
     "accessible": false,
     "active": true
   },
@@ -149,9 +125,7 @@
     "type": "classroom",
     "capacity": 36,
     "examCapacity": 18,
-    "equipment": [
-      "projector"
-    ],
+    "equipment": ["projector"],
     "accessible": false,
     "active": true
   },
@@ -164,9 +138,7 @@
     "type": "classroom",
     "capacity": 36,
     "examCapacity": 18,
-    "equipment": [
-      "projector"
-    ],
+    "equipment": ["projector"],
     "accessible": false,
     "active": true
   },
@@ -179,9 +151,7 @@
     "type": "classroom",
     "capacity": 36,
     "examCapacity": 18,
-    "equipment": [
-      "projector"
-    ],
+    "equipment": ["projector"],
     "accessible": false,
     "active": false
   },
@@ -194,11 +164,7 @@
     "type": "computer_lab",
     "capacity": 24,
     "examCapacity": 12,
-    "equipment": [
-      "computers",
-      "projector",
-      "air_conditioning"
-    ],
+    "equipment": ["computers", "projector", "air_conditioning"],
     "accessible": true,
     "active": true
   },
@@ -211,11 +177,7 @@
     "type": "computer_lab",
     "capacity": 24,
     "examCapacity": 12,
-    "equipment": [
-      "computers",
-      "projector",
-      "air_conditioning"
-    ],
+    "equipment": ["computers", "projector", "air_conditioning"],
     "accessible": true,
     "active": true
   },
@@ -228,11 +190,7 @@
     "type": "computer_lab",
     "capacity": 24,
     "examCapacity": 12,
-    "equipment": [
-      "computers",
-      "projector",
-      "air_conditioning"
-    ],
+    "equipment": ["computers", "projector", "air_conditioning"],
     "accessible": true,
     "active": true
   },
@@ -245,11 +203,7 @@
     "type": "computer_lab",
     "capacity": 24,
     "examCapacity": 12,
-    "equipment": [
-      "computers",
-      "projector",
-      "air_conditioning"
-    ],
+    "equipment": ["computers", "projector", "air_conditioning"],
     "accessible": true,
     "active": true
   },
@@ -262,11 +216,7 @@
     "type": "computer_lab",
     "capacity": 24,
     "examCapacity": 12,
-    "equipment": [
-      "computers",
-      "projector",
-      "air_conditioning"
-    ],
+    "equipment": ["computers", "projector", "air_conditioning"],
     "accessible": true,
     "active": true
   },
@@ -279,10 +229,7 @@
     "type": "research_lab",
     "capacity": 16,
     "examCapacity": 8,
-    "equipment": [
-      "computers",
-      "isolated_network"
-    ],
+    "equipment": ["computers", "isolated_network"],
     "accessible": false,
     "active": true
   },
@@ -295,10 +242,7 @@
     "type": "research_lab",
     "capacity": 16,
     "examCapacity": 8,
-    "equipment": [
-      "computers",
-      "gpu_servers"
-    ],
+    "equipment": ["computers", "gpu_servers"],
     "accessible": false,
     "active": true
   },
@@ -311,10 +255,7 @@
     "type": "meeting_room",
     "capacity": 20,
     "examCapacity": 10,
-    "equipment": [
-      "projector",
-      "video_conference"
-    ],
+    "equipment": ["projector", "video_conference"],
     "accessible": true,
     "active": true
   },
@@ -327,11 +268,7 @@
     "type": "meeting_room",
     "capacity": 60,
     "examCapacity": 30,
-    "equipment": [
-      "projector",
-      "video_conference",
-      "sound_system"
-    ],
+    "equipment": ["projector", "video_conference", "sound_system"],
     "accessible": true,
     "active": true
   }

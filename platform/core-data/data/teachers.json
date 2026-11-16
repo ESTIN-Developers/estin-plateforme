@@ -9,12 +9,10 @@
     "firstNameAr": "أمينة",
     "sex": "F",
     "institutionalEmail": "amina.ferhat@estin.test",
-    "departmentId": "dep-cp",
+    "departmentId": "dep-0001",
     "grade": "PR",
     "employmentStatus": "permanent",
-    "domains": [
-      "Analyse mathématique"
-    ],
+    "domains": ["Analyse mathématique"],
     "active": true
   },
   {
@@ -27,12 +25,10 @@
     "firstNameAr": "ريان",
     "sex": "M",
     "institutionalEmail": "rayan.yahiaoui@estin.test",
-    "departmentId": "dep-cp",
+    "departmentId": "dep-0001",
     "grade": "MCA",
     "employmentStatus": "permanent",
-    "domains": [
-      "Algèbre linéaire"
-    ],
+    "domains": ["Algèbre linéaire"],
     "active": true
   },
   {
@@ -45,12 +41,10 @@
     "firstNameAr": "أنيس",
     "sex": "M",
     "institutionalEmail": "anis.hamidi@estin.test",
-    "departmentId": "dep-cp",
+    "departmentId": "dep-0001",
     "grade": "MCB",
     "employmentStatus": "permanent",
-    "domains": [
-      "Algorithmique"
-    ],
+    "domains": ["Algorithmique"],
     "active": true
   },
   {
@@ -63,12 +57,10 @@
     "firstNameAr": "حمزة",
     "sex": "M",
     "institutionalEmail": "hamza.benamar@estin.test",
-    "departmentId": "dep-cp",
+    "departmentId": "dep-0001",
     "grade": "MAA",
     "employmentStatus": "permanent",
-    "domains": [
-      "Physique"
-    ],
+    "domains": ["Physique"],
     "active": true
   },
   {
@@ -81,12 +73,10 @@
     "firstNameAr": "ريان",
     "sex": "M",
     "institutionalEmail": "rayan.boukhalfa@estin.test",
-    "departmentId": "dep-cp",
+    "departmentId": "dep-0001",
     "grade": "MAA",
     "employmentStatus": "permanent",
-    "domains": [
-      "Électronique"
-    ],
+    "domains": ["Électronique"],
     "active": true
   },
   {
@@ -99,12 +89,10 @@
     "firstNameAr": "ماسينيسا",
     "sex": "M",
     "institutionalEmail": "massinissa.boukhalfa@estin.test",
-    "departmentId": "dep-cp",
+    "departmentId": "dep-0001",
     "grade": "MAB",
     "employmentStatus": "permanent",
-    "domains": [
-      "Probabilités et statistiques"
-    ],
+    "domains": ["Probabilités et statistiques"],
     "active": true
   },
   {
@@ -117,12 +105,10 @@
     "firstNameAr": "أنيس",
     "sex": "M",
     "institutionalEmail": "anis.ouali@estin.test",
-    "departmentId": "dep-cp",
+    "departmentId": "dep-0001",
     "grade": "MCB",
     "employmentStatus": "permanent",
-    "domains": [
-      "Architecture des ordinateurs"
-    ],
+    "domains": ["Architecture des ordinateurs"],
     "active": true
   },
   {
@@ -135,12 +121,10 @@
     "firstNameAr": "سفيان",
     "sex": "M",
     "institutionalEmail": "sofiane.saidi@estin.test",
-    "departmentId": "dep-cp",
+    "departmentId": "dep-0001",
     "grade": "MAB",
     "employmentStatus": "adjunct",
-    "domains": [
-      "Langues"
-    ],
+    "domains": ["Langues"],
     "active": true
   },
   {
@@ -153,12 +137,10 @@
     "firstNameAr": "إيدير",
     "sex": "M",
     "institutionalEmail": "idir.saidi@estin.test",
-    "departmentId": "dep-ia",
+    "departmentId": "dep-0002",
     "grade": "PR",
     "employmentStatus": "permanent",
-    "domains": [
-      "Apprentissage automatique"
-    ],
+    "domains": ["Apprentissage automatique"],
     "active": true
   },
   {
@@ -171,12 +153,10 @@
     "firstNameAr": "مريم",
     "sex": "F",
     "institutionalEmail": "meriem.lounis@estin.test",
-    "departmentId": "dep-ia",
+    "departmentId": "dep-0002",
     "grade": "MCA",
     "employmentStatus": "permanent",
-    "domains": [
-      "Apprentissage profond"
-    ],
+    "domains": ["Apprentissage profond"],
     "active": true
   },
   {
@@ -189,12 +169,10 @@
     "firstNameAr": "أمينة",
     "sex": "F",
     "institutionalEmail": "amina.kaci@estin.test",
-    "departmentId": "dep-ia",
+    "departmentId": "dep-0002",
     "grade": "MCB",
     "employmentStatus": "permanent",
-    "domains": [
-      "Traitement automatique des langues"
-    ],
+    "domains": ["Traitement automatique des langues"],
     "active": true
   },
   {
@@ -207,12 +185,10 @@
     "firstNameAr": "إيمان",
     "sex": "F",
     "institutionalEmail": "imane.ouali@estin.test",
-    "departmentId": "dep-ia",
+    "departmentId": "dep-0002",
     "grade": "MAA",
     "employmentStatus": "permanent",
-    "domains": [
-      "Vision par ordinateur"
-    ],
+    "domains": ["Vision par ordinateur"],
     "active": true
   },
   {
@@ -225,12 +201,10 @@
     "firstNameAr": "سارة",
     "sex": "F",
     "institutionalEmail": "sara.brahimi@estin.test",
-    "departmentId": "dep-ia",
+    "departmentId": "dep-0002",
     "grade": "MAA",
     "employmentStatus": "permanent",
-    "domains": [
-      "Bases de données"
-    ],
+    "domains": ["Bases de données"],
     "active": true
   },
   {
@@ -243,12 +217,10 @@
     "firstNameAr": "رانية",
     "sex": "F",
     "institutionalEmail": "rania.ouali@estin.test",
-    "departmentId": "dep-ia",
+    "departmentId": "dep-0002",
     "grade": "MAB",
     "employmentStatus": "permanent",
-    "domains": [
-      "Recherche opérationnelle"
-    ],
+    "domains": ["Recherche opérationnelle"],
     "active": true
   },
   {
@@ -261,12 +233,10 @@
     "firstNameAr": "ياسين",
     "sex": "M",
     "institutionalEmail": "yacine.brahimi@estin.test",
-    "departmentId": "dep-ia",
+    "departmentId": "dep-0002",
     "grade": "MCB",
     "employmentStatus": "permanent",
-    "domains": [
-      "Génie logiciel"
-    ],
+    "domains": ["Génie logiciel"],
     "active": true
   },
   {
@@ -279,12 +249,10 @@
     "firstNameAr": "رانية",
     "sex": "F",
     "institutionalEmail": "rania.lounis@estin.test",
-    "departmentId": "dep-ia",
+    "departmentId": "dep-0002",
     "grade": "MAB",
     "employmentStatus": "adjunct",
-    "domains": [
-      "Science des données"
-    ],
+    "domains": ["Science des données"],
     "active": true
   },
   {
@@ -297,12 +265,10 @@
     "firstNameAr": "ياسمين",
     "sex": "F",
     "institutionalEmail": "yasmine.cherif@estin.test",
-    "departmentId": "dep-cyb",
+    "departmentId": "dep-0003",
     "grade": "PR",
     "employmentStatus": "permanent",
-    "domains": [
-      "Cryptographie"
-    ],
+    "domains": ["Cryptographie"],
     "active": true
   },
   {
@@ -315,12 +281,10 @@
     "firstNameAr": "لينا",
     "sex": "F",
     "institutionalEmail": "lina.boukhalfa@estin.test",
-    "departmentId": "dep-cyb",
+    "departmentId": "dep-0003",
     "grade": "MCA",
     "employmentStatus": "permanent",
-    "domains": [
-      "Sécurité des réseaux"
-    ],
+    "domains": ["Sécurité des réseaux"],
     "active": true
   },
   {
@@ -333,12 +297,10 @@
     "firstNameAr": "إيناس",
     "sex": "F",
     "institutionalEmail": "ines.hadjadj@estin.test",
-    "departmentId": "dep-cyb",
+    "departmentId": "dep-0003",
     "grade": "MCB",
     "employmentStatus": "permanent",
-    "domains": [
-      "Systèmes d'exploitation"
-    ],
+    "domains": ["Systèmes d'exploitation"],
     "active": true
   },
   {
@@ -351,12 +313,10 @@
     "firstNameAr": "وليد",
     "sex": "M",
     "institutionalEmail": "walid.kaci@estin.test",
-    "departmentId": "dep-cyb",
+    "departmentId": "dep-0003",
     "grade": "MAA",
     "employmentStatus": "permanent",
-    "domains": [
-      "Réseaux"
-    ],
+    "domains": ["Réseaux"],
     "active": true
   },
   {
@@ -369,12 +329,10 @@
     "firstNameAr": "إسلام",
     "sex": "M",
     "institutionalEmail": "islam.hadjadj@estin.test",
-    "departmentId": "dep-cyb",
+    "departmentId": "dep-0003",
     "grade": "MAA",
     "employmentStatus": "permanent",
-    "domains": [
-      "Analyse de logiciels malveillants"
-    ],
+    "domains": ["Analyse de logiciels malveillants"],
     "active": true
   },
   {
@@ -387,12 +345,10 @@
     "firstNameAr": "أمينة",
     "sex": "F",
     "institutionalEmail": "amina.lounis@estin.test",
-    "departmentId": "dep-cyb",
+    "departmentId": "dep-0003",
     "grade": "MAB",
     "employmentStatus": "permanent",
-    "domains": [
-      "Sécurité des applications web"
-    ],
+    "domains": ["Sécurité des applications web"],
     "active": true
   },
   {
@@ -405,12 +361,10 @@
     "firstNameAr": "ياسمين",
     "sex": "F",
     "institutionalEmail": "yasmine.brahimi@estin.test",
-    "departmentId": "dep-cyb",
+    "departmentId": "dep-0003",
     "grade": "MCB",
     "employmentStatus": "permanent",
-    "domains": [
-      "Systèmes distribués"
-    ],
+    "domains": ["Systèmes distribués"],
     "active": true
   },
   {
@@ -423,12 +377,10 @@
     "firstNameAr": "ريان",
     "sex": "M",
     "institutionalEmail": "rayan.taleb@estin.test",
-    "departmentId": "dep-cyb",
+    "departmentId": "dep-0003",
     "grade": "MAB",
     "employmentStatus": "adjunct",
-    "domains": [
-      "Informatique légale"
-    ],
+    "domains": ["Informatique légale"],
     "active": true
   }
 ]
