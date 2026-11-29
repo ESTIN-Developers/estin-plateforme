@@ -221,7 +221,7 @@ const realm = {
   quickLoginCheckMilliSeconds: 1000,
   minimumQuickLoginWaitSeconds: 60,
   // Mots de passe choisis par les utilisateurs (après le mot de passe provisoire, A1-02).
-  passwordPolicy: 'length(10) and notUsername(undefined) and notEmail(undefined)',
+  passwordPolicy: 'length(8) and notUsername(undefined) and notEmail(undefined)',
   // 5 min : un compte désactivé perd l'accès aux API au plus tard 5 min après (A1-02).
   accessTokenLifespan: 300,
   // Thème de P1 (keycloak/themes/estin) : messages en français. S'il n'est pas monté,

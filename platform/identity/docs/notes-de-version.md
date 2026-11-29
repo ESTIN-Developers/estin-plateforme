@@ -12,7 +12,7 @@
   `NewAccountPage`, `EditAccountPage`) ; le proxy réserve `/administration/*` aux administrateurs (403).
 - `@estin/identity-core` : `ACCOUNT_MANAGER_ROLES`.
 - Realm : client confidentiel `estin-identity-admin` (compte de service, secret par variable
-  d'environnement) ; politique de mot de passe (10 caractères, différent de l'identifiant et de l'adresse).
+  d'environnement) ; politique de mot de passe (8 caractères, différent de l'identifiant et de l'adresse).
 - Contrat OpenAPI 0.4.0 ; [ADR-0006](../../../docs/adr/0006-gestion-des-comptes.md) (Proposé).
 
 **Exemple d'utilisation pour une équipe métier** — tester un module qui dépend des comptes :

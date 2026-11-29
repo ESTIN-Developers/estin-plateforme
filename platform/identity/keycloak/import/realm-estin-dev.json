@@ -16,7 +16,7 @@
   "maxDeltaTimeSeconds": 43200,
   "quickLoginCheckMilliSeconds": 1000,
   "minimumQuickLoginWaitSeconds": 60,
-  "passwordPolicy": "length(10) and notUsername(undefined) and notEmail(undefined)",
+  "passwordPolicy": "length(8) and notUsername(undefined) and notEmail(undefined)",
   "accessTokenLifespan": 300,
   "loginTheme": "estin",
   "ssoSessionIdleTimeout": 3600,

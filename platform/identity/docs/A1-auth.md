@@ -217,7 +217,7 @@ suppression** : un compte se désactive.
 16 caractères aléatoires (générateur cryptographique, sans caractères ambigus), les pose dans
 Keycloak comme mot de passe *temporaire* et les renvoie **une seule fois**. L'administrateur les
 communique à la personne ; à la première connexion, Keycloak impose d'en choisir un nouveau
-(10 caractères minimum, différent de l'identifiant et de l'adresse). Le mot de passe provisoire
+(8 caractères minimum, différent de l'identifiant et de l'adresse). Le mot de passe provisoire
 n'est ni journalisé, ni stocké par P1, ni placé dans une adresse. Le lien « choisir mon mot de
 passe » par courriel relève d'A1-04.
 
