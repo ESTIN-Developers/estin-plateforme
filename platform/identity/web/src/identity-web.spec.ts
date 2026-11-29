@@ -86,17 +86,17 @@ describe('connexion (A1-01)', () => {
       post('/connexion/demarrer', { email: 'karim@gmail.com' }),
     );
     expect(response.status).toBe(303);
-    expect(locationOf(response)).toBe('/connexion?erreur=domain');
+    expect(locationOf(response)).toBe('http://localhost:3000/connexion?erreur=domain');
     expect(response.headers.getSetCookie()).toEqual([]);
   });
 
   it('refuse une adresse vide ou mal formée', async () => {
     expect(locationOf(await identity.login(post('/connexion/demarrer', { email: '' })))).toBe(
-      '/connexion?erreur=empty',
+      'http://localhost:3000/connexion?erreur=empty',
     );
     expect(
       locationOf(await identity.login(post('/connexion/demarrer', { email: 'etu-0083' }))),
-    ).toBe('/connexion?erreur=malformed');
+    ).toBe('http://localhost:3000/connexion?erreur=malformed');
   });
 
   it('redirige une adresse @estin.dz vers Keycloak avec PKCE S256, state, nonce et login_hint', async () => {
@@ -141,7 +141,7 @@ describe('connexion (A1-01)', () => {
 
   it('refuse le retour de Keycloak sans demande de connexion en cours (state absent)', async () => {
     const response = await identity.callback(get('/connexion/retour?code=x&state=y'));
-    expect(locationOf(response)).toBe('/connexion?erreur=expired');
+    expect(locationOf(response)).toBe('http://localhost:3000/connexion?erreur=expired');
   });
 
   it('refuse un state qui ne correspond pas à la demande', async () => {
@@ -152,13 +152,13 @@ describe('connexion (A1-01)', () => {
     );
     fromKeycloak.searchParams.set('state', 'falsifie');
     const response = await identity.callback(get(fromKeycloak.href, cookie));
-    expect(locationOf(response)).toBe('/connexion?erreur=refused');
+    expect(locationOf(response)).toBe('http://localhost:3000/connexion?erreur=refused');
     expect(await identity.readSession(cookieHeaderFrom(response, cookie))).toBeUndefined();
   });
 
   it('un compte désactivé n’obtient pas de session (Keycloak refuse)', async () => {
     const { cookie, landing } = await loginAs(disabled);
-    expect(landing).toBe('/connexion?erreur=refused');
+    expect(landing).toBe('http://localhost:3000/connexion?erreur=refused');
     expect(await identity.readSession(cookie)).toBeUndefined();
   });
 
@@ -175,7 +175,7 @@ describe('protection des pages et renouvellement', () => {
     const result = await identity.authenticate(page);
     expect(result.status).toBe('anonymous');
     expect(locationOf(identity.unauthenticatedResponse(page, result))).toBe(
-      '/connexion?retour=%2Fespace%3Fonglet%3D1',
+      'http://localhost:3000/connexion?retour=%2Fespace%3Fonglet%3D1',
     );
 
     const api = get('/api/v1/identity/me', '', { accept: 'application/json' });
@@ -208,7 +208,7 @@ describe('protection des pages et renouvellement', () => {
     expect(result).toMatchObject({ status: 'anonymous', reason: 'session-ended' });
     expect(result.setCookies.some((c) => /^estin_session\.0=;.*Max-Age=0/.test(c))).toBe(true);
     expect(locationOf(identity.unauthenticatedResponse(get('/espace', cookie), result))).toBe(
-      '/connexion?erreur=session-ended', // /espace est la page d'arrivée par défaut
+      'http://localhost:3000/connexion?erreur=session-ended', // /espace est la page d'arrivée par défaut
     );
   });
 });

@@ -125,7 +125,8 @@ export function createIdentityWeb(
     if (returnTo && returnTo !== config.paths.home) {
       url.searchParams.set('retour', returnTo);
     }
-    return `${url.pathname}${url.search}`;
+    // Adresse absolue : le proxy de Next.js refuse un `Location` relatif (« Invalid URL »).
+    return url.href;
   };
 
   /** Ouvre une session à partir des jetons : le jeton d'accès doit respecter le contrat de P1. */
