@@ -91,7 +91,7 @@ Puis ouvrir http://localhost:3000/connexion.
 | `IDENTITY_WEB_BASE_URL` | `http://localhost:3000` (obligatoire en production) | coque |
 | `IDENTITY_SESSION_SECRET` | **aucun, obligatoire** (32 caractères min.) | coque |
 | `IDENTITY_API_URL` | `http://localhost:3333/api/v1` | coque (pages d'administration) |
-| `IDENTITY_ADMIN_CLIENT_SECRET` | **aucun** ; sans lui, `/identity/accounts` répond 503 | API **et** conteneur Keycloak |
+| `IDENTITY_ADMIN_CLIENT_SECRET` | **aucun** ; sans lui, `/identity/accounts` répond 503 | API (copié depuis Keycloak) |
 | `IDENTITY_KEYCLOAK_URL`, `IDENTITY_REALM` | déduits de `IDENTITY_ISSUER_URL` | API |
 | `IDENTITY_ADMIN_CLIENT_ID` | `estin-identity-admin` | API |
 
@@ -240,13 +240,11 @@ passe » par courriel relève d'A1-04.
 L'interface `AccountAuditSink` permettra à A1-06 d'écrire dans une table d'audit sans toucher au service.
 
 **Keycloak** : l'API utilise le compte de service du client confidentiel `estin-identity-admin`
-(droits `view-users`, `query-users`, `manage-users` seulement). Son secret vient de
-`IDENTITY_ADMIN_CLIENT_SECRET`, injecté par Keycloak à l'import du realm (`${IDENTITY_ADMIN_CLIENT_SECRET}`
-dans le fichier) : la **même valeur** doit être donnée au conteneur Keycloak et à l'API.
-
-```bash
-export IDENTITY_ADMIN_CLIENT_SECRET="$(openssl rand -base64 32)"   # jamais commité
-```
+(droits `view-users`, `query-users`, `manage-users` seulement). Le realm ne contient pas son
+secret : Keycloak en génère un à l'import. Pour activer l'API des comptes, le copier depuis la
+console d'administration (Clients → `estin-identity-admin` → Credentials) dans
+`IDENTITY_ADMIN_CLIENT_SECRET` de l'API hôte (jamais commité). Sans cette variable, la connexion
+fonctionne et `/identity/accounts` répond 503.
 
 **Branchement (P3)** — API hôte :
 
@@ -345,8 +343,7 @@ curl -s -X PATCH -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application
 - Une adresse hors `@estin.dz` retapée directement sur la page de Keycloak reçoit le message
   générique (aucun compte ne peut avoir une telle adresse) et non le message de domaine.
 - Après désactivation d'un compte, un jeton d'accès déjà émis reste valable 5 min au plus.
-- La substitution de `${IDENTITY_ADMIN_CLIENT_SECRET}` à l'import du realm et les droits du compte
-  de service n'ont pas encore été vérifiés sur un Keycloak réel (Docker Compose reporté).
+- Les droits du compte de service n'ont pas encore été vérifiés sur un Keycloak réel.
 - La liste interroge les rôles compte par compte (au plus 100 appels à Keycloak par page) ;
   suffisant pour quelques milliers de comptes, à revoir si nécessaire.
 

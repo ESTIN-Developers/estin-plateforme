@@ -298,8 +298,9 @@ const realm = {
       enabled: true,
       publicClient: false,
       clientAuthenticatorType: 'client-secret',
-      // Remplacé par Keycloak à l'import (variable d'environnement du conteneur) : aucun secret ici.
-      secret: '${IDENTITY_ADMIN_CLIENT_SECRET}',
+      // Pas de secret dans le fichier : Keycloak en tire un au hasard à l'import. Pour activer
+      // l'API des comptes, le copier depuis la console (Clients → estin-identity-admin →
+      // Credentials) dans IDENTITY_ADMIN_CLIENT_SECRET de l'API.
       standardFlowEnabled: false,
       implicitFlowEnabled: false,
       directAccessGrantsEnabled: false,

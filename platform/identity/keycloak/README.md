@@ -31,8 +31,9 @@ Cible : Keycloak 26.x (version exacte fixée par P3 dans le Docker Compose).
   message générique pour des identifiants invalides, message explicite pour un compte désactivé.
   À monter sur `/opt/keycloak/themes` (sinon : thème par défaut de Keycloak).
 - Client confidentiel `estin-identity-admin` (A1-02) : compte de service de l'API des comptes,
-  droits `view-users`, `query-users`, `manage-users`. Secret : `${IDENTITY_ADMIN_CLIENT_SECRET}`,
-  remplacé par Keycloak à l'import → **passer cette variable au conteneur** (même valeur que l'API).
+  droits `view-users`, `query-users`, `manage-users`. Aucun secret dans le
+  fichier : Keycloak en génère un à l'import ; le copier depuis la console (Clients →
+  `estin-identity-admin` → Credentials) dans `IDENTITY_ADMIN_CLIENT_SECRET` de l'API.
 - Politique de mot de passe : 10 caractères minimum, différent de l'identifiant et de l'adresse
   (s'applique aux mots de passe choisis, pas aux comptes de test importés).
 
@@ -44,7 +45,7 @@ vient de l'environnement, le seul mot de passe écrit est le mot de passe de tes
 En attendant le Docker Compose de P3 :
 
 ```bash
-docker run --rm -p 8080:8080 -e IDENTITY_ADMIN_CLIENT_SECRET -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin -v "$PWD/platform/identity/keycloak/import:/opt/keycloak/data/import:ro" -v "$PWD/platform/identity/keycloak/themes/estin:/opt/keycloak/themes/estin:ro" quay.io/keycloak/keycloak:26.8.1 start-dev --import-realm
+docker run --rm -p 8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin -v "$PWD/platform/identity/keycloak/import:/opt/keycloak/data/import:ro" -v "$PWD/platform/identity/keycloak/themes/estin:/opt/keycloak/themes/estin:ro" quay.io/keycloak/keycloak:26.8.1 start-dev --import-realm
 ```
 
 (`admin`/`admin` = console d'administration locale, développement uniquement.)

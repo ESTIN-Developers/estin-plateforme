@@ -49,7 +49,7 @@ Option 2 et option a.
 
 - Aucune table « utilisateurs » dans la plateforme ; les modules continuent de ne connaître que
   `person_id` (jeton) et le référentiel de P2.
-- P3 doit fournir `IDENTITY_ADMIN_CLIENT_SECRET` au conteneur Keycloak (import du realm) et à l'API
+- P3 doit fournir `IDENTITY_ADMIN_CLIENT_SECRET` (généré par Keycloak, copié depuis la console) à l'API
   hôte, et brancher `IdentityAccountsModule` et les pages `/administration/comptes`.
 - La recherche porte sur nom, prénom et adresse (capacités de Keycloak) ; un filtre par rôle ou par
   département demandera un autre mécanisme (A1-03).
