@@ -1,8 +1,9 @@
 # A1 — Authentification et comptes
 
 - **Propriétaire** : P1 — Identité et accès
-- **Stories** : A1-01 (connexion avec une adresse @estin.dz) — A1-02 (gestion des comptes) à venir
-- **Décision** : [ADR-0005](../../../docs/adr/0005-connexion-coque-oidc.md) (Proposé), sur la base
+- **Stories** : A1-01 (connexion avec une adresse @estin.dz) — A1-02 (gestion des comptes par un administrateur)
+- **Décisions** : [ADR-0005](../../../docs/adr/0005-connexion-coque-oidc.md) (connexion) et
+  [ADR-0006](../../../docs/adr/0006-gestion-des-comptes.md) (comptes), Proposés, sur la base
   d'ADR-0002 (Keycloak) et d'ADR-0003 (claims du jeton)
 
 ## 1. Vue d'ensemble
@@ -22,7 +23,8 @@ blocage après 5 échecs, comptes désactivés, thème « estin » en français
 |---|---|---|
 | `@estin/identity-core` | Sans framework : vérification des jetons, rôles, règle `@estin.dz` | interne P1 (réexporté) |
 | `@estin/identity-auth` | NestJS : guard, `@Roles`, `@CurrentUser`, `/api/v1/identity/me` | toutes les équipes backend |
-| `@estin/identity-web` | Next.js : connexion OIDC, session, proxy, composants | P3 (coque) |
+| `@estin/identity-accounts` | NestJS : API `/api/v1/identity/accounts` (A1-02) | P3 (API hôte) |
+| `@estin/identity-web` | Next.js : connexion OIDC, session, proxy, composants, pages d'administration | P3 (coque) |
 
 Personne d'autre que Keycloak ne stocke de mot de passe (principe « une seule source de vérité »).
 
@@ -88,6 +90,10 @@ Puis ouvrir http://localhost:3000/connexion.
 | `IDENTITY_WEB_CLIENT_ID` | `estin-shell` | coque |
 | `IDENTITY_WEB_BASE_URL` | `http://localhost:3000` (obligatoire en production) | coque |
 | `IDENTITY_SESSION_SECRET` | **aucun, obligatoire** (32 caractères min.) | coque |
+| `IDENTITY_API_URL` | `http://localhost:3333/api/v1` | coque (pages d'administration) |
+| `IDENTITY_ADMIN_CLIENT_SECRET` | **aucun** ; sans lui, `/identity/accounts` répond 503 | API **et** conteneur Keycloak |
+| `IDENTITY_KEYCLOAK_URL`, `IDENTITY_REALM` | déduits de `IDENTITY_ISSUER_URL` | API |
+| `IDENTITY_ADMIN_CLIENT_ID` | `estin-identity-admin` | API |
 
 ## 4. Comptes de développement
 
@@ -191,12 +197,96 @@ Keycloak : monter `platform/identity/keycloak/themes/` sur `/opt/keycloak/themes
 Sans ce montage, Keycloak utilise son thème par défaut (messages en anglais) : tout fonctionne,
 seuls les textes diffèrent.
 
-## 7. Tests
+## 7. Gestion des comptes par un administrateur (A1-02)
+
+Réservée au rôle `administration` (`ACCOUNT_MANAGER_ROLES`, liste provisoire jusqu'à A1-03) :
+- API : 403 `AUTH_FORBIDDEN` pour tout autre rôle, 401 sans jeton ;
+- pages `/administration/*` : 403 « Accès refusé » rendu par le proxy de la coque.
+
+| Méthode et chemin (`/api/v1`) | Effet |
+|---|---|
+| `GET /identity/accounts?q=&page=&pageSize=` | Liste paginée (20 par défaut, 100 max), recherche dans nom, prénom, adresse |
+| `POST /identity/accounts` | Crée un compte actif + mot de passe provisoire (renvoyé une fois) |
+| `GET /identity/accounts/{personId}` | Lit un compte |
+| `PATCH /identity/accounts/{personId}` | Modifie `firstName`, `lastName`, `email`, `role` ; `enabled: false/true` désactive/réactive |
+
+Contrat : [identity.openapi.yaml](../contracts/identity.openapi.yaml). Il n'y a **pas de
+suppression** : un compte se désactive.
+
+**Choix du mot de passe : mot de passe provisoire** (ADR-0006). À la création, l'API génère
+16 caractères aléatoires (générateur cryptographique, sans caractères ambigus), les pose dans
+Keycloak comme mot de passe *temporaire* et les renvoie **une seule fois**. L'administrateur les
+communique à la personne ; à la première connexion, Keycloak impose d'en choisir un nouveau
+(10 caractères minimum, différent de l'identifiant et de l'adresse). Le mot de passe provisoire
+n'est ni journalisé, ni stocké par P1, ni placé dans une adresse. Le lien « choisir mon mot de
+passe » par courriel relève d'A1-04.
+
+**Règles** :
+- adresse `@estin.dz` obligatoire et unique (422 / 409 `RESOURCE_CONFLICT` + `detail.field`) ;
+- identifiant `etu-`/`ens-`/`adm-` + 4 chiffres, celui du référentiel de P2 (unique, non modifiable) ;
+- rôle : `student`, `teacher` ou `administration` ; un changement de rôle conserve `department-head` ;
+- désactivation : compte refusé à la connexion (message explicite), **toutes ses sessions sont
+  fermées** ; le jeton d'accès déjà émis expire en 5 min au plus ; réactivation possible ;
+- un administrateur ne peut ni désactiver son propre compte (409
+  `IDENTITY_ACCOUNT_SELF_DEACTIVATION`) ni se retirer le rôle d'administration (409
+  `IDENTITY_ACCOUNT_SELF_DEMOTION`).
+
+**Journal** : chaque création, modification, désactivation ou réactivation écrit une ligne :
+
+```text
+[IdentityAccountsAudit] {"action":"account.deactivated","actor":"adm-0001","target":"etu-0083","changes":{"enabled":{"from":true,"to":false}},"at":"2026-11-29T10:12:03.120Z","requestId":"9f1c…"}
+```
+
+L'interface `AccountAuditSink` permettra à A1-06 d'écrire dans une table d'audit sans toucher au service.
+
+**Keycloak** : l'API utilise le compte de service du client confidentiel `estin-identity-admin`
+(droits `view-users`, `query-users`, `manage-users` seulement). Son secret vient de
+`IDENTITY_ADMIN_CLIENT_SECRET`, injecté par Keycloak à l'import du realm (`${IDENTITY_ADMIN_CLIENT_SECRET}`
+dans le fichier) : la **même valeur** doit être donnée au conteneur Keycloak et à l'API.
+
+```bash
+export IDENTITY_ADMIN_CLIENT_SECRET="$(openssl rand -base64 32)"   # jamais commité
+```
+
+**Branchement (P3)** — API hôte :
+
+```ts
+import { IdentityApiModule, IdentityAuthModule } from '@estin/identity-auth';
+import { IdentityAccountsModule } from '@estin/identity-accounts';
+
+@Module({ imports: [IdentityAuthModule.forRoot(), IdentityApiModule, IdentityAccountsModule.forRoot(), ...BUSINESS_MODULES] })
+export class AppModule {}
+```
+
+Coque (`@estin/identity-web/admin`, composants serveur + actions serveur ; le jeton ne quitte
+jamais le serveur) :
+
+```tsx
+// app/(coque)/administration/comptes/page.tsx
+import { AccountsPage } from '@estin/identity-web/admin';
+export default async function Page({ searchParams }: { searchParams: Promise<{ q?: string; page?: string }> }) {
+  return <AccountsPage searchParams={await searchParams} />;
+}
+// app/(coque)/administration/comptes/nouveau/page.tsx
+import { NewAccountPage } from '@estin/identity-web/admin';
+export default NewAccountPage;
+// app/(coque)/administration/comptes/[personId]/page.tsx
+import { EditAccountPage } from '@estin/identity-web/admin';
+export default async function Page({ params }: { params: Promise<{ personId: string }> }) {
+  return <EditAccountPage personId={(await params).personId} />;
+}
+```
+
+Tests d'intégration d'une équipe qui consomme l'API : `InMemoryAccountDirectory` de
+`@estin/identity-accounts/testing` remplace Keycloak (`IdentityAccountsModule.forRoot({ directory })`).
+
+## 8. Tests
 
 ```bash
 (cd platform/identity/core && npm test)   # règle @estin.dz
 (cd platform/identity/auth && npm test)   # guard, 401/403, comptes de test ↔ realm
-(cd platform/identity/web  && npm test)   # parcours OIDC complet contre un faux Keycloak
+(cd platform/identity/accounts && npm test) # API des comptes (Supertest) + client Keycloak (faux Keycloak)
+(cd platform/identity/web  && npm test)   # parcours OIDC complet contre un faux Keycloak, pages d'administration
 ```
 
 Le faux Keycloak (`web/src/testing/fake-keycloak.ts`) est un vrai serveur HTTP local : la
@@ -213,9 +303,20 @@ d'identité, le renouvellement et la révocation, comme en production.
 | Pages → redirection, API → 401 | `web` : « sans session… » ; `auth` : tests du guard |
 | Jeton standard + guard réutilisable + doc | `@estin/identity-auth`, §5 |
 | Comptes de développement documentés | §4 ; `auth` : TEST_ACCOUNTS ↔ realm |
-| Anti force brute | realm (`bruteForceProtected`) — vérification manuelle, §8 |
+| Anti force brute | realm (`bruteForceProtected`) — vérification manuelle, §9 |
 
-## 8. Vérification manuelle avec Keycloak
+| Critère A1-02 | Vérifié par |
+|---|---|
+| Administrateurs seulement (UI et API), sinon 403 | `accounts.api.spec` : 401/403 sur chaque route pour 4 rôles ; `admin.spec` : règles du proxy, 403 |
+| Liste avec recherche et pagination | `accounts.api.spec` « liste et recherche » ; `keycloak-account-directory.spec` (compte de service exclu) ; `admin.spec` (pagination) |
+| Création : nom, prénom, adresse @estin.dz unique, rôle | `account-validation.spec` ; `accounts.api.spec` « création » (422, 409) |
+| Mot de passe à choisir à la première connexion | `keycloak-account-directory.spec` (mot de passe `temporary`, `UPDATE_PASSWORD`) ; `temporary-password` |
+| Modification du nom et du rôle ; adresse @estin.dz et unique | `accounts.api.spec` « modification » |
+| Désactivation / réactivation sans suppression, sessions fermées | `accounts.api.spec` (fin de session, `DELETE` → 404) ; `keycloak-account-directory.spec` (`/logout`) ; `identity-web.spec` (renouvellement refusé) |
+| Pas d'auto-désactivation | `accounts.api.spec` (409) ; `admin.spec` (bouton désactivé) |
+| Journal qui / quoi / quand | `accounts.api.spec` : action, auteur, cible, avant/après, `requestId`, jamais le mot de passe |
+
+## 9. Vérification manuelle avec Keycloak
 
 Les comportements portés par Keycloak lui-même (mot de passe, blocage, messages du thème) ne
 sont pas couverts par la CI tant que le Docker Compose de bout en bout est reporté. Avec
@@ -230,15 +331,24 @@ curl -s $TOKEN_URL -d grant_type=password -d client_id=estin-dev-cli -d username
 # Compte désactivé → {"error":"invalid_grant","error_description":"Account disabled"}
 curl -s $TOKEN_URL -d grant_type=password -d client_id=estin-dev-cli -d username=tst-0002@estin.dz -d password=estin-dev
 # 6 mauvais essais puis le bon mot de passe → refusé pendant 1 min (blocage temporaire)
+
+# A1-02 : jeton administrateur puis API des comptes (API hôte démarrée, IDENTITY_ADMIN_CLIENT_SECRET défini)
+ADMIN=$(curl -s $TOKEN_URL -d grant_type=password -d client_id=estin-dev-cli -d username=adm-0001@estin.dz -d password=estin-dev | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
+curl -s -H "Authorization: Bearer $ADMIN" 'http://localhost:3333/api/v1/identity/accounts?q=ouali'
+curl -s -X PATCH -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' -d '{"enabled":false}' http://localhost:3333/api/v1/identity/accounts/etu-0083
 ```
 
-## 9. Limites connues
+## 10. Limites connues
 
 - Sur la page de Keycloak, l'identifiant interne (`etu-0083`) est encore accepté à la place de
   l'adresse : seul un authentificateur Keycloak en Java le fermerait (ADR-0005, option 4).
 - Une adresse hors `@estin.dz` retapée directement sur la page de Keycloak reçoit le message
   générique (aucun compte ne peut avoir une telle adresse) et non le message de domaine.
 - Après désactivation d'un compte, un jeton d'accès déjà émis reste valable 5 min au plus.
+- La substitution de `${IDENTITY_ADMIN_CLIENT_SECRET}` à l'import du realm et les droits du compte
+  de service n'ont pas encore été vérifiés sur un Keycloak réel (Docker Compose reporté).
+- La liste interroge les rôles compte par compte (au plus 100 appels à Keycloak par page) ;
+  suffisant pour quelques milliers de comptes, à revoir si nécessaire.
 
 Hors périmètre, prévus sans réécriture : réinitialisation par courriel (A1-04, SMTP du realm),
 matrice des permissions (A1-03), journal d'audit complet (A1-06), SSO entre modules (A1-07,

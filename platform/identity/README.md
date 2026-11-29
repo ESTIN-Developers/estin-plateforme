@@ -24,7 +24,7 @@ vérification des jetons. Clients : toutes les équipes.
 ## Sprint 1
 
 - [x] **A1-01** Connexion avec une adresse @estin.dz → [docs/A1-auth.md](docs/A1-auth.md), [ADR-0005](../../docs/adr/0005-connexion-coque-oidc.md) (Proposé) — branchement dans la coque et montage du thème : P3
-- [ ] **A1-02** Gestion des comptes par un administrateur
+- [x] **A1-02** Gestion des comptes par un administrateur → [docs/A1-auth.md §7](docs/A1-auth.md#7-gestion-des-comptes-par-un-administrateur-a1-02), [ADR-0006](../../docs/adr/0006-gestion-des-comptes.md) (Proposé) — branchement : P3
 
 ## Organisation du dossier
 
@@ -35,7 +35,8 @@ vérification des jetons. Clients : toutes les équipes.
 | `keycloak/` | Realm de développement (source, générateur, export importable), thème `estin` |
 | `core/` | Paquet `@estin/identity-core` : jetons, rôles, règle `@estin.dz` (sans framework) |
 | `auth/` | Paquet `@estin/identity-auth` (NestJS) et `@estin/identity-auth/testing` |
-| `web/` | Paquet `@estin/identity-web` : connexion OIDC de la coque Next.js |
+| `accounts/` | Paquet `@estin/identity-accounts` : API de gestion des comptes (A1-02) |
+| `web/` | Paquet `@estin/identity-web` : connexion OIDC de la coque Next.js, pages d'administration |
 
 ## Interfaces
 

@@ -1,6 +1,6 @@
 {
   "name": "@estin/identity-web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Connexion OIDC (Keycloak, code d'autorisation + PKCE) pour la coque Next.js : routes de connexion, de retour et de déconnexion, session chiffrée en cookie, proxy de protection des pages, composants de connexion et d'espace personnel.",
   "type": "module",
@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./next": "./src/next.ts",
-    "./components": "./src/components/index.ts"
+    "./components": "./src/components/index.ts",
+    "./admin": "./src/admin/index.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

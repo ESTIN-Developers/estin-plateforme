@@ -59,6 +59,8 @@ if (problems.length) {
 }
 
 const API_CLIENT = 'estin-api';
+// Compte de service de l'API des comptes (A1-02, @estin/identity-accounts).
+const ADMIN_CLIENT = 'estin-identity-admin';
 const ROLES = {
   student: 'Étudiant',
   teacher: 'Enseignant',
@@ -218,6 +220,8 @@ const realm = {
   maxDeltaTimeSeconds: 43200,
   quickLoginCheckMilliSeconds: 1000,
   minimumQuickLoginWaitSeconds: 60,
+  // Mots de passe choisis par les utilisateurs (après le mot de passe provisoire, A1-02).
+  passwordPolicy: 'length(10) and notUsername(undefined) and notEmail(undefined)',
   // 5 min : un compte désactivé perd l'accès aux API au plus tard 5 min après (A1-02).
   accessTokenLifespan: 300,
   // Thème de P1 (keycloak/themes/estin) : messages en français. S'il n'est pas monté,
@@ -286,8 +290,34 @@ const realm = {
       fullScopeAllowed: true,
       protocolMappers: estinMappers,
     },
+    {
+      clientId: ADMIN_CLIENT,
+      name: 'API des comptes (compte de service)',
+      description:
+        "Utilisé par @estin/identity-accounts pour gérer les comptes (A1-02). Aucun flux de connexion d'utilisateur.",
+      enabled: true,
+      publicClient: false,
+      clientAuthenticatorType: 'client-secret',
+      // Remplacé par Keycloak à l'import (variable d'environnement du conteneur) : aucun secret ici.
+      secret: '${IDENTITY_ADMIN_CLIENT_SECRET}',
+      standardFlowEnabled: false,
+      implicitFlowEnabled: false,
+      directAccessGrantsEnabled: false,
+      serviceAccountsEnabled: true,
+      protocol: 'openid-connect',
+      fullScopeAllowed: false,
+    },
   ],
-  users,
+  users: [
+    ...users,
+    {
+      // Droits minimaux : lire, chercher et gérer les utilisateurs du realm, rien d'autre.
+      username: `service-account-${ADMIN_CLIENT}`,
+      enabled: true,
+      serviceAccountClientId: ADMIN_CLIENT,
+      clientRoles: { 'realm-management': ['view-users', 'query-users', 'manage-users'] },
+    },
+  ],
   components: {
     'org.keycloak.userprofile.UserProfileProvider': [
       {

@@ -19,6 +19,12 @@ import {
   type IdentityWebDependencies,
   type WebSession,
 } from './identity-web';
+import {
+  DEFAULT_ROLE_RULES,
+  forbiddenResponse,
+  requiredRolesFor,
+  type RoleRule,
+} from './role-rules';
 
 let instance: IdentityWeb | undefined;
 
@@ -64,6 +70,8 @@ export const DEFAULT_PUBLIC_PATHS: readonly string[] = [
 export interface IdentityProxyOptions {
   /** Remplace `DEFAULT_PUBLIC_PATHS`. Tout autre chemin exige une session. */
   publicPaths?: readonly string[];
+  /** Pages réservées à certains rôles ; remplace `DEFAULT_ROLE_RULES` (`/administration/*`). */
+  roleRules?: readonly RoleRule[];
 }
 
 export function isPublicPath(pathname: string, publicPaths: readonly string[]): boolean {
@@ -77,11 +85,13 @@ export function isPublicPath(pathname: string, publicPaths: readonly string[]): 
 /**
  * Proxy Next.js « fermé par défaut » : toute page hors `publicPaths` exige une session.
  * Sans session : redirection vers `/connexion?retour=…` (ou 401 JSON si la requête attend du JSON).
+ * Avec session mais sans le rôle exigé par `roleRules` : 403.
  * Renouvelle le jeton d'accès quand il arrive à expiration ; si Keycloak refuse (compte désactivé,
  * déconnexion ailleurs), la session est effacée.
  */
 export function createIdentityProxy(options: IdentityProxyOptions = {}) {
   const publicPaths = options.publicPaths ?? DEFAULT_PUBLIC_PATHS;
+  const roleRules = options.roleRules ?? DEFAULT_ROLE_RULES;
   return async function proxy(request: NextRequest): Promise<NextResponse> {
     if (isPublicPath(request.nextUrl.pathname, publicPaths)) {
       return NextResponse.next();
@@ -91,6 +101,15 @@ export function createIdentityProxy(options: IdentityProxyOptions = {}) {
     if (result.status === 'anonymous') {
       const response = identity.unauthenticatedResponse(request, result);
       return new NextResponse(response.body, response);
+    }
+    const required = requiredRolesFor(request.nextUrl.pathname, roleRules);
+    if (required && !required.some((role) => result.session.user.roles.includes(role))) {
+      const response = forbiddenResponse(request, required);
+      const forbidden = new NextResponse(response.body, response);
+      for (const cookie of result.setCookies) {
+        forbidden.headers.append('Set-Cookie', cookie);
+      }
+      return forbidden;
     }
     // Les composants serveur de cette requête lisent la session renouvelée.
     const headers = new Headers(request.headers);

@@ -16,6 +16,7 @@
   "maxDeltaTimeSeconds": 43200,
   "quickLoginCheckMilliSeconds": 1000,
   "minimumQuickLoginWaitSeconds": 60,
+  "passwordPolicy": "length(10) and notUsername(undefined) and notEmail(undefined)",
   "accessTokenLifespan": 300,
   "loginTheme": "estin",
   "ssoSessionIdleTimeout": 3600,
@@ -224,6 +225,21 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "estin-identity-admin",
+      "name": "API des comptes (compte de service)",
+      "description": "Utilisé par @estin/identity-accounts pour gérer les comptes (A1-02). Aucun flux de connexion d'utilisateur.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${IDENTITY_ADMIN_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocol": "openid-connect",
+      "fullScopeAllowed": false
     }
   ],
   "users": [
@@ -549,6 +565,18 @@
       "clientRoles": {
         "estin-api": [
           "student"
+        ]
+      }
+    },
+    {
+      "username": "service-account-estin-identity-admin",
+      "enabled": true,
+      "serviceAccountClientId": "estin-identity-admin",
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "query-users",
+          "manage-users"
         ]
       }
     }

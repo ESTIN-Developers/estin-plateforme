@@ -1,5 +1,31 @@
 # Notes de version — P1 Identité et accès
 
+## 0.4.0 — Sprint 1, A1-02 Gestion des comptes par un administrateur (2026-11-29) — brouillon publié
+
+**Ajouté**
+
+- Paquet [`@estin/identity-accounts`](../accounts/) 0.1.0 (NestJS) : `GET/POST /api/v1/identity/accounts`,
+  `GET/PATCH /api/v1/identity/accounts/{personId}` ; réservé à `administration` ; mot de passe
+  provisoire à changer à la première connexion ; désactivation avec fermeture des sessions ;
+  pas d'auto-désactivation ; journal `[IdentityAccountsAudit]` ; `InMemoryAccountDirectory` pour les tests.
+- `@estin/identity-web` 0.2.0 : pages `@estin/identity-web/admin` (`AccountsPage`,
+  `NewAccountPage`, `EditAccountPage`) ; le proxy réserve `/administration/*` aux administrateurs (403).
+- `@estin/identity-core` : `ACCOUNT_MANAGER_ROLES`.
+- Realm : client confidentiel `estin-identity-admin` (compte de service, secret par variable
+  d'environnement) ; politique de mot de passe (10 caractères, différent de l'identifiant et de l'adresse).
+- Contrat OpenAPI 0.4.0 ; [ADR-0006](../../../docs/adr/0006-gestion-des-comptes.md) (Proposé).
+
+**Exemple d'utilisation pour une équipe métier** — tester un module qui dépend des comptes :
+
+```ts
+import { IdentityAccountsModule } from '@estin/identity-accounts';
+import { InMemoryAccountDirectory } from '@estin/identity-accounts/testing';
+
+IdentityAccountsModule.forRoot({
+  directory: new InMemoryAccountDirectory([{ personId: 'etu-0083', roles: ['student'] }]),
+});
+```
+
 ## 0.3.0 — Sprint 1, A1-01 Connexion avec une adresse @estin.dz (2026-11-29) — brouillon publié
 
 **Ajouté**
