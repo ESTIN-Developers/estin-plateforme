@@ -1,0 +1,129 @@
+openapi: 3.1.0
+info:
+  title: API Identité ESTIN (P1)
+  version: 0.3.0
+  description: |
+    Routes propres à P1 sous `/api/v1/identity/…`, servies par l'application NestJS hôte
+    (`IdentityApiModule` de `@estin/identity-auth`).
+
+    Authentification : jeton d'accès Keycloak (`Authorization: Bearer …`), vérifié par le guard
+    global « fermé par défaut ». Contrat du jeton : `platform/identity/docs/format-jwt.md`.
+
+    La connexion elle-même (formulaire, retour de Keycloak, déconnexion) n'est pas une API JSON :
+    ce sont des routes de la coque Next.js, décrites dans `platform/identity/docs/A1-auth.md`.
+  contact:
+    name: P1 — Identité et accès
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Développement, derrière Caddy
+  - url: http://localhost:3333/api/v1
+    description: Développement, API hôte en direct
+tags:
+  - name: identity
+    description: Utilisateur courant et santé du service
+paths:
+  /identity/health:
+    get:
+      tags: [identity]
+      operationId: getIdentityHealth
+      summary: Sonde de santé (publique)
+      security: []
+      responses:
+        '200':
+          description: Service disponible
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: ok }
+  /identity/me:
+    get:
+      tags: [identity]
+      operationId: getCurrentUser
+      summary: Utilisateur courant, lu dans le jeton
+      description: Tout jeton valide, même sans rôle (`@Authenticated()`).
+      responses:
+        '200':
+          description: Profil issu du jeton
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthenticatedUser' }
+              example:
+                personId: ens-0009
+                roles: [teacher, department-head]
+                departmentId: dep-0002
+                username: ens-0009
+                name: Idir Saidi
+                email: ens-0009@estin.dz
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    PlatformRole:
+      type: string
+      enum: [student, teacher, administration, department-head]
+    AuthenticatedUser:
+      type: object
+      required: [personId, roles, departmentId, username, name, email]
+      properties:
+        personId:
+          type: string
+          pattern: '^(etu|ens|adm|tst)-[0-9]{4}$'
+        roles:
+          type: array
+          items: { $ref: '#/components/schemas/PlatformRole' }
+        departmentId:
+          type: [string, 'null']
+          pattern: '^dep-[a-z0-9]+$'
+        username: { type: string }
+        name: { type: string }
+        email:
+          type: [string, 'null']
+          format: email
+          pattern: '^[A-Za-z0-9._%+-]+@estin\.dz$'
+    Error:
+      description: Format d'erreur commun (P3, `platform/shell/errors/error.schema.json`).
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, examples: [AUTH_TOKEN_MISSING] }
+        message: { type: string }
+        detail: {}
+  responses:
+    Unauthorized:
+      description: Jeton absent, invalide ou expiré
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            manquant:
+              value:
+                code: AUTH_TOKEN_MISSING
+                message: Vous devez vous connecter pour accéder à cette ressource.
+            expire:
+              value:
+                code: AUTH_TOKEN_EXPIRED
+                message: Votre session a expiré. Veuillez vous reconnecter.
+    Forbidden:
+      description: Jeton valide mais rôle insuffisant (fermé par défaut)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            code: AUTH_FORBIDDEN
+            message: Vous n'avez pas les droits nécessaires pour cette action.
+            detail: { requiredRoles: [administration] }
+    ServiceUnavailable:
+      description: Clés publiques de Keycloak indisponibles
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+security:
+  - bearer: []

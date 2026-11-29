@@ -9,7 +9,7 @@ export interface AuthenticatedUser {
   personId: string;
   /** Rôles applicatifs ; vide si la personne n'en a aucun. Les valeurs inconnues sont ignorées. */
   roles: readonly PlatformRole[];
-  /** Département de rattachement (`dep-ia`…), `null` pour l'administration. */
+  /** Département de rattachement (`dep-0002`…), `null` pour l'administration. */
   departmentId: string | null;
   /** Identifiant de connexion (égal à `personId`). */
   username: string;

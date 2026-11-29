@@ -9,3 +9,11 @@ export type PlatformRole = (typeof PLATFORM_ROLES)[number];
 export function isPlatformRole(value: unknown): value is PlatformRole {
   return typeof value === 'string' && (PLATFORM_ROLES as readonly string[]).includes(value);
 }
+
+/** Libellés affichés (interface en français). */
+export const ROLE_LABELS: Record<PlatformRole, string> = {
+  student: 'Étudiant',
+  teacher: 'Enseignant',
+  administration: 'Administration',
+  'department-head': 'Chef de département',
+};

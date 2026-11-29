@@ -1,13 +1,14 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { IdentityAuthGuard } from './identity-auth.guard.js';
-import { RemoteJwks, type KeyResolver } from './jwks.js';
 import {
   IDENTITY_AUTH_OPTIONS,
+  RemoteJwks,
+  TokenVerifier,
   resolveIdentityAuthOptions,
   type IdentityAuthOptions,
-} from './options.js';
-import { TokenVerifier } from './token-verifier.js';
+  type KeyResolver,
+} from '@estin/identity-core';
 
 export interface IdentityAuthModuleOptions extends Partial<IdentityAuthOptions> {
   /** Source des clés publiques ; par défaut, le JWKS de Keycloak. Les tests passent des clés fixes. */

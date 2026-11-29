@@ -1,4 +1,4 @@
-import type { PlatformRole } from '../roles.js';
+import type { PlatformRole } from '@estin/identity-core';
 
 export interface TestAccount {
   personId: string;
@@ -6,7 +6,10 @@ export interface TestAccount {
   departmentId: string | null;
   firstName: string;
   lastName: string;
+  /** Adresse de connexion : toujours `<personId>@estin.dz`. */
   email: string;
+  /** `false` : compte désactivé dans le realm (Keycloak refuse la connexion). */
+  enabled?: false;
 }
 
 /**
@@ -17,74 +20,74 @@ export const TEST_ACCOUNTS = [
   {
     personId: 'etu-0001',
     roles: ['student'],
-    departmentId: 'dep-cp',
+    departmentId: 'dep-0001',
     firstName: 'Idir',
     lastName: 'Boukhalfa',
-    email: 'idir.boukhalfa@etu.estin.test',
+    email: 'etu-0001@estin.dz',
   },
   {
     personId: 'etu-0083',
     roles: ['student'],
-    departmentId: 'dep-ia',
+    departmentId: 'dep-0002',
     firstName: 'Karim',
     lastName: 'Ouali',
-    email: 'karim.ouali@etu.estin.test',
+    email: 'etu-0083@estin.dz',
   },
   {
     personId: 'etu-0055',
     roles: ['student'],
-    departmentId: 'dep-cyb',
+    departmentId: 'dep-0003',
     firstName: 'Nassim',
     lastName: 'Mansouri',
-    email: 'nassim.mansouri@etu.estin.test',
+    email: 'etu-0055@estin.dz',
   },
   {
     personId: 'ens-0002',
     roles: ['teacher'],
-    departmentId: 'dep-cp',
+    departmentId: 'dep-0001',
     firstName: 'Rayan',
     lastName: 'Yahiaoui',
-    email: 'rayan.yahiaoui@estin.test',
+    email: 'ens-0002@estin.dz',
   },
   {
     personId: 'ens-0010',
     roles: ['teacher'],
-    departmentId: 'dep-ia',
+    departmentId: 'dep-0002',
     firstName: 'Meriem',
     lastName: 'Lounis',
-    email: 'meriem.lounis@estin.test',
+    email: 'ens-0010@estin.dz',
   },
   {
     personId: 'ens-0018',
     roles: ['teacher'],
-    departmentId: 'dep-cyb',
+    departmentId: 'dep-0003',
     firstName: 'Lina',
     lastName: 'Boukhalfa',
-    email: 'lina.boukhalfa@estin.test',
+    email: 'ens-0018@estin.dz',
   },
   {
     personId: 'ens-0001',
     roles: ['teacher', 'department-head'],
-    departmentId: 'dep-cp',
+    departmentId: 'dep-0001',
     firstName: 'Amina',
     lastName: 'Ferhat',
-    email: 'amina.ferhat@estin.test',
+    email: 'ens-0001@estin.dz',
   },
   {
     personId: 'ens-0009',
     roles: ['teacher', 'department-head'],
-    departmentId: 'dep-ia',
+    departmentId: 'dep-0002',
     firstName: 'Idir',
     lastName: 'Saidi',
-    email: 'idir.saidi@estin.test',
+    email: 'ens-0009@estin.dz',
   },
   {
     personId: 'ens-0017',
     roles: ['teacher', 'department-head'],
-    departmentId: 'dep-cyb',
+    departmentId: 'dep-0003',
     firstName: 'Yasmine',
     lastName: 'Cherif',
-    email: 'yasmine.cherif@estin.test',
+    email: 'ens-0017@estin.dz',
   },
   {
     personId: 'adm-0001',
@@ -92,7 +95,7 @@ export const TEST_ACCOUNTS = [
     departmentId: null,
     firstName: 'Sofiane',
     lastName: 'Test-Scolarite',
-    email: 'adm-0001@estin.test',
+    email: 'adm-0001@estin.dz',
   },
   {
     personId: 'tst-0001',
@@ -100,7 +103,16 @@ export const TEST_ACCOUNTS = [
     departmentId: null,
     firstName: 'Compte',
     lastName: 'Sans-Role',
-    email: 'tst-0001@estin.test',
+    email: 'tst-0001@estin.dz',
+  },
+  {
+    personId: 'tst-0002',
+    roles: ['student'],
+    departmentId: null,
+    firstName: 'Compte',
+    lastName: 'Desactive',
+    email: 'tst-0002@estin.dz',
+    enabled: false,
   },
 ] as const satisfies readonly TestAccount[];
 

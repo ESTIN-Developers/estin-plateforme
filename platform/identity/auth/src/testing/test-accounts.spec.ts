@@ -8,6 +8,7 @@ const keycloakDir = fileURLToPath(new URL('../../../keycloak/', import.meta.url)
 
 interface RealmUser {
   username: string;
+  enabled: boolean;
   email: string;
   firstName: string;
   lastName: string;
@@ -34,6 +35,7 @@ describe('comptes de test', () => {
       firstName: u.firstName,
       lastName: u.lastName,
       email: u.email,
+      ...(u.enabled ? {} : { enabled: false }),
     }));
     expect(TEST_ACCOUNTS).toEqual(fromRealm);
   });

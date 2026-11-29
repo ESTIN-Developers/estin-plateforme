@@ -21,14 +21,21 @@ vérification des jetons. Clients : toutes les équipes.
 - [x] Configuration Keycloak exportable (realm de développement) servant de « faux serveur » d'authentification → [keycloak/](keycloak/README.md) (import non encore testé sur un Keycloak réel)
 - [x] Bibliothèque de vérification des jetons pour NestJS (`@estin/identity-auth`) : guard, décorateur `@Roles(...)`, accès à l'utilisateur courant → [auth/](auth/README.md) — branchement dans l'application hôte : P3
 
+## Sprint 1
+
+- [x] **A1-01** Connexion avec une adresse @estin.dz → [docs/A1-auth.md](docs/A1-auth.md), [ADR-0005](../../docs/adr/0005-connexion-coque-oidc.md) (Proposé) — branchement dans la coque et montage du thème : P3
+- [ ] **A1-02** Gestion des comptes par un administrateur
+
 ## Organisation du dossier
 
 | Chemin | Contenu |
 |---|---|
 | `docs/` | Contrats rédigés : rôles, JWT, comptes de test, routes, [notes de version](docs/notes-de-version.md) |
-| `contracts/` | Contrats machine : JSON Schema des claims, exemple de jeton |
-| `keycloak/` | Realm de développement (source, générateur, export importable) |
+| `contracts/` | Contrats machine : JSON Schema des claims, exemple de jeton, OpenAPI `identity.openapi.yaml` |
+| `keycloak/` | Realm de développement (source, générateur, export importable), thème `estin` |
+| `core/` | Paquet `@estin/identity-core` : jetons, rôles, règle `@estin.dz` (sans framework) |
 | `auth/` | Paquet `@estin/identity-auth` (NestJS) et `@estin/identity-auth/testing` |
+| `web/` | Paquet `@estin/identity-web` : connexion OIDC de la coque Next.js |
 
 ## Interfaces
 

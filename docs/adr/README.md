@@ -14,3 +14,4 @@ Cycle de vie : `Proposé` → `Accepté` ou `Rejeté` → éventuellement `Rempl
 | [0002](0002-stack-technique.md) | Stack technique (TypeScript, NestJS, Next.js, Nx) | Accepté |
 | [0003](0003-claims-du-jeton.md) | Claims du jeton d'accès (P1) | Proposé |
 | [0004](0004-identifiants-referentiel.md) | Identifiants et forme de l'API du référentiel (P2) | Proposé |
+| [0005](0005-connexion-coque-oidc.md) | Connexion : OIDC côté serveur de la coque, comptes @estin.dz (P1) | Proposé |

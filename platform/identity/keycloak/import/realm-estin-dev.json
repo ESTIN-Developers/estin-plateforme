@@ -8,8 +8,16 @@
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": false,
   "editUsernameAllowed": false,
-  "bruteForceProtected": false,
-  "accessTokenLifespan": 900,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "quickLoginCheckMilliSeconds": 1000,
+  "minimumQuickLoginWaitSeconds": 60,
+  "accessTokenLifespan": 300,
+  "loginTheme": "estin",
   "ssoSessionIdleTimeout": 3600,
   "ssoSessionMaxLifespan": 36000,
   "internationalizationEnabled": true,
@@ -222,7 +230,7 @@
     {
       "username": "etu-0001",
       "enabled": true,
-      "email": "idir.boukhalfa@etu.estin.test",
+      "email": "etu-0001@estin.dz",
       "emailVerified": true,
       "firstName": "Idir",
       "lastName": "Boukhalfa",
@@ -231,7 +239,7 @@
           "etu-0001"
         ],
         "department_id": [
-          "dep-cp"
+          "dep-0001"
         ]
       },
       "credentials": [
@@ -250,7 +258,7 @@
     {
       "username": "etu-0083",
       "enabled": true,
-      "email": "karim.ouali@etu.estin.test",
+      "email": "etu-0083@estin.dz",
       "emailVerified": true,
       "firstName": "Karim",
       "lastName": "Ouali",
@@ -259,7 +267,7 @@
           "etu-0083"
         ],
         "department_id": [
-          "dep-ia"
+          "dep-0002"
         ]
       },
       "credentials": [
@@ -278,7 +286,7 @@
     {
       "username": "etu-0055",
       "enabled": true,
-      "email": "nassim.mansouri@etu.estin.test",
+      "email": "etu-0055@estin.dz",
       "emailVerified": true,
       "firstName": "Nassim",
       "lastName": "Mansouri",
@@ -287,7 +295,7 @@
           "etu-0055"
         ],
         "department_id": [
-          "dep-cyb"
+          "dep-0003"
         ]
       },
       "credentials": [
@@ -306,7 +314,7 @@
     {
       "username": "ens-0002",
       "enabled": true,
-      "email": "rayan.yahiaoui@estin.test",
+      "email": "ens-0002@estin.dz",
       "emailVerified": true,
       "firstName": "Rayan",
       "lastName": "Yahiaoui",
@@ -315,7 +323,7 @@
           "ens-0002"
         ],
         "department_id": [
-          "dep-cp"
+          "dep-0001"
         ]
       },
       "credentials": [
@@ -334,7 +342,7 @@
     {
       "username": "ens-0010",
       "enabled": true,
-      "email": "meriem.lounis@estin.test",
+      "email": "ens-0010@estin.dz",
       "emailVerified": true,
       "firstName": "Meriem",
       "lastName": "Lounis",
@@ -343,7 +351,7 @@
           "ens-0010"
         ],
         "department_id": [
-          "dep-ia"
+          "dep-0002"
         ]
       },
       "credentials": [
@@ -362,7 +370,7 @@
     {
       "username": "ens-0018",
       "enabled": true,
-      "email": "lina.boukhalfa@estin.test",
+      "email": "ens-0018@estin.dz",
       "emailVerified": true,
       "firstName": "Lina",
       "lastName": "Boukhalfa",
@@ -371,7 +379,7 @@
           "ens-0018"
         ],
         "department_id": [
-          "dep-cyb"
+          "dep-0003"
         ]
       },
       "credentials": [
@@ -390,7 +398,7 @@
     {
       "username": "ens-0001",
       "enabled": true,
-      "email": "amina.ferhat@estin.test",
+      "email": "ens-0001@estin.dz",
       "emailVerified": true,
       "firstName": "Amina",
       "lastName": "Ferhat",
@@ -399,7 +407,7 @@
           "ens-0001"
         ],
         "department_id": [
-          "dep-cp"
+          "dep-0001"
         ]
       },
       "credentials": [
@@ -419,7 +427,7 @@
     {
       "username": "ens-0009",
       "enabled": true,
-      "email": "idir.saidi@estin.test",
+      "email": "ens-0009@estin.dz",
       "emailVerified": true,
       "firstName": "Idir",
       "lastName": "Saidi",
@@ -428,7 +436,7 @@
           "ens-0009"
         ],
         "department_id": [
-          "dep-ia"
+          "dep-0002"
         ]
       },
       "credentials": [
@@ -448,7 +456,7 @@
     {
       "username": "ens-0017",
       "enabled": true,
-      "email": "yasmine.cherif@estin.test",
+      "email": "ens-0017@estin.dz",
       "emailVerified": true,
       "firstName": "Yasmine",
       "lastName": "Cherif",
@@ -457,7 +465,7 @@
           "ens-0017"
         ],
         "department_id": [
-          "dep-cyb"
+          "dep-0003"
         ]
       },
       "credentials": [
@@ -477,7 +485,7 @@
     {
       "username": "adm-0001",
       "enabled": true,
-      "email": "adm-0001@estin.test",
+      "email": "adm-0001@estin.dz",
       "emailVerified": true,
       "firstName": "Sofiane",
       "lastName": "Test-Scolarite",
@@ -502,7 +510,7 @@
     {
       "username": "tst-0001",
       "enabled": true,
-      "email": "tst-0001@estin.test",
+      "email": "tst-0001@estin.dz",
       "emailVerified": true,
       "firstName": "Compte",
       "lastName": "Sans-Role",
@@ -518,6 +526,31 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "username": "tst-0002",
+      "enabled": false,
+      "email": "tst-0002@estin.dz",
+      "emailVerified": true,
+      "firstName": "Compte",
+      "lastName": "Desactive",
+      "attributes": {
+        "person_id": [
+          "tst-0002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "estin-dev",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "estin-api": [
+          "student"
+        ]
+      }
     }
   ],
   "components": {
@@ -527,7 +560,7 @@
         "subComponents": {},
         "config": {
           "kc.user.profile.config": [
-            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false,\"required\":{\"roles\":[\"user\"]}},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false,\"required\":{\"roles\":[\"user\"]}},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false,\"required\":{\"roles\":[\"user\"]}},{\"name\":\"person_id\",\"displayName\":\"Identifiant ESTIN\",\"validations\":{\"pattern\":{\"pattern\":\"^(etu|ens|adm|tst)-[0-9]{4}$\",\"error-message\":\"Identifiant attendu : etu-0001, ens-0001, adm-0001…\"}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"department_id\",\"displayName\":\"Département\",\"validations\":{\"pattern\":{\"pattern\":\"^dep-[a-z0-9]+$\",\"error-message\":\"Identifiant attendu : dep-cp, dep-ia…\"}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false}]}"
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":254},\"pattern\":{\"pattern\":\"^[A-Za-z0-9._%+-]+@estin\\\\.dz$\",\"error-message\":\"Seules les adresses @estin.dz sont acceptées.\"}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false,\"required\":{\"roles\":[\"user\"]}},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false,\"required\":{\"roles\":[\"user\"]}},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false,\"required\":{\"roles\":[\"user\"]}},{\"name\":\"person_id\",\"displayName\":\"Identifiant ESTIN\",\"validations\":{\"pattern\":{\"pattern\":\"^(etu|ens|adm|tst)-[0-9]{4}$\",\"error-message\":\"Identifiant attendu : etu-0001, ens-0001, adm-0001…\"}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"department_id\",\"displayName\":\"Département\",\"validations\":{\"pattern\":{\"pattern\":\"^dep-[a-z0-9]+$\",\"error-message\":\"Identifiant attendu : dep-0001, dep-0002…\"}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false}]}"
           ]
         }
       }

@@ -7,6 +7,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
+
+// Domaine unique des comptes (A1-01) : même règle que ALLOWED_EMAIL_DOMAIN dans @estin/identity-core.
+const EMAIL_DOMAIN = 'estin.dz';
+const EMAIL_PATTERN = '^[A-Za-z0-9._%+-]+@estin\\.dz$';
+// Adresse de connexion des comptes de test : <person_id>@estin.dz. On n'invente pas d'adresse
+// « prenom.nom@estin.dz » : elle pourrait appartenir à une vraie personne (loi 18-07).
+const loginEmail = (personId) => `${personId}@${EMAIL_DOMAIN}`;
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const { password, accounts: declared } = readJson(join(here, 'comptes-de-test.json'));
 
@@ -39,12 +46,12 @@ const accounts = declared.map((a) => {
       ...a,
       firstName: person.firstName,
       lastName: person.lastName,
-      email: person.institutionalEmail,
+      email: loginEmail(a.personId),
       departmentId: person.departmentId,
     };
   }
   if (person) problems.push(`${a.personId} : a une fiche P2, ne pas redéfinir son nom ici.`);
-  return { ...a, departmentId: null };
+  return { ...a, email: loginEmail(a.personId), departmentId: null };
 });
 if (problems.length) {
   console.error(`Comptes de test non alignés sur le référentiel P2 :\n- ${problems.join('\n- ')}`);
@@ -126,7 +133,19 @@ const userProfile = {
       'username-prohibited-characters': {},
       'up-username-not-idn-homograph': {},
     }),
-    builtin('email', { email: {}, length: { max: 255 } }, { required: { roles: ['user'] } }),
+    builtin(
+      'email',
+      {
+        email: {},
+        length: { max: 254 },
+        pattern: {
+          pattern: EMAIL_PATTERN,
+          'error-message': `Seules les adresses @${EMAIL_DOMAIN} sont acceptées.`,
+        },
+      },
+      // L'adresse est l'identifiant de connexion : seul un administrateur la change (A1-02).
+      { required: { roles: ['user'] }, permissions: { view: ['admin', 'user'], edit: ['admin'] } },
+    ),
     builtin(
       'firstName',
       { length: { max: 255 }, 'person-name-prohibited-characters': {} },
@@ -155,7 +174,7 @@ const userProfile = {
       validations: {
         pattern: {
           pattern: '^dep-[a-z0-9]+$',
-          'error-message': 'Identifiant attendu : dep-cp, dep-ia…',
+          'error-message': 'Identifiant attendu : dep-0001, dep-0002…',
         },
       },
       permissions: { view: ['admin', 'user'], edit: ['admin'] },
@@ -166,7 +185,7 @@ const userProfile = {
 
 const users = accounts.map((a) => ({
   username: a.personId,
-  enabled: true,
+  enabled: a.enabled !== false,
   email: a.email,
   emailVerified: true,
   firstName: a.firstName,
@@ -189,8 +208,21 @@ const realm = {
   duplicateEmailsAllowed: false,
   resetPasswordAllowed: false,
   editUsernameAllowed: false,
-  bruteForceProtected: false,
-  accessTokenLifespan: 900,
+  // Anti force brute (A1-01) : après 5 échecs, blocage temporaire de 1 min, doublé à chaque
+  // nouvel échec jusqu'à 15 min ; compteur remis à zéro après 12 h sans échec. Jamais définitif.
+  bruteForceProtected: true,
+  permanentLockout: false,
+  failureFactor: 5,
+  waitIncrementSeconds: 60,
+  maxFailureWaitSeconds: 900,
+  maxDeltaTimeSeconds: 43200,
+  quickLoginCheckMilliSeconds: 1000,
+  minimumQuickLoginWaitSeconds: 60,
+  // 5 min : un compte désactivé perd l'accès aux API au plus tard 5 min après (A1-02).
+  accessTokenLifespan: 300,
+  // Thème de P1 (keycloak/themes/estin) : messages en français. S'il n'est pas monté,
+  // Keycloak se rabat sur son thème par défaut.
+  loginTheme: 'estin',
   ssoSessionIdleTimeout: 3600,
   ssoSessionMaxLifespan: 36000,
   internationalizationEnabled: true,
