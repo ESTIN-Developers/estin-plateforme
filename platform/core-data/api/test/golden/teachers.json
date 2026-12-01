@@ -1,0 +1,442 @@
+{
+  "data": [
+    {
+      "id": "ens-0004",
+      "staffNumber": "ENS-0004",
+      "title": "M.",
+      "lastName": "Benamar",
+      "firstName": "Hamza",
+      "lastNameAr": "بن عمار",
+      "firstNameAr": "حمزة",
+      "sex": "M",
+      "institutionalEmail": "hamza.benamar@estin.test",
+      "departmentId": "dep-0001",
+      "grade": "MAA",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Physique"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0005",
+      "staffNumber": "ENS-0005",
+      "title": "M.",
+      "lastName": "Boukhalfa",
+      "firstName": "Rayan",
+      "lastNameAr": "بوخالفة",
+      "firstNameAr": "ريان",
+      "sex": "M",
+      "institutionalEmail": "rayan.boukhalfa@estin.test",
+      "departmentId": "dep-0001",
+      "grade": "MAA",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Électronique"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0006",
+      "staffNumber": "ENS-0006",
+      "title": "M.",
+      "lastName": "Boukhalfa",
+      "firstName": "Massinissa",
+      "lastNameAr": "بوخالفة",
+      "firstNameAr": "ماسينيسا",
+      "sex": "M",
+      "institutionalEmail": "massinissa.boukhalfa@estin.test",
+      "departmentId": "dep-0001",
+      "grade": "MAB",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Probabilités et statistiques"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0018",
+      "staffNumber": "ENS-0018",
+      "title": "Dr",
+      "lastName": "Boukhalfa",
+      "firstName": "Lina",
+      "lastNameAr": "بوخالفة",
+      "firstNameAr": "لينا",
+      "sex": "F",
+      "institutionalEmail": "lina.boukhalfa@estin.test",
+      "departmentId": "dep-0003",
+      "grade": "MCA",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Sécurité des réseaux"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0013",
+      "staffNumber": "ENS-0013",
+      "title": "Mme",
+      "lastName": "Brahimi",
+      "firstName": "Sara",
+      "lastNameAr": "براهيمي",
+      "firstNameAr": "سارة",
+      "sex": "F",
+      "institutionalEmail": "sara.brahimi@estin.test",
+      "departmentId": "dep-0002",
+      "grade": "MAA",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Bases de données"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0015",
+      "staffNumber": "ENS-0015",
+      "title": "Dr",
+      "lastName": "Brahimi",
+      "firstName": "Yacine",
+      "lastNameAr": "براهيمي",
+      "firstNameAr": "ياسين",
+      "sex": "M",
+      "institutionalEmail": "yacine.brahimi@estin.test",
+      "departmentId": "dep-0002",
+      "grade": "MCB",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Génie logiciel"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0023",
+      "staffNumber": "ENS-0023",
+      "title": "Dr",
+      "lastName": "Brahimi",
+      "firstName": "Yasmine",
+      "lastNameAr": "براهيمي",
+      "firstNameAr": "ياسمين",
+      "sex": "F",
+      "institutionalEmail": "yasmine.brahimi@estin.test",
+      "departmentId": "dep-0003",
+      "grade": "MCB",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Systèmes distribués"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0017",
+      "staffNumber": "ENS-0017",
+      "title": "Pr",
+      "lastName": "Cherif",
+      "firstName": "Yasmine",
+      "lastNameAr": "شريف",
+      "firstNameAr": "ياسمين",
+      "sex": "F",
+      "institutionalEmail": "yasmine.cherif@estin.test",
+      "departmentId": "dep-0003",
+      "grade": "PR",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Cryptographie"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0001",
+      "staffNumber": "ENS-0001",
+      "title": "Pr",
+      "lastName": "Ferhat",
+      "firstName": "Amina",
+      "lastNameAr": "فرحات",
+      "firstNameAr": "أمينة",
+      "sex": "F",
+      "institutionalEmail": "amina.ferhat@estin.test",
+      "departmentId": "dep-0001",
+      "grade": "PR",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Analyse mathématique"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0019",
+      "staffNumber": "ENS-0019",
+      "title": "Dr",
+      "lastName": "Hadjadj",
+      "firstName": "Ines",
+      "lastNameAr": "حجاج",
+      "firstNameAr": "إيناس",
+      "sex": "F",
+      "institutionalEmail": "ines.hadjadj@estin.test",
+      "departmentId": "dep-0003",
+      "grade": "MCB",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Systèmes d'exploitation"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0021",
+      "staffNumber": "ENS-0021",
+      "title": "M.",
+      "lastName": "Hadjadj",
+      "firstName": "Islam",
+      "lastNameAr": "حجاج",
+      "firstNameAr": "إسلام",
+      "sex": "M",
+      "institutionalEmail": "islam.hadjadj@estin.test",
+      "departmentId": "dep-0003",
+      "grade": "MAA",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Analyse de logiciels malveillants"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0003",
+      "staffNumber": "ENS-0003",
+      "title": "Dr",
+      "lastName": "Hamidi",
+      "firstName": "Anis",
+      "lastNameAr": "حميدي",
+      "firstNameAr": "أنيس",
+      "sex": "M",
+      "institutionalEmail": "anis.hamidi@estin.test",
+      "departmentId": "dep-0001",
+      "grade": "MCB",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Algorithmique"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0011",
+      "staffNumber": "ENS-0011",
+      "title": "Dr",
+      "lastName": "Kaci",
+      "firstName": "Amina",
+      "lastNameAr": "قاسي",
+      "firstNameAr": "أمينة",
+      "sex": "F",
+      "institutionalEmail": "amina.kaci@estin.test",
+      "departmentId": "dep-0002",
+      "grade": "MCB",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Traitement automatique des langues"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0020",
+      "staffNumber": "ENS-0020",
+      "title": "M.",
+      "lastName": "Kaci",
+      "firstName": "Walid",
+      "lastNameAr": "قاسي",
+      "firstNameAr": "وليد",
+      "sex": "M",
+      "institutionalEmail": "walid.kaci@estin.test",
+      "departmentId": "dep-0003",
+      "grade": "MAA",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Réseaux"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0010",
+      "staffNumber": "ENS-0010",
+      "title": "Dr",
+      "lastName": "Lounis",
+      "firstName": "Meriem",
+      "lastNameAr": "لونيس",
+      "firstNameAr": "مريم",
+      "sex": "F",
+      "institutionalEmail": "meriem.lounis@estin.test",
+      "departmentId": "dep-0002",
+      "grade": "MCA",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Apprentissage profond"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0016",
+      "staffNumber": "ENS-0016",
+      "title": "Mme",
+      "lastName": "Lounis",
+      "firstName": "Rania",
+      "lastNameAr": "لونيس",
+      "firstNameAr": "رانية",
+      "sex": "F",
+      "institutionalEmail": "rania.lounis@estin.test",
+      "departmentId": "dep-0002",
+      "grade": "MAB",
+      "employmentStatus": "adjunct",
+      "domains": [
+        "Science des données"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0022",
+      "staffNumber": "ENS-0022",
+      "title": "Mme",
+      "lastName": "Lounis",
+      "firstName": "Amina",
+      "lastNameAr": "لونيس",
+      "firstNameAr": "أمينة",
+      "sex": "F",
+      "institutionalEmail": "amina.lounis@estin.test",
+      "departmentId": "dep-0003",
+      "grade": "MAB",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Sécurité des applications web"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0007",
+      "staffNumber": "ENS-0007",
+      "title": "Dr",
+      "lastName": "Ouali",
+      "firstName": "Anis",
+      "lastNameAr": "والي",
+      "firstNameAr": "أنيس",
+      "sex": "M",
+      "institutionalEmail": "anis.ouali@estin.test",
+      "departmentId": "dep-0001",
+      "grade": "MCB",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Architecture des ordinateurs"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0012",
+      "staffNumber": "ENS-0012",
+      "title": "Mme",
+      "lastName": "Ouali",
+      "firstName": "Imane",
+      "lastNameAr": "والي",
+      "firstNameAr": "إيمان",
+      "sex": "F",
+      "institutionalEmail": "imane.ouali@estin.test",
+      "departmentId": "dep-0002",
+      "grade": "MAA",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Vision par ordinateur"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0014",
+      "staffNumber": "ENS-0014",
+      "title": "Mme",
+      "lastName": "Ouali",
+      "firstName": "Rania",
+      "lastNameAr": "والي",
+      "firstNameAr": "رانية",
+      "sex": "F",
+      "institutionalEmail": "rania.ouali@estin.test",
+      "departmentId": "dep-0002",
+      "grade": "MAB",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Recherche opérationnelle"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0008",
+      "staffNumber": "ENS-0008",
+      "title": "M.",
+      "lastName": "Saidi",
+      "firstName": "Sofiane",
+      "lastNameAr": "سعيدي",
+      "firstNameAr": "سفيان",
+      "sex": "M",
+      "institutionalEmail": "sofiane.saidi@estin.test",
+      "departmentId": "dep-0001",
+      "grade": "MAB",
+      "employmentStatus": "adjunct",
+      "domains": [
+        "Langues"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0009",
+      "staffNumber": "ENS-0009",
+      "title": "Pr",
+      "lastName": "Saidi",
+      "firstName": "Idir",
+      "lastNameAr": "سعيدي",
+      "firstNameAr": "إيدير",
+      "sex": "M",
+      "institutionalEmail": "idir.saidi@estin.test",
+      "departmentId": "dep-0002",
+      "grade": "PR",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Apprentissage automatique"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0024",
+      "staffNumber": "ENS-0024",
+      "title": "M.",
+      "lastName": "Taleb",
+      "firstName": "Rayan",
+      "lastNameAr": "طالب",
+      "firstNameAr": "ريان",
+      "sex": "M",
+      "institutionalEmail": "rayan.taleb@estin.test",
+      "departmentId": "dep-0003",
+      "grade": "MAB",
+      "employmentStatus": "adjunct",
+      "domains": [
+        "Informatique légale"
+      ],
+      "active": true
+    },
+    {
+      "id": "ens-0002",
+      "staffNumber": "ENS-0002",
+      "title": "Dr",
+      "lastName": "Yahiaoui",
+      "firstName": "Rayan",
+      "lastNameAr": "يحياوي",
+      "firstNameAr": "ريان",
+      "sex": "M",
+      "institutionalEmail": "rayan.yahiaoui@estin.test",
+      "departmentId": "dep-0001",
+      "grade": "MCA",
+      "employmentStatus": "permanent",
+      "domains": [
+        "Algèbre linéaire"
+      ],
+      "active": true
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "pageSize": 100,
+    "totalItems": 24,
+    "totalPages": 1
+  }
+}

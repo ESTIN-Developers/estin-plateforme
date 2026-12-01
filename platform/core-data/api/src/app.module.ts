@@ -7,12 +7,16 @@ import { DepartmentsModule } from './departments/departments.module.js';
 import { HealthController } from './health/health.controller.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RoomsModule } from './rooms/rooms.module.js';
+import { StudentsModule } from './students/students.module.js';
+import { TeachersModule } from './teachers/teachers.module.js';
 
 const RESOURCE_MODULES = [
   AcademicYearsModule,
   CohortsModule,
   DepartmentsModule,
   RoomsModule,
+  StudentsModule,
+  TeachersModule,
 ];
 
 /**

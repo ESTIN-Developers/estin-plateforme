@@ -1,0 +1,17 @@
+{
+  "id": "sal-c101",
+  "code": "C101",
+  "label": "Salle de TP C101",
+  "building": "Bloc C",
+  "floor": 1,
+  "type": "computer_lab",
+  "capacity": 24,
+  "examCapacity": 12,
+  "equipment": [
+    "computers",
+    "projector",
+    "air_conditioning"
+  ],
+  "accessible": true,
+  "active": true
+}
