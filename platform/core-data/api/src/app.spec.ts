@@ -27,9 +27,7 @@ describe('@estin/core-data-api — squelette', () => {
   });
 
   it('GET /api/v1/core-data/health répond 200 sans jeton', async () => {
-    const response = await request(app.getHttpServer())
-      .get('/api/v1/core-data/health')
-      .expect(200);
+    const response = await request(app.getHttpServer()).get('/api/v1/core-data/health').expect(200);
 
     expect(response.body).toEqual({ status: 'ok', version: SERVICE_VERSION });
   });

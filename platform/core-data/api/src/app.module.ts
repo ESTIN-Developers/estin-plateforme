@@ -8,12 +8,7 @@ import { HealthController } from './health/health.controller.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RoomsModule } from './rooms/rooms.module.js';
 
-const RESOURCE_MODULES = [
-  AcademicYearsModule,
-  CohortsModule,
-  DepartmentsModule,
-  RoomsModule,
-];
+const RESOURCE_MODULES = [AcademicYearsModule, CohortsModule, DepartmentsModule, RoomsModule];
 
 /**
  * Application du service du référentiel.

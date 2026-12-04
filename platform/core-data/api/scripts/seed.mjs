@@ -34,7 +34,10 @@ const load = (name) => JSON.parse(readFileSync(join(DATA, `${name}.json`), 'utf8
 
 function placeholders(rowCount, columnCount, offset = 0) {
   return Array.from({ length: rowCount }, (_, row) => {
-    const values = Array.from({ length: columnCount }, (_, column) => `$${offset + row * columnCount + column + 1}`);
+    const values = Array.from(
+      { length: columnCount },
+      (_, column) => `$${offset + row * columnCount + column + 1}`,
+    );
     return `(${values.join(', ')})`;
   }).join(',\n');
 }
@@ -155,7 +158,16 @@ async function main() {
 
     // 5. Promotions et groupes.
     {
-      const columns = ['id', 'code', 'label', 'level', 'cycle', 'departmentId', 'academicYearId', 'updatedAt'];
+      const columns = [
+        'id',
+        'code',
+        'label',
+        'level',
+        'cycle',
+        'departmentId',
+        'academicYearId',
+        'updatedAt',
+      ];
       const rows = cohorts.map((cohort) => ({ ...cohort, updatedAt: new Date() }));
       await client.query(
         `INSERT INTO core_data.cohorts
@@ -258,7 +270,9 @@ async function main() {
     const actual = Object.fromEntries(
       Object.entries(counts.rows[0]).map(([key, value]) => [key, Number(value)]),
     );
-    const mismatches = Object.entries(EXPECTED).filter(([key, expected]) => actual[key] !== expected);
+    const mismatches = Object.entries(EXPECTED).filter(
+      ([key, expected]) => actual[key] !== expected,
+    );
     if (mismatches.length > 0) {
       throw new Error(
         `Seed incomplet : ${mismatches
