@@ -1,0 +1,26 @@
+import 'reflect-metadata';
+import { Logger } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { configureApp } from '@estin/shell-nest';
+import { CORE_DATA_API_PREFIX } from '@estin/core-data-contracts';
+import { AppModule } from './app.module.js';
+import { APP_CONFIG } from './config/config.module.js';
+import type { AppConfig } from './config/env.js';
+
+async function bootstrap(): Promise<void> {
+  const app = await NestFactory.create(AppModule.forRoot());
+  // Préfixe commun de la plateforme (`api/v1`), X-Request-Id et filtre d'erreurs `{ code, message, detail }`.
+  configureApp(app);
+  // Le service expose ses routes sous `/api/v1/core-data`.
+  app.setGlobalPrefix(CORE_DATA_API_PREFIX.replace(/^\//, ''));
+  app.enableShutdownHooks();
+
+  const config = app.get<AppConfig>(APP_CONFIG);
+  await app.listen(config.port);
+  Logger.log(
+    `Service du référentiel prêt sur http://localhost:${config.port}${CORE_DATA_API_PREFIX}`,
+    'Bootstrap',
+  );
+}
+
+void bootstrap();
