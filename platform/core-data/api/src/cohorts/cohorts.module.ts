@@ -1,9 +1,5 @@
 import { Controller, Get, Injectable, Module, Param, Query } from '@nestjs/common';
-import {
-  CORE_DATA_ID_PATTERNS,
-  type Cohort,
-  type CohortPage,
-} from '@estin/core-data-contracts';
+import { CORE_DATA_ID_PATTERNS, type Cohort, type CohortPage } from '@estin/core-data-contracts';
 import { Roles } from '@estin/identity-auth';
 import { ALL_ROLES } from '../common/auth.js';
 import { currentAcademicYearId } from '../common/current-year.js';

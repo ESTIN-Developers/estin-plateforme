@@ -15,7 +15,7 @@ export async function currentAcademicYearId(prisma: PrismaService): Promise<stri
   });
   if (year === null) {
     throw new Error(
-      "Aucune année universitaire avec status=current : exécuter le seed (pnpm db:setup).",
+      'Aucune année universitaire avec status=current : exécuter le seed (pnpm db:setup).',
     );
   }
   return year.id;

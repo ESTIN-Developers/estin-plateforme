@@ -1,9 +1,5 @@
 import { Controller, Get, Injectable, Module, Param, Query } from '@nestjs/common';
-import {
-  CORE_DATA_ID_PATTERNS,
-  type Room,
-  type RoomPage,
-} from '@estin/core-data-contracts';
+import { CORE_DATA_ID_PATTERNS, type Room, type RoomPage } from '@estin/core-data-contracts';
 import { Roles } from '@estin/identity-auth';
 import { ALL_ROLES } from '../common/auth.js';
 import { assertPattern, notFound } from '../common/errors.js';
@@ -65,8 +61,7 @@ export class RoomsService {
     const ids = reader.list('ids', { max: 100, maxLength: 40 });
     const type = reader.enum('type', ROOM_TYPES);
     const building = reader.string('building', { maxLength: 50 });
-    const minCapacity =
-      reader.int('minCapacity', { min: 1 }) ?? reader.int('capacity', { min: 1 });
+    const minCapacity = reader.int('minCapacity', { min: 1 }) ?? reader.int('capacity', { min: 1 });
     const equipment = reader.list('equipment', { max: EQUIPMENT.length, values: EQUIPMENT });
     const accessible = reader.bool('accessible', undefined);
     const active = reader.bool('active', true) ?? true;
@@ -92,11 +87,7 @@ export class RoomsService {
     const ordered =
       ids !== undefined && !reader.has('sort')
         ? orderByIds(filtered, ids)
-        : sortItems(
-            filtered,
-            sort.replace(/^-/, ''),
-            sort.startsWith('-') ? -1 : 1,
-          );
+        : sortItems(filtered, sort.replace(/^-/, ''), sort.startsWith('-') ? -1 : 1);
 
     return paginate(ordered.map(mapRoom), page, pageSize);
   }

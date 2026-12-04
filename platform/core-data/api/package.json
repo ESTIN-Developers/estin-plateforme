@@ -55,13 +55,19 @@
     ],
     "targets": {
       "build": {
-        "dependsOn": ["db:generate"]
+        "dependsOn": [
+          "db:generate"
+        ]
       },
       "test": {
-        "dependsOn": ["db:generate"]
+        "dependsOn": [
+          "db:generate"
+        ]
       },
       "lint": {
-        "dependsOn": ["db:generate"]
+        "dependsOn": [
+          "db:generate"
+        ]
       }
     }
   }
