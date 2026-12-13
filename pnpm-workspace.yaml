@@ -9,6 +9,6 @@ packages:
   - '!**/dist/**'
   - '!**/.next/**'
 allowBuilds:
-  nx: true
   '@prisma/engines': true
+  nx: true
   prisma: true

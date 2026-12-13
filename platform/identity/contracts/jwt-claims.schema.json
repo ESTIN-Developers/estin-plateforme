@@ -33,7 +33,7 @@
       "description": "Département de rattachement (ou dirigé, pour un chef de département). Absent pour l'administration.",
       "type": "string",
       "pattern": "^dep-[a-z0-9]+$",
-      "examples": ["dep-cp", "dep-ia", "dep-cyb"]
+      "examples": ["dep-0001", "dep-0002", "dep-0003"]
     },
     "preferred_username": {
       "description": "Identifiant de connexion, égal à person_id.",
@@ -42,7 +42,12 @@
     "name": { "type": "string", "minLength": 1 },
     "given_name": { "type": "string", "minLength": 1 },
     "family_name": { "type": "string", "minLength": 1 },
-    "email": { "type": "string", "format": "email" },
+    "email": {
+      "description": "Adresse de connexion, toujours @estin.dz (A1-01). Affichage uniquement : ne pas l'utiliser comme clé.",
+      "type": "string",
+      "format": "email",
+      "pattern": "^[A-Za-z0-9._%+-]+@estin\\.dz$"
+    },
     "email_verified": { "type": "boolean" },
     "iss": {
       "description": "Émetteur ; en développement http://localhost:8080/realms/estin.",

@@ -21,37 +21,25 @@ vérification des jetons. Clients : toutes les équipes.
 - [x] Configuration Keycloak exportable (realm de développement) servant de « faux serveur » d'authentification → [keycloak/](keycloak/README.md) (import non encore testé sur un Keycloak réel)
 - [x] Bibliothèque de vérification des jetons pour NestJS (`@estin/identity-auth`) : guard, décorateur `@Roles(...)`, accès à l'utilisateur courant → [auth/](auth/README.md) — branchement dans l'application hôte : P3
 
-## Sprint 1 — connexion, comptes et rôles
-
-Objectif : une personne se connecte avec son adresse `@estin.dz` et retrouve les droits de son rôle ;
-l'administration gère les comptes et les rôles depuis la plateforme, sans passer par la console
-Keycloak. Le contrat du jeton ne change pas.
+## Sprint 1
 
 Backlog détaillé, règles, critères d'acceptation, plan de travail et risques :
 [docs/backlog-sprint1.md](docs/backlog-sprint1.md).
 
-| ID | User story | Priorité | Sprint | État |
-|---|---|---|---|---|
-| A1-01 | En tant qu'utilisateur, je veux me connecter avec mon email `@estin.dz` afin d'accéder à mon espace | M | S1 | À faire |
-| A1-02 | En tant qu'administrateur, je veux créer, désactiver et modifier des comptes afin de gérer les accès | M | S1 | À faire |
-| A1-03 | En tant qu'administrateur, je veux attribuer des rôles et des permissions afin de contrôler l'accès aux fonctionnalités | M | S1 | À faire |
-
-Trois points de périmètre :
-
-- **A1-01** est livrée par P1 pour le realm, les règles et les sessions, et par P3 pour la page de
-  connexion de la coque (flux PKCE).
-- **A1-03** n'ajoute pas de permissions au jeton : les permissions découlent des rôles, comme le fixe
-  [ADR-0003](../../docs/adr/0003-claims-du-jeton.md). Aucun rôle nouveau au Sprint 1.
-- **A1-02/A1-03** s'appuient sur Keycloak comme source des comptes : pas de nouveau stockage côté P1.
+- [x] **A1-01** Connexion avec une adresse @estin.dz → [docs/A1-auth.md](docs/A1-auth.md), [ADR-0005](../../docs/adr/0005-connexion-coque-oidc.md) (Proposé) — branchement dans la coque et montage du thème : P3
+- [x] **A1-02** Gestion des comptes par un administrateur → [docs/A1-auth.md §7](docs/A1-auth.md#7-gestion-des-comptes-par-un-administrateur-a1-02), [ADR-0006](../../docs/adr/0006-gestion-des-comptes.md) (Proposé) — branchement : P3
 
 ## Organisation du dossier
 
 | Chemin | Contenu |
 |---|---|
 | `docs/` | Contrats rédigés : rôles, JWT, comptes de test, routes, [backlog du Sprint 1](docs/backlog-sprint1.md), [notes de version](docs/notes-de-version.md) |
-| `contracts/` | Contrats machine : JSON Schema des claims, exemple de jeton |
-| `keycloak/` | Realm de développement (source, générateur, export importable) |
+| `contracts/` | Contrats machine : JSON Schema des claims, exemple de jeton, OpenAPI `identity.openapi.yaml` |
+| `keycloak/` | Realm de développement (source, générateur, export importable), thème `estin` |
+| `core/` | Paquet `@estin/identity-core` : jetons, rôles, règle `@estin.dz` (sans framework) |
 | `auth/` | Paquet `@estin/identity-auth` (NestJS) et `@estin/identity-auth/testing` |
+| `accounts/` | Paquet `@estin/identity-accounts` : API de gestion des comptes (A1-02) |
+| `web/` | Paquet `@estin/identity-web` : connexion OIDC de la coque Next.js, pages d'administration |
 
 ## Interfaces
 

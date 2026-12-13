@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@estin/hello-frontend": "workspace:*",
+    "@estin/identity-core": "workspace:*",
+    "@estin/identity-web": "workspace:*",
     "@estin/shell-errors": "workspace:*",
     "@estin/shell-ui": "workspace:*",
     "next": "16.4.3",

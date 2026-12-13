@@ -1,29 +1,61 @@
 {
-  "description": "Comptes de test du realm de développement `estin`. P1 fixe les identifiants et les rôles ; noms, e-mails et départements des personnes `etu-`/`ens-` sont lus dans le référentiel de P2 (platform/core-data/data/) par generate-realm.mjs. Seuls les comptes sans fiche P2 (`adm-`, `tst-`) portent leur nom ici. Données fictives uniquement (loi 18-07).",
+  "description": "Comptes de test du realm de développement `estin`. P1 fixe les identifiants et les rôles ; noms, e-mails et départements des personnes `etu-`/`ens-` sont lus dans le référentiel de P2 (platform/core-data/data/) par generate-realm.mjs. Seuls les comptes sans fiche P2 (`adm-`, `tst-`) portent leur nom ici. Adresse de connexion de tous les comptes : `<personId>@estin.dz` (générée). `enabled: false` = compte désactivé. Données fictives uniquement (loi 18-07).",
   "password": "estin-dev",
   "accounts": [
-    { "personId": "etu-0001", "roles": ["student"] },
-    { "personId": "etu-0083", "roles": ["student"] },
-    { "personId": "etu-0055", "roles": ["student"] },
-    { "personId": "ens-0002", "roles": ["teacher"] },
-    { "personId": "ens-0010", "roles": ["teacher"] },
-    { "personId": "ens-0018", "roles": ["teacher"] },
-    { "personId": "ens-0001", "roles": ["teacher", "department-head"] },
-    { "personId": "ens-0009", "roles": ["teacher", "department-head"] },
-    { "personId": "ens-0017", "roles": ["teacher", "department-head"] },
+    {
+      "personId": "etu-0001",
+      "roles": ["student"]
+    },
+    {
+      "personId": "etu-0083",
+      "roles": ["student"]
+    },
+    {
+      "personId": "etu-0055",
+      "roles": ["student"]
+    },
+    {
+      "personId": "ens-0002",
+      "roles": ["teacher"]
+    },
+    {
+      "personId": "ens-0010",
+      "roles": ["teacher"]
+    },
+    {
+      "personId": "ens-0018",
+      "roles": ["teacher"]
+    },
+    {
+      "personId": "ens-0001",
+      "roles": ["teacher", "department-head"]
+    },
+    {
+      "personId": "ens-0009",
+      "roles": ["teacher", "department-head"]
+    },
+    {
+      "personId": "ens-0017",
+      "roles": ["teacher", "department-head"]
+    },
     {
       "personId": "adm-0001",
       "roles": ["administration"],
       "firstName": "Sofiane",
-      "lastName": "Test-Scolarite",
-      "email": "adm-0001@estin.test"
+      "lastName": "Test-Scolarite"
     },
     {
       "personId": "tst-0001",
       "roles": [],
       "firstName": "Compte",
-      "lastName": "Sans-Role",
-      "email": "tst-0001@estin.test"
+      "lastName": "Sans-Role"
+    },
+    {
+      "personId": "tst-0002",
+      "roles": ["student"],
+      "firstName": "Compte",
+      "lastName": "Desactive",
+      "enabled": false
     }
   ]
 }

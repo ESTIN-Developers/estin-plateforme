@@ -1,5 +1,5 @@
 import { Controller, Get, Module } from '@nestjs/common';
-import type { AuthenticatedUser } from './authenticated-user.js';
+import type { AuthenticatedUser } from '@estin/identity-core';
 import { Authenticated, CurrentUser, Public } from './decorators.js';
 
 /** Routes propres à P1 : /api/v1/identity/… */
