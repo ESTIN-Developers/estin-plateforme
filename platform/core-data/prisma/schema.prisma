@@ -1,5 +1,6 @@
-// Schéma Prisma PRÉLIMINAIRE du référentiel — schéma PostgreSQL `core_data` (P2).
-// Statut : brouillon Sprint 0, aucune migration générée, aucun service NestJS encore.
+// Schéma Prisma du référentiel — schéma PostgreSQL `core_data` (P2).
+// Statut : Sprint 1 (prolongé), migration versionnée appliquée par `pnpm --filter @estin/core-data-api db:setup`
+// et service NestJS `@estin/core-data-api` en lecture (port 3333).
 // Traduit le modèle validé en comité (docs/modele-donnees.md) ; le contrat d'API
 // (contracts/referentiel.openapi.yaml) reste la seule interface pour les modules :
 // aucun autre module ne lit ces tables (principe 4, conventions-monorepo.md §3).
@@ -13,7 +14,8 @@
 
 generator client {
   provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  // Le client appartient au service (platform/core-data/api), pas au paquet de contrats.
+  output   = "../api/src/generated/prisma"
 }
 
 datasource db {
