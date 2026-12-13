@@ -8,6 +8,10 @@ Vérification des jetons Keycloak pour NestJS (P1 — Identité et accès).
 - `GET /api/v1/identity/me` et `/health`.
 - `@estin/identity-auth/testing` : jetons **signés** pour les comptes de test, sans Keycloak.
 
+Depuis 0.2.0, la vérification des jetons, les rôles et la règle `@estin.dz` (`checkEstinEmail`)
+vivent dans `@estin/identity-core` (sans NestJS) et sont **réexportés ici** : rien à changer.
+Guide complet (connexion, comptes, intégration) : [docs/A1-auth.md](../docs/A1-auth.md).
+
 Contrat du jeton : [docs/format-jwt.md](../docs/format-jwt.md). Rôles : [docs/roles-et-permissions.md](../docs/roles-et-permissions.md).
 
 ## Équipes métier : protéger une route
@@ -40,7 +44,7 @@ export class OffersController {
 Une annotation sur la méthode remplace celle du contrôleur. Pas de hiérarchie : `department-head`
 n'implique pas `teacher` dans `@Roles`, mais les comptes de chef ont les deux rôles.
 
-`AuthenticatedUser` : `personId` (`ens-0009`), `roles`, `departmentId` (`dep-ia` ou `null`),
+`AuthenticatedUser` : `personId` (`ens-0009`), `roles`, `departmentId` (`dep-0002` ou `null`),
 `username`, `name`, `email`. Stocker `personId`, jamais `sub`.
 
 Les décorateurs utilisent les mêmes clés que les décorateurs provisoires de `@estin/shell-nest` :

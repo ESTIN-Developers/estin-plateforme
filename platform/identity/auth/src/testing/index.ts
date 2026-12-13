@@ -1,7 +1,11 @@
 import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
+import {
+  DEFAULT_AUDIENCE,
+  DEV_ISSUER_URL,
+  StaticJwks,
+  type JsonWebKeySet,
+} from '@estin/identity-core';
 import type { IdentityAuthModuleOptions } from '../identity-auth.module.js';
-import { StaticJwks, type JsonWebKeySet } from '../jwks.js';
-import { DEFAULT_AUDIENCE, DEV_ISSUER_URL } from '../options.js';
 import { TEST_ACCOUNTS, type TestAccountId } from './test-accounts.js';
 
 export * from './test-accounts.js';

@@ -8,10 +8,11 @@ const keycloakDir = fileURLToPath(new URL('../../../keycloak/', import.meta.url)
 
 interface RealmUser {
   username: string;
+  enabled: boolean;
   email: string;
   firstName: string;
   lastName: string;
-  attributes: { person_id: string[]; department_id?: string[] };
+  attributes?: { person_id: string[]; department_id?: string[] };
   clientRoles?: { 'estin-api'?: string[] };
 }
 
@@ -27,14 +28,18 @@ describe('comptes de test', () => {
     const realm = JSON.parse(readFileSync(`${keycloakDir}import/realm-estin-dev.json`, 'utf8')) as {
       users: RealmUser[];
     };
-    const fromRealm = realm.users.map((u) => ({
-      personId: u.attributes.person_id[0],
-      roles: u.clientRoles?.['estin-api'] ?? [],
-      departmentId: u.attributes.department_id?.[0] ?? null,
-      firstName: u.firstName,
-      lastName: u.lastName,
-      email: u.email,
-    }));
+    // Les comptes techniques (compte de service de l'API des comptes) n'ont pas de person_id.
+    const fromRealm = realm.users
+      .filter((u) => u.attributes?.person_id)
+      .map((u) => ({
+        personId: u.attributes?.person_id[0],
+        roles: u.clientRoles?.['estin-api'] ?? [],
+        departmentId: u.attributes?.department_id?.[0] ?? null,
+        firstName: u.firstName,
+        lastName: u.lastName,
+        email: u.email,
+        ...(u.enabled ? {} : { enabled: false }),
+      }));
     expect(TEST_ACCOUNTS).toEqual(fromRealm);
   });
 });

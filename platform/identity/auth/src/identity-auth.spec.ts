@@ -175,10 +175,10 @@ describe('guard global de @estin/identity-auth', () => {
     expect(res.body).toEqual({
       personId: 'ens-0009',
       roles: ['teacher', 'department-head'],
-      departmentId: 'dep-ia',
+      departmentId: 'dep-0002',
       username: 'ens-0009',
       name: 'Idir Saidi',
-      email: 'idir.saidi@estin.test',
+      email: 'ens-0009@estin.dz',
     });
     expect((await get('/identity/me', tokens.tokenFor('adm-0001'))).body.departmentId).toBeNull();
     expect((await get('/identity/health')).status).toBe(200);

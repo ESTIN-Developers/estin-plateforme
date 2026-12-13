@@ -13,11 +13,14 @@ import {
   type ApiErrorBody,
   type ErrorDetail,
 } from '@estin/shell-errors';
-import type { AuthenticatedUser } from './authenticated-user.js';
+import {
+  KeyResolutionError,
+  TokenError,
+  TokenVerifier,
+  type AuthenticatedUser,
+  type PlatformRole,
+} from '@estin/identity-core';
 import { AUTHENTICATED_KEY, IS_PUBLIC_KEY, ROLES_KEY } from './decorators.js';
-import { KeyResolutionError } from './jwks.js';
-import type { PlatformRole } from './roles.js';
-import { TokenError, TokenVerifier } from './token-verifier.js';
 
 interface AuthRequest {
   headers: Record<string, string | string[] | undefined>;

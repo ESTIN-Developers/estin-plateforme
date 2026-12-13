@@ -1,6 +1,6 @@
 {
   "name": "@estin/identity-auth",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Vérification des jetons Keycloak pour NestJS : guard global fermé par défaut, @Public(), @Roles(), @Authenticated(), @CurrentUser(), jetons de test signés.",
   "type": "module",
@@ -22,6 +22,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@estin/identity-core": "workspace:*",
     "@estin/shell-errors": "workspace:*"
   },
   "peerDependencies": {

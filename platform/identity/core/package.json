@@ -1,0 +1,26 @@
+{
+  "name": "@estin/identity-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Noyau sans framework de l'identité ESTIN : vérification des jetons, rôles, règle du domaine @estin.dz. Utilisé par @estin/identity-auth (NestJS) et @estin/identity-web (Next.js).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@estin/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "nx": {
+    "tags": [
+      "scope:platform",
+      "scope:identity",
+      "type:lib"
+    ]
+  }
+}

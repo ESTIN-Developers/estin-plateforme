@@ -1,6 +1,6 @@
 # Comptes de test et convention d'identifiants
 
-- **Statut** : brouillon publié — v0.2, aligné sur le jeu de données de P2
+- **Statut** : brouillon publié — v0.3 (A1-01), aligné sur le jeu de données de P2
 - **Source** : [`keycloak/comptes-de-test.json`](../keycloak/comptes-de-test.json) (identifiants et
   rôles, P1) + [`platform/core-data/data/`](../../core-data/data/) (noms, e-mails, départements, P2)
 
@@ -25,21 +25,24 @@ qu'aux environnements de développement et de staging.
 
 | Identifiant (login) | Personne (P2) | Rôles (`roles`) | `department_id` | Pour tester… |
 |---|---|---|---|---|
-| `etu-0001` | Idir Boukhalfa, 1CP | `student` | `dep-cp` | étudiant du cycle préparatoire (EDT) |
-| `etu-0083` | Karim Ouali, 3CS IA | `student` | `dep-ia` | étudiant de fin de cycle (stages, PFE) |
-| `etu-0055` | Nassim Mansouri, 1CS | `student` | `dep-cyb` | isolement entre départements |
-| `ens-0002` | Rayan Yahiaoui | `teacher` | `dep-cp` | enseignant du cycle préparatoire |
-| `ens-0010` | Meriem Lounis | `teacher` | `dep-ia` | encadrant PFE |
-| `ens-0018` | Lina Boukhalfa | `teacher` | `dep-cyb` | enseignant d'un autre département |
-| `ens-0001` | Amina Ferhat | `teacher`, `department-head` | `dep-cp` | cheffe du département CP |
-| `ens-0009` | Idir Saidi | `teacher`, `department-head` | `dep-ia` | chef du département IA (validation des sujets) |
-| `ens-0017` | Yasmine Cherif | `teacher`, `department-head` | `dep-cyb` | cheffe hors de son département → 403 |
+| `etu-0001` | Idir Boukhalfa, 1CP | `student` | `dep-0001` | étudiant du cycle préparatoire (EDT) |
+| `etu-0083` | Karim Ouali, 3CS IA | `student` | `dep-0002` | étudiant de fin de cycle (stages, PFE) |
+| `etu-0055` | Nassim Mansouri, 1CS | `student` | `dep-0003` | isolement entre départements |
+| `ens-0002` | Rayan Yahiaoui | `teacher` | `dep-0001` | enseignant du cycle préparatoire |
+| `ens-0010` | Meriem Lounis | `teacher` | `dep-0002` | encadrant PFE |
+| `ens-0018` | Lina Boukhalfa | `teacher` | `dep-0003` | enseignant d'un autre département |
+| `ens-0001` | Amina Ferhat | `teacher`, `department-head` | `dep-0001` | cheffe du département CP |
+| `ens-0009` | Idir Saidi | `teacher`, `department-head` | `dep-0002` | chef du département IA (validation des sujets) |
+| `ens-0017` | Yasmine Cherif | `teacher`, `department-head` | `dep-0003` | cheffe hors de son département → 403 |
 | `adm-0001` | Sofiane Test-Scolarite (pas de fiche P2) | `administration` | — | administration (transverse) |
 | `tst-0001` | Compte Sans-Role (pas de fiche P2) | — | — | « fermé par défaut » : 403 partout |
+| `tst-0002` | Compte Desactive (pas de fiche P2) | `student` | — | **compte désactivé** : connexion refusée, message explicite |
 
-Adresses électroniques : celles de la fiche P2 (`prenom.nom@etu.estin.test`,
-`prenom.nom@estin.test`) ; `adm-0001@estin.test` et `tst-0001@estin.test` pour les deux autres.
-Domaines réservés : aucun courriel réel ne peut partir.
+**Adresse de connexion : `<identifiant>@estin.dz`** (ex. `etu-0083@estin.dz`, `adm-0001@estin.dz`).
+Depuis A1-01, seules les adresses `@estin.dz` sont acceptées. On n'invente pas d'adresse
+« prenom.nom@estin.dz » : elle pourrait appartenir à une vraie personne (loi 18-07). L'adresse
+institutionnelle de la fiche P2 (`prenom.nom@estin.test`) reste celle du référentiel ; elle n'est
+pas l'adresse de connexion.
 
 ## 4. Convention d'identifiants
 
@@ -50,7 +53,7 @@ Celle de P2 ([conventions-identifiants.md](../../core-data/docs/conventions-iden
 | `etu-` + 4 chiffres | Étudiant | `etu-0083` |
 | `ens-` + 4 chiffres | Enseignant (y compris chef de département) | `ens-0009` |
 | `adm-` + 4 chiffres | Personnel administratif (pas de fiche P2 au Sprint 0) | `adm-0001` |
-| `dep-` + code | Département | `dep-ia` |
+| `dep-` + code | Département | `dep-0002` |
 | `tst-` + 4 chiffres | Compte technique de test, **propre à P1, jamais dans le référentiel** | `tst-0001` |
 
 Règles côté identité :
@@ -65,7 +68,7 @@ Règles côté identité :
 Keycloak démarré (docker-compose de P3, ou voir [keycloak/README.md](../keycloak/README.md)) :
 
 ```bash
-curl -s -X POST http://localhost:8080/realms/estin/protocol/openid-connect/token -d grant_type=password -d client_id=estin-dev-cli -d username=ens-0009 -d password=estin-dev
+curl -s -X POST http://localhost:8080/realms/estin/protocol/openid-connect/token -d grant_type=password -d client_id=estin-dev-cli -d username=ens-0009@estin.dz -d password=estin-dev
 ```
 
 Le champ `access_token` s'utilise dans `Authorization: Bearer …`. Le client `estin-dev-cli` n'existe

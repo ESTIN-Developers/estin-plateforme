@@ -22,11 +22,11 @@ vérifie la signature et expose l'utilisateur courant. Ce document dit ce qu'ell
 |---|---|---|---|---|
 | `person_id` | chaîne | oui | `"etu-0083"` | **Identifiant de la personne.** Même valeur que l'identifiant du référentiel P2. Clé à stocker dans vos tables (ex. `author_id`). |
 | `roles` | tableau de chaînes | non : absent si la personne n'a aucun rôle (la bibliothèque le traite comme `[]`) | `["teacher", "department-head"]` | Contrôle d'accès. Valeurs : `student`, `teacher`, `administration`, `department-head`. |
-| `department_id` | chaîne | non | `"dep-ia"` | Département de rattachement (identifiant du référentiel P2 : `dep-cp`, `dep-ia`, `dep-cyb`…). Absent pour l'administration (transverse). |
+| `department_id` | chaîne | non | `"dep-0002"` | Département de rattachement (identifiant du référentiel P2 : `dep-0001`, `dep-0002`, `dep-0003`…). Absent pour l'administration (transverse). |
 | `preferred_username` | chaîne | oui | `"etu-0083"` | Identifiant de connexion ; égal à `person_id`. |
 | `name` | chaîne | oui | `"Karim Ouali"` | Affichage uniquement. |
 | `given_name`, `family_name` | chaîne | oui | `"Karim"`, `"Ouali"` | Affichage uniquement. |
-| `email` | chaîne | oui | `"karim.ouali@etu.estin.test"` | Affichage, pré-remplissage. Ne pas l'utiliser comme clé. |
+| `email` | chaîne | oui | `"etu-0083@estin.dz"` | Adresse de connexion, **toujours `@estin.dz`** (A1-01). Affichage uniquement : ne pas l'utiliser comme clé. |
 
 Sens de `department_id` selon le rôle :
 
@@ -50,7 +50,7 @@ Sens de `department_id` selon le rôle :
 
 Signature : `RS256`. Clés publiques : `{iss}/protocol/openid-connect/certs` (JWKS, mises en cache).
 
-Durée de vie du jeton d'accès : **15 min en développement**, 5 min visées sur staging. La coque
+Durée de vie du jeton d'accès : **5 min** (depuis A1-01, développement compris). La coque
 renouvelle le jeton avec le jeton de rafraîchissement ; un module ne gère jamais ce cycle.
 
 ## 3. Claims à ignorer
@@ -73,12 +73,12 @@ Charge utile (champs contractuels en tête) :
 {
   "person_id": "ens-0009",
   "roles": ["teacher", "department-head"],
-  "department_id": "dep-ia",
+  "department_id": "dep-0002",
   "preferred_username": "ens-0009",
   "name": "Idir Saidi",
   "given_name": "Idir",
   "family_name": "Saidi",
-  "email": "idir.saidi@estin.test",
+  "email": "ens-0009@estin.dz",
   "email_verified": true,
   "iss": "http://localhost:8080/realms/estin",
   "aud": ["estin-api", "account"],
@@ -86,7 +86,7 @@ Charge utile (champs contractuels en tête) :
   "azp": "estin-shell",
   "typ": "Bearer",
   "iat": 1793268000,
-  "exp": 1793268900,
+  "exp": 1793268300,
   "jti": "b7e1c2d4-0a9f-4e3b-8c61-5f2d9a7e4b10",
   "scope": "openid profile email"
 }
@@ -98,7 +98,7 @@ Côté module, avec [`@estin/identity-auth`](../auth/README.md) :
 @Get('my-courses')
 @Roles('teacher', 'department-head')
 findMine(@CurrentUser() user: AuthenticatedUser) {
-  // user.personId === 'ens-0009', user.roles, user.departmentId === 'dep-ia'
+  // user.personId === 'ens-0009', user.roles, user.departmentId === 'dep-0002'
   return this.courses.findByTeacher(user.personId);
 }
 ```
