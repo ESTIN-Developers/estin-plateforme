@@ -175,7 +175,7 @@ describe('guard global de @estin/identity-auth', () => {
     expect(res.body).toEqual({
       personId: 'ens-0009',
       roles: ['teacher', 'department-head'],
-      departmentId: 'dep-0002',
+      departmentId: 'dep-ia',
       username: 'ens-0009',
       name: 'Idir Saidi',
       email: 'idir.saidi@estin.test',

@@ -17,7 +17,7 @@ export const TEST_ACCOUNTS = [
   {
     personId: 'etu-0001',
     roles: ['student'],
-    departmentId: 'dep-0001',
+    departmentId: 'dep-cp',
     firstName: 'Idir',
     lastName: 'Boukhalfa',
     email: 'idir.boukhalfa@etu.estin.test',
@@ -25,7 +25,7 @@ export const TEST_ACCOUNTS = [
   {
     personId: 'etu-0083',
     roles: ['student'],
-    departmentId: 'dep-0002',
+    departmentId: 'dep-ia',
     firstName: 'Karim',
     lastName: 'Ouali',
     email: 'karim.ouali@etu.estin.test',
@@ -33,7 +33,7 @@ export const TEST_ACCOUNTS = [
   {
     personId: 'etu-0055',
     roles: ['student'],
-    departmentId: 'dep-0003',
+    departmentId: 'dep-cyb',
     firstName: 'Nassim',
     lastName: 'Mansouri',
     email: 'nassim.mansouri@etu.estin.test',
@@ -41,7 +41,7 @@ export const TEST_ACCOUNTS = [
   {
     personId: 'ens-0002',
     roles: ['teacher'],
-    departmentId: 'dep-0001',
+    departmentId: 'dep-cp',
     firstName: 'Rayan',
     lastName: 'Yahiaoui',
     email: 'rayan.yahiaoui@estin.test',
@@ -49,7 +49,7 @@ export const TEST_ACCOUNTS = [
   {
     personId: 'ens-0010',
     roles: ['teacher'],
-    departmentId: 'dep-0002',
+    departmentId: 'dep-ia',
     firstName: 'Meriem',
     lastName: 'Lounis',
     email: 'meriem.lounis@estin.test',
@@ -57,7 +57,7 @@ export const TEST_ACCOUNTS = [
   {
     personId: 'ens-0018',
     roles: ['teacher'],
-    departmentId: 'dep-0003',
+    departmentId: 'dep-cyb',
     firstName: 'Lina',
     lastName: 'Boukhalfa',
     email: 'lina.boukhalfa@estin.test',
@@ -65,7 +65,7 @@ export const TEST_ACCOUNTS = [
   {
     personId: 'ens-0001',
     roles: ['teacher', 'department-head'],
-    departmentId: 'dep-0001',
+    departmentId: 'dep-cp',
     firstName: 'Amina',
     lastName: 'Ferhat',
     email: 'amina.ferhat@estin.test',
@@ -73,7 +73,7 @@ export const TEST_ACCOUNTS = [
   {
     personId: 'ens-0009',
     roles: ['teacher', 'department-head'],
-    departmentId: 'dep-0002',
+    departmentId: 'dep-ia',
     firstName: 'Idir',
     lastName: 'Saidi',
     email: 'idir.saidi@estin.test',
@@ -81,7 +81,7 @@ export const TEST_ACCOUNTS = [
   {
     personId: 'ens-0017',
     roles: ['teacher', 'department-head'],
-    departmentId: 'dep-0003',
+    departmentId: 'dep-cyb',
     firstName: 'Yasmine',
     lastName: 'Cherif',
     email: 'yasmine.cherif@estin.test',
