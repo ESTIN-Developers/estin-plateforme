@@ -1,9 +1,5 @@
 import { Controller, Get, Injectable, Module, Param, Query } from '@nestjs/common';
-import {
-  CORE_DATA_ID_PATTERNS,
-  type Teacher,
-  type TeacherPage,
-} from '@estin/core-data-contracts';
+import { CORE_DATA_ID_PATTERNS, type Teacher, type TeacherPage } from '@estin/core-data-contracts';
 import { Roles } from '@estin/identity-auth';
 import { ALL_ROLES } from '../common/auth.js';
 import { assertPattern, notFound } from '../common/errors.js';
@@ -72,11 +68,7 @@ export class TeachersService {
     const ordered =
       ids !== undefined && !reader.has('sort')
         ? orderByIds(filtered, ids)
-        : sortItems(
-            filtered,
-            sort.replace(/^-/, ''),
-            sort.startsWith('-') ? -1 : 1,
-          );
+        : sortItems(filtered, sort.replace(/^-/, ''), sort.startsWith('-') ? -1 : 1);
 
     return paginate(ordered.map(mapTeacher), page, pageSize);
   }

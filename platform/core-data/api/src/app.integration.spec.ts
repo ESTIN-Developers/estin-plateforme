@@ -128,19 +128,16 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
 
     it('GET /academic-years/au-2026-2027 contient ses 2 semestres', async () => {
       const response = await get('/academic-years/au-2026-2027', admin()).expect(200);
-      expect(response.body.semesters.map((semester: { number: number }) => semester.number)).toEqual([
-        1, 2,
-      ]);
+      expect(
+        response.body.semesters.map((semester: { number: number }) => semester.number),
+      ).toEqual([1, 2]);
       expectValid(validateSchema('AcademicYear', response.body));
     });
   });
 
   describe('promotions', () => {
     it('GET /cohorts?level=3CS&departmentId=dep-0002 renvoie pro-2026-3cs-ia', async () => {
-      const response = await get(
-        '/cohorts?level=3CS&departmentId=dep-0002',
-        teacher(),
-      ).expect(200);
+      const response = await get('/cohorts?level=3CS&departmentId=dep-0002', teacher()).expect(200);
       expect(response.body.pagination).toEqual({
         page: 1,
         pageSize: 20,
@@ -193,9 +190,9 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
     it('GET /rooms?minCapacity=100 et ?capacity=100 donnent les mêmes salles', async () => {
       const byMin = await get('/rooms?minCapacity=100', admin()).expect(200);
       const byAlias = await get('/rooms?capacity=100', admin()).expect(200);
-      expect(
-        byMin.body.data.every((room: { capacity: number }) => room.capacity >= 100),
-      ).toBe(true);
+      expect(byMin.body.data.every((room: { capacity: number }) => room.capacity >= 100)).toBe(
+        true,
+      );
       expect(byAlias.body.data.map((room: { id: string }) => room.id)).toEqual(
         byMin.body.data.map((room: { id: string }) => room.id),
       );
@@ -290,10 +287,9 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
 
   describe('étudiants', () => {
     it('GET /students?level=3CS&departmentId=dep-0002 renvoie 8 étudiants', async () => {
-      const response = await get(
-        '/students?level=3CS&departmentId=dep-0002',
-        teacher(),
-      ).expect(200);
+      const response = await get('/students?level=3CS&departmentId=dep-0002', teacher()).expect(
+        200,
+      );
       expect(response.body.pagination).toEqual({
         page: 1,
         pageSize: 20,
@@ -347,15 +343,13 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
     });
 
     it('la liste des étudiants filtre aussi les champs sensibles', async () => {
-      const response = await get(
-        '/students?level=3CS&departmentId=dep-0002',
-        teacher(),
-      ).expect(200);
+      const response = await get('/students?level=3CS&departmentId=dep-0002', teacher()).expect(
+        200,
+      );
       expect(
         response.body.data.every(
           (item: Record<string, unknown>) =>
-            !Object.keys(item).includes('birthDate') &&
-            !Object.keys(item).includes('birthPlace'),
+            !Object.keys(item).includes('birthDate') && !Object.keys(item).includes('birthPlace'),
         ),
       ).toBe(true);
     });

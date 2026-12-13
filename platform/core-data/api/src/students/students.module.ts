@@ -1,16 +1,7 @@
 import { Controller, Get, Injectable, Module, Param, Query } from '@nestjs/common';
-import {
-  CORE_DATA_ID_PATTERNS,
-  type Student,
-  type StudentPage,
-} from '@estin/core-data-contracts';
+import { CORE_DATA_ID_PATTERNS, type Student, type StudentPage } from '@estin/core-data-contracts';
 import { CurrentUser, Roles, type AuthenticatedUser } from '@estin/identity-auth';
-import {
-  ALL_ROLES,
-  assertStudentReadScope,
-  projectStudent,
-  STAFF_ROLES,
-} from '../common/auth.js';
+import { ALL_ROLES, assertStudentReadScope, projectStudent, STAFF_ROLES } from '../common/auth.js';
 import { currentAcademicYearId } from '../common/current-year.js';
 import { assertPattern, notFound } from '../common/errors.js';
 import { levelToPrisma, mapStudent } from '../common/mappers.js';
@@ -66,10 +57,7 @@ export class StudentsService {
     const departmentId = reader.pattern('departmentId', CORE_DATA_ID_PATTERNS.department);
     const level = reader.enum('level', LEVELS);
     const status = reader.enum('status', STUDENT_STATUSES);
-    const requestedYearId = reader.pattern(
-      'academicYearId',
-      CORE_DATA_ID_PATTERNS.academicYear,
-    );
+    const requestedYearId = reader.pattern('academicYearId', CORE_DATA_ID_PATTERNS.academicYear);
     const sort = reader.sort(SORTS, 'lastName');
 
     // `?ids=`, `?cohortId=` et `?groupId=` portent déjà l'année ; sinon, année en cours.
