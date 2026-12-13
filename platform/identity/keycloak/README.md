@@ -7,6 +7,7 @@
 | [`import/realm-estin-dev.json`](import/realm-estin-dev.json) | Export importable du realm — **généré, ne pas éditer à la main** |
 | [`comptes-de-test.json`](comptes-de-test.json) | Source des comptes de test |
 | [`generate-realm.mjs`](generate-realm.mjs) | Génère l'export (Node.js, sans dépendance) |
+| [`themes/estin/`](themes/estin/login/) | Thème de connexion (messages en français) |
 
 Cible : Keycloak 26.x (version exacte fixée par P3 dans le Docker Compose).
 
@@ -21,17 +22,34 @@ Cible : Keycloak 26.x (version exacte fixée par P3 dans le Docker Compose).
   - `estin-shell` : client public de la coque, code d'autorisation + PKCE (S256), redirections
     `http://localhost:3000/*` et `http://localhost/*` ;
   - `estin-dev-cli` : client public à mot de passe direct, pour `curl` et les tests automatisés.
-- 8 comptes de test, mot de passe `estin-dev` : voir [docs/comptes-de-test.md](../docs/comptes-de-test.md).
-- Jeton d'accès : 15 min.
+- 12 comptes de test (dont un désactivé), mot de passe `estin-dev` : voir [docs/comptes-de-test.md](../docs/comptes-de-test.md).
+- Jeton d'accès : 5 min (un compte désactivé perd l'accès aux API en 5 min au plus).
+- Adresses : uniquement `@estin.dz` (validateur du profil utilisateur) ; seul un administrateur
+  change l'adresse d'un compte. Comptes de test : `<identifiant>@estin.dz`.
+- Anti force brute : 5 échecs → blocage de 1 min, doublé jusqu'à 15 min, jamais définitif.
+- Thème de connexion `estin` ([`themes/estin/`](themes/estin/login/)) : textes en français,
+  message générique pour des identifiants invalides, message explicite pour un compte désactivé.
+  À monter sur `/opt/keycloak/themes` (sinon : thème par défaut de Keycloak).
+- Client confidentiel `estin-identity-admin` (A1-02) : compte de service de l'API des comptes,
+  droits `view-users`, `query-users`, `manage-users`. Aucun secret dans le
+  fichier : Keycloak en génère un à l'import ; le copier depuis la console (Clients →
+  `estin-identity-admin` → Credentials) dans `IDENTITY_ADMIN_CLIENT_SECRET` de l'API.
+- Politique de mot de passe : 8 caractères minimum, différent de l'identifiant et de l'adresse.
+  Elle s'applique aussi aux comptes importés : le mot de passe de test `estin-dev` doit la respecter,
+  sinon Keycloak refuse de démarrer (`invalidPasswordMinLengthMessage`).
+- `pnpm dev` (racine) démarre ce Keycloak via le script `dev` de ce dossier (podman ou docker,
+  conteneur `estin-keycloak-dev`, réimporté à chaque démarrage) ; s'il tourne déjà sur le port 8080,
+  rien n'est relancé.
 
-Aucun secret : les clients sont publics, le seul mot de passe est le mot de passe de test documenté.
+Aucun secret dans ces fichiers : les clients de connexion sont publics, le secret du compte de service
+vient de l'environnement, le seul mot de passe écrit est le mot de passe de test documenté.
 
 ## Démarrer en local
 
 En attendant le Docker Compose de P3 :
 
 ```bash
-docker run --rm -p 8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin -v "$PWD/platform/identity/keycloak/import:/opt/keycloak/data/import:ro" quay.io/keycloak/keycloak:26.0 start-dev --import-realm
+docker run --rm -p 8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin -v "$PWD/platform/identity/keycloak/import:/opt/keycloak/data/import:ro" -v "$PWD/platform/identity/keycloak/themes/estin:/opt/keycloak/themes/estin:ro" quay.io/keycloak/keycloak:26.8.1 start-dev --import-realm
 ```
 
 (`admin`/`admin` = console d'administration locale, développement uniquement.)
