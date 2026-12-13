@@ -231,7 +231,7 @@
           "etu-0001"
         ],
         "department_id": [
-          "dep-cp"
+          "dep-0001"
         ]
       },
       "credentials": [
@@ -259,7 +259,7 @@
           "etu-0083"
         ],
         "department_id": [
-          "dep-ia"
+          "dep-0002"
         ]
       },
       "credentials": [
@@ -287,7 +287,7 @@
           "etu-0055"
         ],
         "department_id": [
-          "dep-cyb"
+          "dep-0003"
         ]
       },
       "credentials": [
@@ -315,7 +315,7 @@
           "ens-0002"
         ],
         "department_id": [
-          "dep-cp"
+          "dep-0001"
         ]
       },
       "credentials": [
@@ -343,7 +343,7 @@
           "ens-0010"
         ],
         "department_id": [
-          "dep-ia"
+          "dep-0002"
         ]
       },
       "credentials": [
@@ -371,7 +371,7 @@
           "ens-0018"
         ],
         "department_id": [
-          "dep-cyb"
+          "dep-0003"
         ]
       },
       "credentials": [
@@ -399,7 +399,7 @@
           "ens-0001"
         ],
         "department_id": [
-          "dep-cp"
+          "dep-0001"
         ]
       },
       "credentials": [
@@ -428,7 +428,7 @@
           "ens-0009"
         ],
         "department_id": [
-          "dep-ia"
+          "dep-0002"
         ]
       },
       "credentials": [
@@ -457,7 +457,7 @@
           "ens-0017"
         ],
         "department_id": [
-          "dep-cyb"
+          "dep-0003"
         ]
       },
       "credentials": [

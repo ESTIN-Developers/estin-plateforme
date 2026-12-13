@@ -19,6 +19,7 @@ const RESOURCE_MODULES = [
   TeachersModule,
 ];
 
+
 /**
  * Application du service du référentiel.
  *
