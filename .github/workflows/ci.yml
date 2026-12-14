@@ -42,6 +42,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # Tester le commit poussé sur la branche, pas le commit de fusion de la PR :
+          # GitHub ne réactualise pas toujours `refs/pull/N/merge`, et la CI peut alors
+          # valider un ancien état (constaté : 3 exécutions sur le même SHA périmé).
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           # Historique complet : nx affected compare la PR à sa base.
           fetch-depth: 0
 
