@@ -11,8 +11,6 @@
   "departmentId": "dep-0002",
   "grade": "PR",
   "employmentStatus": "permanent",
-  "domains": [
-    "Apprentissage automatique"
-  ],
+  "domains": ["Apprentissage automatique"],
   "active": true
 }

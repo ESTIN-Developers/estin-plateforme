@@ -11,7 +11,12 @@ const run = (args) => spawn(process.execPath, args, { stdio: 'inherit' });
 
 const compiler = run([tsc, '-p', 'tsconfig.build.json', '--watch', '--preserveWatchOutput']);
 while (!existsSync('dist/main.js')) await sleep(500);
-const server = run(['--env-file-if-exists=.env', '--watch', '--enable-source-maps', 'dist/main.js']);
+const server = run([
+  '--env-file-if-exists=.env',
+  '--watch',
+  '--enable-source-maps',
+  'dist/main.js',
+]);
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => {

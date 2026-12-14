@@ -18,13 +18,7 @@ import {
 } from '@estin/core-data-contracts';
 import { Roles } from '@estin/identity-auth';
 import { ALL_ROLES } from '../common/auth.js';
-import {
-  assertPattern,
-  conflict,
-  invalid,
-  invalidFields,
-  notFound,
-} from '../common/errors.js';
+import { assertPattern, conflict, invalid, invalidFields, notFound } from '../common/errors.js';
 import type { HeaderWriter } from '../common/http.js';
 import { roomIdFromCode } from '../common/ids.js';
 import { mapRoom } from '../common/mappers.js';
@@ -74,8 +68,7 @@ const ROOM_FIELDS = [
 
 const ROOM_CODE = {
   pattern: /^[A-Z0-9][A-Z0-9-]{1,19}$/,
-  patternMessage:
-    'Le code doit comporter 2 à 20 caractères en majuscules, chiffres ou tirets.',
+  patternMessage: 'Le code doit comporter 2 à 20 caractères en majuscules, chiffres ou tirets.',
   maxLength: 20,
 } as const;
 
@@ -135,11 +128,7 @@ function parseRoomBody(body: unknown, mode: 'create' | 'update'): RoomWrite {
     : reader.boolean('accessible');
   const active = create ? (reader.boolean('active') ?? true) : reader.boolean('active');
 
-  if (
-    capacity !== undefined &&
-    examCapacity !== undefined &&
-    examCapacity > capacity
-  ) {
+  if (capacity !== undefined && examCapacity !== undefined && examCapacity > capacity) {
     reader.fail(
       'examCapacity',
       'MAXIMUM',
@@ -171,11 +160,7 @@ function roomIdFor(code: string): string {
   try {
     return roomIdFromCode(code);
   } catch {
-    invalid(
-      'code',
-      'FORMAT',
-      "Le code ne permet pas de construire un identifiant de salle.",
-    );
+    invalid('code', 'FORMAT', 'Le code ne permet pas de construire un identifiant de salle.');
   }
 }
 
@@ -206,8 +191,7 @@ export class RoomsService {
     const ids = reader.list('ids', { max: 100, maxLength: 40 });
     const type = reader.enum('type', ROOM_TYPES);
     const building = reader.string('building', { maxLength: 50 });
-    const minCapacity =
-      reader.int('minCapacity', { min: 1 }) ?? reader.int('capacity', { min: 1 });
+    const minCapacity = reader.int('minCapacity', { min: 1 }) ?? reader.int('capacity', { min: 1 });
     const equipment = reader.list('equipment', { max: EQUIPMENT.length, values: EQUIPMENT });
     const accessible = reader.bool('accessible', undefined);
     const active = reader.bool('active', true) ?? true;
@@ -233,11 +217,7 @@ export class RoomsService {
     const ordered =
       ids !== undefined && !reader.has('sort')
         ? orderByIds(filtered, ids)
-        : sortItems(
-            filtered,
-            sort.replace(/^-/, ''),
-            sort.startsWith('-') ? -1 : 1,
-          );
+        : sortItems(filtered, sort.replace(/^-/, ''), sort.startsWith('-') ? -1 : 1);
 
     return paginate(ordered.map(mapRoom), page, pageSize);
   }
@@ -333,9 +313,7 @@ export class RoomsService {
           ...(input.floor === undefined ? {} : { floor: input.floor }),
           ...(input.type === undefined ? {} : { type: input.type }),
           ...(input.capacity === undefined ? {} : { capacity: input.capacity }),
-          ...(input.examCapacity === undefined
-            ? {}
-            : { examCapacity: input.examCapacity }),
+          ...(input.examCapacity === undefined ? {} : { examCapacity: input.examCapacity }),
           ...(input.equipment === undefined ? {} : { equipment: input.equipment }),
           ...(input.accessible === undefined ? {} : { accessible: input.accessible }),
           ...(input.active === undefined ? {} : { active: input.active }),
@@ -364,12 +342,7 @@ export class RoomsService {
       select: { id: true },
     });
     if (existing !== null) {
-      conflict(
-        'room',
-        'code',
-        code,
-        'Ce code entre en collision avec une salle existante.',
-      );
+      conflict('room', 'code', code, 'Ce code entre en collision avec une salle existante.');
     }
   }
 

@@ -37,10 +37,7 @@ const calls = [
   ['department-dep-0002', '/departments/dep-0002'],
   ['academic-years', '/academic-years'],
   ['academic-year-au-2026-2027', '/academic-years/au-2026-2027'],
-  [
-    'cohorts-3cs-ia',
-    '/cohorts?academicYearId=au-2026-2027&level=3CS&departmentId=dep-0002',
-  ],
+  ['cohorts-3cs-ia', '/cohorts?academicYearId=au-2026-2027&level=3CS&departmentId=dep-0002'],
   ['cohort-pro-2026-3cs-ia', '/cohorts/pro-2026-3cs-ia'],
   ['rooms', '/rooms?pageSize=100'],
   ['room-sal-c101', '/rooms/sal-c101'],

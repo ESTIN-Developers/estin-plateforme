@@ -20,10 +20,7 @@ export const STAFF_ROLES = [
 /** Seul rôle qui reçoit `birthDate` et `birthPlace` pour un autre étudiant que lui-même. */
 const PRIVILEGED_ROLES: readonly PlatformRole[] = ['administration'];
 
-export function hasAnyRole(
-  user: AuthenticatedUser,
-  roles: readonly PlatformRole[],
-): boolean {
+export function hasAnyRole(user: AuthenticatedUser, roles: readonly PlatformRole[]): boolean {
   return roles.some((role) => user.roles.includes(role));
 }
 

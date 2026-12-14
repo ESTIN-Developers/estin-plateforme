@@ -18,19 +18,9 @@ import {
 } from '@estin/core-data-contracts';
 import { CurrentUser, Roles, type AuthenticatedUser } from '@estin/identity-auth';
 import type { FieldError } from '@estin/shell-errors';
-import {
-  ALL_ROLES,
-  assertStudentReadScope,
-  projectStudent,
-  STAFF_ROLES,
-} from '../common/auth.js';
+import { ALL_ROLES, assertStudentReadScope, projectStudent, STAFF_ROLES } from '../common/auth.js';
 import { currentAcademicYearId } from '../common/current-year.js';
-import {
-  assertPattern,
-  conflict,
-  invalidFields,
-  notFound,
-} from '../common/errors.js';
+import { assertPattern, conflict, invalidFields, notFound } from '../common/errors.js';
 import { nextStudentId } from '../common/ids.js';
 import type { HeaderWriter } from '../common/http.js';
 import { levelToPrisma, mapStudent } from '../common/mappers.js';
@@ -104,10 +94,7 @@ interface StudentWrite {
 }
 
 /** Lit une inscription imbriquée et reporte ses erreurs sur le lecteur parent. */
-function readEnrollment(
-  reader: PayloadReader,
-  required: boolean,
-): EnrollmentWrite | undefined {
+function readEnrollment(reader: PayloadReader, required: boolean): EnrollmentWrite | undefined {
   const sub = reader.object('enrollment', ENROLLMENT_FIELDS, required);
   if (sub === undefined) {
     return undefined;
@@ -147,9 +134,7 @@ function parseStudentBody(body: unknown, mode: 'create' | 'update'): StudentWrit
     : reader.optionalString('firstName', { maxLength: 100 });
   const lastNameAr = reader.optionalString('lastNameAr', { maxLength: 100 });
   const firstNameAr = reader.optionalString('firstNameAr', { maxLength: 100 });
-  const sex = create
-    ? reader.requiredEnum('sex', SEXES)
-    : reader.optionalEnum('sex', SEXES);
+  const sex = create ? reader.requiredEnum('sex', SEXES) : reader.optionalEnum('sex', SEXES);
   const birthDate = create
     ? reader.date('birthDate', { required: true })
     : reader.date('birthDate');
@@ -231,10 +216,7 @@ export class StudentsService {
     const departmentId = reader.pattern('departmentId', CORE_DATA_ID_PATTERNS.department);
     const level = reader.enum('level', LEVELS);
     const status = reader.enum('status', STUDENT_STATUSES);
-    const requestedYearId = reader.pattern(
-      'academicYearId',
-      CORE_DATA_ID_PATTERNS.academicYear,
-    );
+    const requestedYearId = reader.pattern('academicYearId', CORE_DATA_ID_PATTERNS.academicYear);
     const sort = reader.sort(SORTS, 'lastName');
 
     // `?ids=`, `?cohortId=` et `?groupId=` portent déjà l'année ; sinon, année en cours.
@@ -371,11 +353,7 @@ export class StudentsService {
   }
 
   /** Modification partielle ; `enrollment` crée ou met à jour l'inscription de l'année indiquée. */
-  async update(
-    studentId: string,
-    body: unknown,
-    user: AuthenticatedUser,
-  ): Promise<Student> {
+  async update(studentId: string, body: unknown, user: AuthenticatedUser): Promise<Student> {
     assertPattern(studentId, CORE_DATA_ID_PATTERNS.student, 'path.studentId');
     const input = parseStudentBody(body, 'update');
 
@@ -391,8 +369,7 @@ export class StudentsService {
         {
           path: 'entryYear',
           rule: 'FORMAT',
-          message:
-            "L'année d'entrée doit correspondre aux 4 premiers chiffres du matricule.",
+          message: "L'année d'entrée doit correspondre aux 4 premiers chiffres du matricule.",
         },
       ]);
     }
@@ -535,10 +512,7 @@ export class StudentsService {
     }
   }
 
-  private async assertEmailAvailable(
-    institutionalEmail: string,
-    exceptId?: string,
-  ): Promise<void> {
+  private async assertEmailAvailable(institutionalEmail: string, exceptId?: string): Promise<void> {
     const existing = await this.prisma.student.findUnique({
       where: { institutionalEmail },
       select: { id: true },
@@ -555,15 +529,9 @@ export class StudentsService {
 
   /** Course entre la pré-vérification et l'insertion : la contrainte unique tranche en dernier. */
   private rethrowStudentConflict(error: unknown, input: StudentWrite): never {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === 'P2002'
-    ) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       const target = Array.isArray(error.meta?.target) ? error.meta.target : [];
-      if (
-        target.includes('institutional_email') &&
-        input.institutionalEmail !== undefined
-      ) {
+      if (target.includes('institutional_email') && input.institutionalEmail !== undefined) {
         conflict(
           'student',
           'institutionalEmail',

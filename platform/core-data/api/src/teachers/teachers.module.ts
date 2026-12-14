@@ -18,12 +18,7 @@ import {
 } from '@estin/core-data-contracts';
 import { Roles } from '@estin/identity-auth';
 import { ALL_ROLES } from '../common/auth.js';
-import {
-  assertPattern,
-  conflict,
-  invalidFields,
-  notFound,
-} from '../common/errors.js';
+import { assertPattern, conflict, invalidFields, notFound } from '../common/errors.js';
 import type { HeaderWriter } from '../common/http.js';
 import { nextTeacherId } from '../common/ids.js';
 import { mapTeacher, titleToPrisma } from '../common/mappers.js';
@@ -107,9 +102,7 @@ function parseTeacherBody(body: unknown, mode: 'create' | 'update'): TeacherWrit
     : reader.optionalString('firstName', { maxLength: 100 });
   const lastNameAr = reader.optionalString('lastNameAr', { maxLength: 100 });
   const firstNameAr = reader.optionalString('firstNameAr', { maxLength: 100 });
-  const sex = create
-    ? reader.requiredEnum('sex', SEXES)
-    : reader.optionalEnum('sex', SEXES);
+  const sex = create ? reader.requiredEnum('sex', SEXES) : reader.optionalEnum('sex', SEXES);
   const institutionalEmail = create
     ? reader.requiredString('institutionalEmail', { email: true, maxLength: 254 })
     : reader.optionalString('institutionalEmail', { email: true, maxLength: 254 });
@@ -209,11 +202,7 @@ export class TeachersService {
     const ordered =
       ids !== undefined && !reader.has('sort')
         ? orderByIds(filtered, ids)
-        : sortItems(
-            filtered,
-            sort.replace(/^-/, ''),
-            sort.startsWith('-') ? -1 : 1,
-          );
+        : sortItems(filtered, sort.replace(/^-/, ''), sort.startsWith('-') ? -1 : 1);
 
     return paginate(ordered.map(mapTeacher), page, pageSize);
   }
@@ -352,10 +341,7 @@ export class TeachersService {
     }
   }
 
-  private async assertStaffNumberAvailable(
-    staffNumber: string,
-    exceptId?: string,
-  ): Promise<void> {
+  private async assertStaffNumberAvailable(staffNumber: string, exceptId?: string): Promise<void> {
     const existing = await this.prisma.teacher.findUnique({
       where: { staffNumber },
       select: { id: true },
@@ -370,10 +356,7 @@ export class TeachersService {
     }
   }
 
-  private async assertEmailAvailable(
-    institutionalEmail: string,
-    exceptId?: string,
-  ): Promise<void> {
+  private async assertEmailAvailable(institutionalEmail: string, exceptId?: string): Promise<void> {
     const existing = await this.prisma.teacher.findUnique({
       where: { institutionalEmail },
       select: { id: true },
@@ -389,15 +372,9 @@ export class TeachersService {
   }
 
   private rethrowTeacherConflict(error: unknown, input: TeacherWrite): never {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === 'P2002'
-    ) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       const target = Array.isArray(error.meta?.target) ? error.meta.target : [];
-      if (
-        target.includes('institutional_email') &&
-        input.institutionalEmail !== undefined
-      ) {
+      if (target.includes('institutional_email') && input.institutionalEmail !== undefined) {
         conflict(
           'teacher',
           'institutionalEmail',
@@ -447,10 +424,7 @@ export class TeachersController {
 
   @Roles('administration')
   @Patch(':teacherId')
-  update(
-    @Param('teacherId') teacherId: string,
-    @Body() body: unknown,
-  ): Promise<Teacher> {
+  update(@Param('teacherId') teacherId: string, @Body() body: unknown): Promise<Teacher> {
     return this.service.update(teacherId, body);
   }
 }

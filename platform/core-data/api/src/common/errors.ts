@@ -18,12 +18,7 @@ export function invalidFields(fields: readonly FieldError[]): never {
 }
 
 /** `409 RESOURCE_CONFLICT` sur une clé unique déjà utilisée. */
-export function conflict(
-  resource: string,
-  field: string,
-  value: string,
-  message: string,
-): never {
+export function conflict(resource: string, field: string, value: string, message: string): never {
   throw ApiException.fromCatalogue(
     ErrorCode.RESOURCE_CONFLICT,
     { resource, field, value },

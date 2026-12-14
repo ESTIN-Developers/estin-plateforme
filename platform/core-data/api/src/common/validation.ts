@@ -153,19 +153,11 @@ export class PayloadReader {
       return undefined;
     }
     if (options.min !== undefined && value < options.min) {
-      this.add(
-        name,
-        'MINIMUM',
-        `La valeur doit être supérieure ou égale à ${options.min}.`,
-      );
+      this.add(name, 'MINIMUM', `La valeur doit être supérieure ou égale à ${options.min}.`);
       return undefined;
     }
     if (options.max !== undefined && value > options.max) {
-      this.add(
-        name,
-        'MAXIMUM',
-        `La valeur doit être inférieure ou égale à ${options.max}.`,
-      );
+      this.add(name, 'MAXIMUM', `La valeur doit être inférieure ou égale à ${options.max}.`);
       return undefined;
     }
     return value;
@@ -316,11 +308,7 @@ export class PayloadReader {
     this.#errors.push({ path: this.path(name), rule, message });
   }
 
-  private stringValue(
-    name: string,
-    value: unknown,
-    options: StringOptions,
-  ): string | undefined {
+  private stringValue(name: string, value: unknown, options: StringOptions): string | undefined {
     if (typeof value !== 'string') {
       this.add(name, 'TYPE', 'Ce champ doit être une chaîne de caractères.');
       return undefined;

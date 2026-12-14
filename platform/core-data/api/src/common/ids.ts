@@ -25,9 +25,7 @@ async function nextId(
   }
   const number = Number(value);
   if (!Number.isInteger(number) || number < 1 || number > MAX_SEQUENCE_VALUE) {
-    throw new Error(
-      `Espace d'identifiants épuisé pour ${prefix} (valeur ${String(value)}).`,
-    );
+    throw new Error(`Espace d'identifiants épuisé pour ${prefix} (valeur ${String(value)}).`);
   }
   return `${prefix}-${String(number).padStart(4, '0')}`;
 }

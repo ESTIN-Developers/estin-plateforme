@@ -128,19 +128,16 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
 
     it('GET /academic-years/au-2026-2027 contient ses 2 semestres', async () => {
       const response = await get('/academic-years/au-2026-2027', admin()).expect(200);
-      expect(response.body.semesters.map((semester: { number: number }) => semester.number)).toEqual([
-        1, 2,
-      ]);
+      expect(
+        response.body.semesters.map((semester: { number: number }) => semester.number),
+      ).toEqual([1, 2]);
       expectValid(validateSchema('AcademicYear', response.body));
     });
   });
 
   describe('promotions', () => {
     it('GET /cohorts?level=3CS&departmentId=dep-0002 renvoie pro-2026-3cs-ia', async () => {
-      const response = await get(
-        '/cohorts?level=3CS&departmentId=dep-0002',
-        teacher(),
-      ).expect(200);
+      const response = await get('/cohorts?level=3CS&departmentId=dep-0002', teacher()).expect(200);
       expect(response.body.pagination).toEqual({
         page: 1,
         pageSize: 20,
@@ -193,9 +190,9 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
     it('GET /rooms?minCapacity=100 et ?capacity=100 donnent les mêmes salles', async () => {
       const byMin = await get('/rooms?minCapacity=100', admin()).expect(200);
       const byAlias = await get('/rooms?capacity=100', admin()).expect(200);
-      expect(
-        byMin.body.data.every((room: { capacity: number }) => room.capacity >= 100),
-      ).toBe(true);
+      expect(byMin.body.data.every((room: { capacity: number }) => room.capacity >= 100)).toBe(
+        true,
+      );
       expect(byAlias.body.data.map((room: { id: string }) => room.id)).toEqual(
         byMin.body.data.map((room: { id: string }) => room.id),
       );
@@ -290,10 +287,9 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
 
   describe('étudiants', () => {
     it('GET /students?level=3CS&departmentId=dep-0002 renvoie 8 étudiants', async () => {
-      const response = await get(
-        '/students?level=3CS&departmentId=dep-0002',
-        teacher(),
-      ).expect(200);
+      const response = await get('/students?level=3CS&departmentId=dep-0002', teacher()).expect(
+        200,
+      );
       expect(response.body.pagination).toEqual({
         page: 1,
         pageSize: 20,
@@ -347,15 +343,13 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
     });
 
     it('la liste des étudiants filtre aussi les champs sensibles', async () => {
-      const response = await get(
-        '/students?level=3CS&departmentId=dep-0002',
-        teacher(),
-      ).expect(200);
+      const response = await get('/students?level=3CS&departmentId=dep-0002', teacher()).expect(
+        200,
+      );
       expect(
         response.body.data.every(
           (item: Record<string, unknown>) =>
-            !Object.keys(item).includes('birthDate') &&
-            !Object.keys(item).includes('birthPlace'),
+            !Object.keys(item).includes('birthDate') && !Object.keys(item).includes('birthPlace'),
         ),
       ).toBe(true);
     });
@@ -443,19 +437,19 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
 
     const server = () => app.getHttpServer();
     const post = (path: string, token?: string, body: unknown = {}) => {
-      const call = request(server()).post(`${PREFIX}${path}`).send(body as object);
+      const call = request(server())
+        .post(`${PREFIX}${path}`)
+        .send(body as object);
       return token === undefined ? call : call.set('Authorization', token);
     };
     const patch = (path: string, token?: string, body: unknown = {}) => {
-      const call = request(server()).patch(`${PREFIX}${path}`).send(body as object);
+      const call = request(server())
+        .patch(`${PREFIX}${path}`)
+        .send(body as object);
       return token === undefined ? call : call.set('Authorization', token);
     };
-    const send = (
-      method: 'POST' | 'PATCH',
-      path: string,
-      token?: string,
-      body: unknown = {},
-    ) => (method === 'POST' ? post(path, token, body) : patch(path, token, body));
+    const send = (method: 'POST' | 'PATCH', path: string, token?: string, body: unknown = {}) =>
+      method === 'POST' ? post(path, token, body) : patch(path, token, body);
 
     interface FieldInfo {
       readonly path: string;
@@ -491,10 +485,12 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
       }
       const roomIds = [
         ...new Set([
-          ...(await prisma.room.findMany({
-            where: { code: { startsWith: 'ZZ-' } },
-            select: { id: true },
-          })).map((room) => room.id),
+          ...(
+            await prisma.room.findMany({
+              where: { code: { startsWith: 'ZZ-' } },
+              select: { id: true },
+            })
+          ).map((room) => room.id),
           ...createdRooms,
         ]),
       ];
@@ -822,33 +818,37 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
             fn: (tx: unknown) => Promise<unknown>,
             opts?: unknown,
           ) => Promise<unknown>;
-          return run.call(prisma, async (tx: unknown) => {
-            const target = tx as {
-              enrollment: { create: (...args: unknown[]) => Promise<unknown> };
-            };
-            const enrollmentProxy = new Proxy(target.enrollment, {
-              get(t, prop, receiver) {
-                if (prop === 'create') {
-                  return async () => {
-                    throw new Error('Panne simulée sur l’inscription.');
-                  };
-                }
-                return Reflect.get(t, prop, receiver) as unknown;
-              },
-            });
-            const proxy = new Proxy(tx as object, {
-              get(t, prop, receiver) {
-                if (prop === 'enrollment') {
-                  return enrollmentProxy;
-                }
-                const value = Reflect.get(t, prop, receiver) as unknown;
-                return typeof value === 'function'
-                  ? (value as (...args: unknown[]) => unknown).bind(t)
-                  : value;
-              },
-            });
-            return (arg as (client: unknown) => Promise<unknown>)(proxy);
-          }, options);
+          return run.call(
+            prisma,
+            async (tx: unknown) => {
+              const target = tx as {
+                enrollment: { create: (...args: unknown[]) => Promise<unknown> };
+              };
+              const enrollmentProxy = new Proxy(target.enrollment, {
+                get(t, prop, receiver) {
+                  if (prop === 'create') {
+                    return async () => {
+                      throw new Error('Panne simulée sur l’inscription.');
+                    };
+                  }
+                  return Reflect.get(t, prop, receiver) as unknown;
+                },
+              });
+              const proxy = new Proxy(tx as object, {
+                get(t, prop, receiver) {
+                  if (prop === 'enrollment') {
+                    return enrollmentProxy;
+                  }
+                  const value = Reflect.get(t, prop, receiver) as unknown;
+                  return typeof value === 'function'
+                    ? (value as (...args: unknown[]) => unknown).bind(t)
+                    : value;
+                },
+              });
+              return (arg as (client: unknown) => Promise<unknown>)(proxy);
+            },
+            options,
+          );
         };
         try {
           const response = await post(
@@ -1303,8 +1303,7 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
 
       it('POST /rooms refuse un code de salle déjà utilisé (409 RESOURCE_CONFLICT)', async () => {
         const before = await prisma.room.count();
-        const response = await post('/rooms', admin(), roomPayload({ code: 'C101' }))
-          .expect(409);
+        const response = await post('/rooms', admin(), roomPayload({ code: 'C101' })).expect(409);
         expect(response.body).toMatchObject({
           code: 'RESOURCE_CONFLICT',
           detail: { resource: 'room', field: 'code', value: 'C101' },
@@ -1427,11 +1426,7 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
       });
 
       it('PATCH /rooms refuse un code déjà utilisé (409)', async () => {
-        const created = await post(
-          '/rooms',
-          admin(),
-          roomPayload({ code: 'ZZ-401' }),
-        ).expect(201);
+        const created = await post('/rooms', admin(), roomPayload({ code: 'ZZ-401' })).expect(201);
         const id = created.body.id as string;
         createdRooms.push(id);
 
@@ -1444,11 +1439,7 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
       });
 
       it('PATCH /rooms refuse un corps vide, un champ inconnu ou un code mal formé (422)', async () => {
-        const created = await post(
-          '/rooms',
-          admin(),
-          roomPayload({ code: 'ZZ-501' }),
-        ).expect(201);
+        const created = await post('/rooms', admin(), roomPayload({ code: 'ZZ-501' })).expect(201);
         const id = created.body.id as string;
         createdRooms.push(id);
 

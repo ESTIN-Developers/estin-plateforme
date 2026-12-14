@@ -1211,8 +1211,7 @@ components:
         Création d'une salle. L'identifiant `sal-…` est dérivé du code unique fourni ; le code ne
         peut plus être réutilisé.
       additionalProperties: false
-      required:
-        [code, label, building, floor, type, capacity, examCapacity, equipment, accessible]
+      required: [code, label, building, floor, type, capacity, examCapacity, equipment, accessible]
       properties:
         code:
           type: string

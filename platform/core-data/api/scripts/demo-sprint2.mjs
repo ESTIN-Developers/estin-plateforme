@@ -350,7 +350,9 @@ try {
   );
   if (Array.isArray(fields)) {
     for (const field of fields) {
-      console.log(`         - ${String(field.path)} [${String(field.rule)}] ${String(field.message)}`);
+      console.log(
+        `         - ${String(field.path)} [${String(field.rule)}] ${String(field.message)}`,
+      );
     }
   }
 
@@ -368,7 +370,10 @@ try {
   );
 } catch (error) {
   failures += 1;
-  console.error('\nErreur pendant la demonstration :', error instanceof Error ? error.message : error);
+  console.error(
+    '\nErreur pendant la demonstration :',
+    error instanceof Error ? error.message : error,
+  );
 } finally {
   try {
     await cleanupDemoData();
