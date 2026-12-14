@@ -1,5 +1,26 @@
 # Notes de version — P1 Identité et accès
 
+## 0.5.0 — Sprint 2, A1-04 Réinitialisation du mot de passe par courriel (2026-12-14) — brouillon publié
+
+**Ajouté**
+
+- Realm Keycloak : `resetPasswordAllowed: true` — le lien « Mot de passe oublié ? » du thème
+  `estin` ouvre le flux natif Keycloak (courriel à lien unique, puis choix du nouveau mot de
+  passe). Aucun nouvel endpoint, aucun changement d'API ni de contrat OpenAPI.
+- Thème `estin` : textes français du flux (demande, confirmation générique sans confirmation
+  d'existence du compte, nouveau mot de passe).
+- SMTP du realm en développement : Mailpit sans authentification (`mailpit:1025`), courriels des
+  comptes fictifs `@estin.dz` capturés localement, aucun secret commité. En staging, le SMTP réel
+  se configure dans la console Keycloak (voir A1-auth §7A).
+- Guide [A1-auth.md](A1-auth.md) §7A ; vérification bout en bout sur Keycloak réel effectuée
+  (adresse inconnue et compte désactivé : aucun courriel ; adresse valide : nouveau mot de passe
+  accepté, ancien refusé).
+
+**Exemple d'utilisation pour une équipe métier** — rien ne change dans votre code : vos
+utilisateurs récupèrent leur accès depuis la page de connexion Keycloak (« Mot de passe
+oublié ? »). En développement, le courriel arrive dans Mailpit (service Compose de P3, demandé
+dans `interfaces.md`) ; en staging, il part par le SMTP ESTIN configuré par l'infra.
+
 ## 0.4.0 — Sprint 1, A1-02 Gestion des comptes par un administrateur (2026-11-29) — brouillon publié
 
 **Ajouté**
