@@ -39,6 +39,15 @@ Le Sprint 1 porte sur le remplacement de la maquette, à contrat inchangé (v0.2
 
 Détail d'exploitation : [api/README.md](api/README.md).
 
+## Livrables du Sprint 2 — lot 1 (2026-12-14)
+
+- [x] Contrat **v1.0.0** additif : `POST`/`PATCH` étudiants, enseignants et salles (les 12 opérations de lecture restent inchangées)
+- [x] Écriture réservée à `administration` : validation accumulée `422`, doublons `409`, transaction étudiant + inscription, identifiants par séquences PostgreSQL
+- [x] Service **0.4.0** : **114 tests** (70 existants + 44 nouveaux), 13 réponses golden inchangées
+- [x] Documentation : `api/README.md`, `NOTES-DE-VERSION.md` 0.4.0, ADR-0008 (`Proposé`), lignes P2 d'`interfaces.md`
+- [x] Démonstration rejouable : `platform/core-data/scripts/demo-sprint2.ps1` (répétée deux fois)
+- [ ] Lots 2 et 3 (import CSV, notifications, fichiers) — équipiers A et B
+
 ## Mission
 
 Être **l'unique source de vérité** des données de référence. Étudiants, enseignants et promotions
@@ -75,7 +84,7 @@ Suite du Sprint 0 :
 |---|---|
 | `contracts/source/` | Contrat OpenAPI **source** (à éditer) |
 | `contracts/referentiel.openapi.yaml` | Contrat publié, **généré**, autonome (chemin stable, monté par le Docker Compose de P3) |
-| `api/` | Service NestJS `@estin/core-data-api` (lecture PostgreSQL, tests, golden) |
+| `api/` | Service NestJS `@estin/core-data-api` (lecture et écriture PostgreSQL, tests, golden, script de démonstration) |
 | `src/` | Point d'entrée du paquet ; `src/generated/` : types **générés** ; `src/__tests__/` : tests |
 | `prisma/` | Schéma Prisma (`core_data`), migrations versionnées ; configuration dans `prisma.config.ts` |
 | `prisma/migrations/` | Migration initiale appliquée par `pnpm --filter @estin/core-data-api db:setup` |
@@ -110,8 +119,9 @@ Commandes du paquet (depuis la racine, `pnpm --filter @estin/core-data-contracts
 
 Commandes du service : `pnpm --filter @estin/core-data-api <build|lint|test|db:setup|db:seed|start>`.
 
-Décisions structurantes proposées : [ADR-0004 — Identifiants et forme de l'API du référentiel](../../docs/adr/0004-identifiants-referentiel.md)
-et [ADR-0007 — Service du référentiel adossé à PostgreSQL](../../docs/adr/0007-service-referentiel.md) (`Proposé`).
+Décisions structurantes proposées : [ADR-0004 — Identifiants et forme de l'API du référentiel](../../docs/adr/0004-identifiants-referentiel.md),
+[ADR-0007 — Service du référentiel adossé à PostgreSQL](../../docs/adr/0007-service-referentiel.md) et
+[ADR-0008 — API d'écriture du référentiel](../../docs/adr/0008-api-ecriture-referentiel.md) (`Proposé`).
 
 ## Interfaces
 

@@ -1,6 +1,6 @@
 {
   "name": "@estin/core-data-api",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Service NestJS du noyau de données (P2) : API REST du référentiel sur PostgreSQL, même contrat que la maquette 4011.",
   "type": "module",

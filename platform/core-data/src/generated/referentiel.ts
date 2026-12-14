@@ -17,7 +17,13 @@ export interface paths {
      */
     get: operations['listStudents'];
     put?: never;
-    post?: never;
+    /**
+     * Créer un étudiant et son inscription annuelle
+     * @description Crée l'identité de l'étudiant et son inscription pour l'année universitaire demandée dans
+     *     une seule transaction. L'identifiant `etu-NNNN` est généré par le noyau ; le matricule et
+     *     l'e-mail institutionnel doivent être uniques.
+     */
+    post: operations['createStudent'];
     delete?: never;
     options?: never;
     head?: never;
@@ -38,7 +44,13 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    patch?: never;
+    /**
+     * Modifier un étudiant ou son inscription
+     * @description Modification partielle : seuls les champs fournis sont modifiés. Si `enrollment` est fourni,
+     *     l'inscription de l'année indiquée est créée ou mise à jour. Le matricule et l'e-mail
+     *     institutionnel restent uniques.
+     */
+    patch: operations['updateStudent'];
     trace?: never;
   };
   '/api/v1/core-data/teachers': {
@@ -55,7 +67,12 @@ export interface paths {
      */
     get: operations['listTeachers'];
     put?: never;
-    post?: never;
+    /**
+     * Créer un enseignant
+     * @description Crée une fiche enseignant dans un département existant. L'identifiant `ens-NNNN` est généré
+     *     par le noyau ; le matricule `ENS-NNNN` et l'e-mail institutionnel doivent être uniques.
+     */
+    post: operations['createTeacher'];
     delete?: never;
     options?: never;
     head?: never;
@@ -76,7 +93,11 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    patch?: never;
+    /**
+     * Modifier un enseignant
+     * @description Modification partielle ; seuls les champs fournis sont modifiés.
+     */
+    patch: operations['updateTeacher'];
     trace?: never;
   };
   '/api/v1/core-data/cohorts': {
@@ -131,7 +152,12 @@ export interface paths {
      */
     get: operations['listRooms'];
     put?: never;
-    post?: never;
+    /**
+     * Créer une salle
+     * @description Crée une salle. L'identifiant `sal-…` est dérivé du code unique fourni ; le code ne peut plus
+     *     être réutilisé. La capacité d'examen ne peut pas dépasser la capacité.
+     */
+    post: operations['createRoom'];
     delete?: never;
     options?: never;
     head?: never;
@@ -152,7 +178,13 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    patch?: never;
+    /**
+     * Modifier une salle
+     * @description Modification partielle ; seuls les champs fournis sont modifiés. Le code peut changer, mais
+     *     l'identifiant `sal-…` reste stable (ADR-0004). La capacité d'examen ne peut pas dépasser la
+     *     capacité.
+     */
+    patch: operations['updateRoom'];
     trace?: never;
   };
   '/api/v1/core-data/departments': {
@@ -470,6 +502,128 @@ export interface components {
       /** @description `false` : salle hors service (travaux…). */
       active: boolean;
     };
+    /** @description Inscription annuelle d'un étudiant (promotion, groupe et statut). */
+    EnrollmentInput: {
+      academicYearId: components['schemas']['AcademicYearId'];
+      cohortId: components['schemas']['CohortId'];
+      groupId: components['schemas']['GroupId'];
+      status: components['schemas']['StudentStatus'];
+    };
+    /**
+     * @description Création d'un étudiant et de son inscription annuelle. L'identifiant `etu-NNNN` est généré
+     *     par le noyau ; `registrationNumber` et `institutionalEmail` doivent être uniques.
+     */
+    StudentCreate: {
+      /** @description Matricule (année d'entrée et numéro d'ordre), cohérent avec `entryYear`. */
+      registrationNumber: string;
+      lastName: string;
+      firstName: string;
+      lastNameAr?: string;
+      firstNameAr?: string;
+      sex: components['schemas']['Sex'];
+      /**
+       * Format: date
+       * @description Date de naissance (AAAA-MM-JJ), ni future ni antérieure à 1900.
+       */
+      birthDate: string;
+      birthPlace: string;
+      /** Format: email */
+      institutionalEmail: string;
+      /** @description Année d'entrée à l'école ; doit correspondre aux 4 premiers chiffres du matricule. */
+      entryYear: number;
+      enrollment: components['schemas']['EnrollmentInput'];
+    };
+    /**
+     * @description Modification partielle d'un étudiant. Seuls les champs fournis sont modifiés. Si
+     *     `enrollment` est fourni, l'inscription de l'année indiquée est créée ou mise à jour.
+     */
+    StudentUpdate: {
+      registrationNumber?: string;
+      lastName?: string;
+      firstName?: string;
+      lastNameAr?: string;
+      firstNameAr?: string;
+      sex?: components['schemas']['Sex'];
+      /** Format: date */
+      birthDate?: string;
+      birthPlace?: string;
+      /** Format: email */
+      institutionalEmail?: string;
+      entryYear?: number;
+      enrollment?: components['schemas']['EnrollmentInput'];
+    };
+    /** @description Création d'un enseignant. L'identifiant `ens-NNNN` est généré par le noyau. */
+    TeacherCreate: {
+      /** @description Matricule de l'enseignant, unique. */
+      staffNumber: string;
+      /** @enum {string} */
+      title: 'Pr' | 'Dr' | 'M.' | 'Mme';
+      lastName: string;
+      firstName: string;
+      lastNameAr?: string;
+      firstNameAr?: string;
+      sex: components['schemas']['Sex'];
+      /** Format: email */
+      institutionalEmail: string;
+      departmentId: components['schemas']['DepartmentId'];
+      grade: components['schemas']['Grade'];
+      employmentStatus: components['schemas']['EmploymentStatus'];
+      domains: string[];
+      /** @description `true` par défaut : enseignant en activité. */
+      active?: boolean;
+    };
+    /** @description Modification partielle d'un enseignant ; seuls les champs fournis sont modifiés. */
+    TeacherUpdate: {
+      staffNumber?: string;
+      /** @enum {string} */
+      title?: 'Pr' | 'Dr' | 'M.' | 'Mme';
+      lastName?: string;
+      firstName?: string;
+      lastNameAr?: string;
+      firstNameAr?: string;
+      sex?: components['schemas']['Sex'];
+      /** Format: email */
+      institutionalEmail?: string;
+      departmentId?: components['schemas']['DepartmentId'];
+      grade?: components['schemas']['Grade'];
+      employmentStatus?: components['schemas']['EmploymentStatus'];
+      domains?: string[];
+      active?: boolean;
+    };
+    /**
+     * @description Création d'une salle. L'identifiant `sal-…` est dérivé du code unique fourni ; le code ne
+     *     peut plus être réutilisé.
+     */
+    RoomCreate: {
+      /** @description Code unique de la salle (majuscules, chiffres et tirets). */
+      code: string;
+      label: string;
+      building: string;
+      floor: number;
+      type: components['schemas']['RoomType'];
+      capacity: number;
+      examCapacity: number;
+      equipment: components['schemas']['Equipment'][];
+      accessible: boolean;
+      /** @description `true` par défaut : salle en service. */
+      active?: boolean;
+    };
+    /**
+     * @description Modification partielle d'une salle ; seuls les champs fournis sont modifiés. Le code peut
+     *     changer, mais l'identifiant `sal-…` reste stable.
+     */
+    RoomUpdate: {
+      code?: string;
+      label?: string;
+      building?: string;
+      floor?: number;
+      type?: components['schemas']['RoomType'];
+      capacity?: number;
+      examCapacity?: number;
+      equipment?: components['schemas']['Equipment'][];
+      accessible?: boolean;
+      active?: boolean;
+    };
     Pagination: {
       page: number;
       pageSize: number;
@@ -550,6 +704,15 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
+    /** @description Doublon sur une clé unique (matricule, e-mail institutionnel, code de salle). */
+    Conflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
     /** @description Erreur interne. */
     InternalError: {
       headers: {
@@ -621,6 +784,37 @@ export interface operations {
       500: components['responses']['InternalError'];
     };
   };
+  createStudent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StudentCreate'];
+      };
+    };
+    responses: {
+      /** @description Étudiant créé. */
+      201: {
+        headers: {
+          /** @description URL de la fiche créée. */
+          Location?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Student'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      422: components['responses']['ValidationFailed'];
+      500: components['responses']['InternalError'];
+    };
+  };
   getStudent: {
     parameters: {
       query?: never;
@@ -644,6 +838,38 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      422: components['responses']['ValidationFailed'];
+      500: components['responses']['InternalError'];
+    };
+  };
+  updateStudent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        studentId: components['schemas']['StudentId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StudentUpdate'];
+      };
+    };
+    responses: {
+      /** @description Étudiant modifié. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Student'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
       422: components['responses']['ValidationFailed'];
       500: components['responses']['InternalError'];
     };
@@ -687,6 +913,37 @@ export interface operations {
       500: components['responses']['InternalError'];
     };
   };
+  createTeacher: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TeacherCreate'];
+      };
+    };
+    responses: {
+      /** @description Enseignant créé. */
+      201: {
+        headers: {
+          /** @description URL de la fiche créée. */
+          Location?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Teacher'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      422: components['responses']['ValidationFailed'];
+      500: components['responses']['InternalError'];
+    };
+  };
   getTeacher: {
     parameters: {
       query?: never;
@@ -710,6 +967,38 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      422: components['responses']['ValidationFailed'];
+      500: components['responses']['InternalError'];
+    };
+  };
+  updateTeacher: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        teacherId: components['schemas']['TeacherId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TeacherUpdate'];
+      };
+    };
+    responses: {
+      /** @description Enseignant modifié. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Teacher'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
       422: components['responses']['ValidationFailed'];
       500: components['responses']['InternalError'];
     };
@@ -821,6 +1110,37 @@ export interface operations {
       500: components['responses']['InternalError'];
     };
   };
+  createRoom: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RoomCreate'];
+      };
+    };
+    responses: {
+      /** @description Salle créée. */
+      201: {
+        headers: {
+          /** @description URL de la fiche créée. */
+          Location?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Room'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      422: components['responses']['ValidationFailed'];
+      500: components['responses']['InternalError'];
+    };
+  };
   getRoom: {
     parameters: {
       query?: never;
@@ -844,6 +1164,38 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      422: components['responses']['ValidationFailed'];
+      500: components['responses']['InternalError'];
+    };
+  };
+  updateRoom: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        roomId: components['schemas']['RoomId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RoomUpdate'];
+      };
+    };
+    responses: {
+      /** @description Salle modifiée. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Room'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
       422: components['responses']['ValidationFailed'];
       500: components['responses']['InternalError'];
     };

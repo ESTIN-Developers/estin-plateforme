@@ -23,6 +23,13 @@ export type StudentStatus = Schemas['StudentStatus'];
 export type Grade = Schemas['Grade'];
 export type RoomType = Schemas['RoomType'];
 export type Equipment = Schemas['Equipment'];
+export type EnrollmentInput = Schemas['EnrollmentInput'];
+export type StudentCreate = Schemas['StudentCreate'];
+export type StudentUpdate = Schemas['StudentUpdate'];
+export type TeacherCreate = Schemas['TeacherCreate'];
+export type TeacherUpdate = Schemas['TeacherUpdate'];
+export type RoomCreate = Schemas['RoomCreate'];
+export type RoomUpdate = Schemas['RoomUpdate'];
 
 /** Préfixe de toutes les routes du référentiel. */
 export const CORE_DATA_API_PREFIX = '/api/v1/core-data';

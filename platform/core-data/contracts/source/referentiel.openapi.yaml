@@ -1,15 +1,19 @@
 openapi: 3.1.0
 info:
-  title: Référentiel ESTIN — API de lecture (noyau de données)
-  version: 0.2.0
-  summary: Lecture des données de référence partagées (étudiants, enseignants, promotions, salles…).
+  title: Référentiel ESTIN — API du noyau de données
+  version: 1.0.0
+  summary: Lecture et écriture des données de référence partagées (étudiants, enseignants, promotions, salles…).
   description: |
     Contrat publié par l'équipe **P2 — Noyau de données**. Le noyau est l'**unique source de vérité**
     des données de référence : aucun module ne les recopie, tous passent par cette API et ne
     conservent que les **identifiants** (`etu-0001`, `ens-0001`, `pro-2026-3cs-ia`…).
 
     ## Conventions
-    - Préfixe : `/api/v1/core-data/…`. Lecture seule au Sprint 0.
+    - Préfixe : `/api/v1/core-data/…`.
+    - Depuis la v1.0.0, les opérations de **lecture** de la v0.2.0 sont inchangées ; s'y ajoutent
+      les opérations d'**écriture** réservées à `administration` (`POST`/`PATCH` sur les étudiants,
+      les enseignants et les salles). Aucune suppression physique : la désactivation passe par
+      `active` ou par le statut d'inscription.
     - Identifiants de code (chemins, champs JSON, valeurs d'énumération) en anglais ; libellés en français.
     - Pagination par page : `page` (à partir de 1) et `pageSize` (1 à 100, 20 par défaut).
       Les listes renvoient `{ data: [...], pagination: {...} }`.
@@ -20,7 +24,8 @@ info:
     - Erreurs : format commun `{ code, message, detail }` publié par P3
       (`platform/shell/errors/error.schema.json`) et codes de son catalogue : `VALIDATION_FAILED` (422),
       `AUTH_TOKEN_MISSING`/`AUTH_TOKEN_INVALID`/`AUTH_TOKEN_EXPIRED` (401), `AUTH_FORBIDDEN` (403),
-      `RESOURCE_NOT_FOUND` (404), `INTERNAL_ERROR` (500).
+      `RESOURCE_NOT_FOUND` (404), `RESOURCE_CONFLICT` (409), `VALIDATION_FAILED` (422),
+      `INTERNAL_ERROR` (500).
     - Fichier publié **généré** depuis `contracts/source/` (`pnpm --filter @estin/core-data-contracts generate`) : ne pas l'éditer.
 
     ## Sécurité
@@ -118,6 +123,35 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      operationId: createStudent
+      tags: [Étudiants]
+      summary: Créer un étudiant et son inscription annuelle
+      description: |
+        Crée l'identité de l'étudiant et son inscription pour l'année universitaire demandée dans
+        une seule transaction. L'identifiant `etu-NNNN` est généré par le noyau ; le matricule et
+        l'e-mail institutionnel doivent être uniques.
+      x-estin-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentCreate' }
+      responses:
+        '201':
+          description: Étudiant créé.
+          headers:
+            Location:
+              description: URL de la fiche créée.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Student' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /api/v1/core-data/students/{studentId}:
     get:
@@ -143,6 +177,37 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    patch:
+      operationId: updateStudent
+      tags: [Étudiants]
+      summary: Modifier un étudiant ou son inscription
+      description: |
+        Modification partielle : seuls les champs fournis sont modifiés. Si `enrollment` est fourni,
+        l'inscription de l'année indiquée est créée ou mise à jour. Le matricule et l'e-mail
+        institutionnel restent uniques.
+      x-estin-roles: [administration]
+      parameters:
+        - name: studentId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/StudentId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentUpdate' }
+      responses:
+        '200':
+          description: Étudiant modifié.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Student' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
         '500': { $ref: '#/components/responses/InternalError' }
 
   /api/v1/core-data/teachers:
@@ -191,6 +256,34 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      operationId: createTeacher
+      tags: [Enseignants]
+      summary: Créer un enseignant
+      description: |
+        Crée une fiche enseignant dans un département existant. L'identifiant `ens-NNNN` est généré
+        par le noyau ; le matricule `ENS-NNNN` et l'e-mail institutionnel doivent être uniques.
+      x-estin-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeacherCreate' }
+      responses:
+        '201':
+          description: Enseignant créé.
+          headers:
+            Location:
+              description: URL de la fiche créée.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Teacher' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /api/v1/core-data/teachers/{teacherId}:
     get:
@@ -216,6 +309,34 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    patch:
+      operationId: updateTeacher
+      tags: [Enseignants]
+      summary: Modifier un enseignant
+      description: Modification partielle ; seuls les champs fournis sont modifiés.
+      x-estin-roles: [administration]
+      parameters:
+        - name: teacherId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/TeacherId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeacherUpdate' }
+      responses:
+        '200':
+          description: Enseignant modifié.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Teacher' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
         '500': { $ref: '#/components/responses/InternalError' }
 
   /api/v1/core-data/cohorts:
@@ -342,6 +463,34 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      operationId: createRoom
+      tags: [Salles]
+      summary: Créer une salle
+      description: |
+        Crée une salle. L'identifiant `sal-…` est dérivé du code unique fourni ; le code ne peut plus
+        être réutilisé. La capacité d'examen ne peut pas dépasser la capacité.
+      x-estin-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoomCreate' }
+      responses:
+        '201':
+          description: Salle créée.
+          headers:
+            Location:
+              description: URL de la fiche créée.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Room' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /api/v1/core-data/rooms/{roomId}:
     get:
@@ -367,6 +516,37 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    patch:
+      operationId: updateRoom
+      tags: [Salles]
+      summary: Modifier une salle
+      description: |
+        Modification partielle ; seuls les champs fournis sont modifiés. Le code peut changer, mais
+        l'identifiant `sal-…` reste stable (ADR-0004). La capacité d'examen ne peut pas dépasser la
+        capacité.
+      x-estin-roles: [administration]
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/RoomId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoomUpdate' }
+      responses:
+        '200':
+          description: Salle modifiée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Room' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
         '500': { $ref: '#/components/responses/InternalError' }
 
   /api/v1/core-data/departments:
@@ -609,6 +789,17 @@ components:
                   message: La ressource demandée n'existe pas.,
                   detail: { id: etu-9999 },
                 }
+    Conflict:
+      description: Doublon sur une clé unique (matricule, e-mail institutionnel, code de salle).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            doublonMatricule:
+              value:
+                code: RESOURCE_CONFLICT
+                message: Un étudiant avec ce matricule existe déjà.
+                detail: { resource: student, field: registrationNumber, value: '2022-0001' }
     InternalError:
       description: Erreur interne.
       content:
@@ -878,6 +1069,194 @@ components:
           items: { $ref: '#/components/schemas/Equipment' }
         accessible: { type: boolean, description: Accessible aux personnes à mobilité réduite. }
         active: { type: boolean, description: '`false` : salle hors service (travaux…).' }
+
+    # --- Écriture (v1.0.0) ---
+    EnrollmentInput:
+      type: object
+      description: Inscription annuelle d'un étudiant (promotion, groupe et statut).
+      additionalProperties: false
+      required: [academicYearId, cohortId, groupId, status]
+      properties:
+        academicYearId: { $ref: '#/components/schemas/AcademicYearId' }
+        cohortId: { $ref: '#/components/schemas/CohortId' }
+        groupId: { $ref: '#/components/schemas/GroupId' }
+        status: { $ref: '#/components/schemas/StudentStatus' }
+    StudentCreate:
+      type: object
+      description: |
+        Création d'un étudiant et de son inscription annuelle. L'identifiant `etu-NNNN` est généré
+        par le noyau ; `registrationNumber` et `institutionalEmail` doivent être uniques.
+      additionalProperties: false
+      required:
+        [
+          registrationNumber,
+          lastName,
+          firstName,
+          sex,
+          birthDate,
+          birthPlace,
+          institutionalEmail,
+          entryYear,
+          enrollment,
+        ]
+      properties:
+        registrationNumber:
+          type: string
+          description: Matricule (année d'entrée et numéro d'ordre), cohérent avec `entryYear`.
+          pattern: '^[0-9]{4}-[0-9]{4}$'
+        lastName: { type: string, minLength: 1, maxLength: 100 }
+        firstName: { type: string, minLength: 1, maxLength: 100 }
+        lastNameAr: { type: string, minLength: 1, maxLength: 100 }
+        firstNameAr: { type: string, minLength: 1, maxLength: 100 }
+        sex: { $ref: '#/components/schemas/Sex' }
+        birthDate:
+          type: string
+          format: date
+          description: Date de naissance (AAAA-MM-JJ), ni future ni antérieure à 1900.
+        birthPlace: { type: string, minLength: 1, maxLength: 100 }
+        institutionalEmail: { type: string, format: email, maxLength: 254 }
+        entryYear:
+          type: integer
+          minimum: 2000
+          maximum: 2100
+          description: Année d'entrée à l'école ; doit correspondre aux 4 premiers chiffres du matricule.
+        enrollment: { $ref: '#/components/schemas/EnrollmentInput' }
+    StudentUpdate:
+      type: object
+      description: |
+        Modification partielle d'un étudiant. Seuls les champs fournis sont modifiés. Si
+        `enrollment` est fourni, l'inscription de l'année indiquée est créée ou mise à jour.
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        registrationNumber:
+          type: string
+          pattern: '^[0-9]{4}-[0-9]{4}$'
+        lastName: { type: string, minLength: 1, maxLength: 100 }
+        firstName: { type: string, minLength: 1, maxLength: 100 }
+        lastNameAr: { type: string, minLength: 1, maxLength: 100 }
+        firstNameAr: { type: string, minLength: 1, maxLength: 100 }
+        sex: { $ref: '#/components/schemas/Sex' }
+        birthDate: { type: string, format: date }
+        birthPlace: { type: string, minLength: 1, maxLength: 100 }
+        institutionalEmail: { type: string, format: email, maxLength: 254 }
+        entryYear: { type: integer, minimum: 2000, maximum: 2100 }
+        enrollment: { $ref: '#/components/schemas/EnrollmentInput' }
+    TeacherCreate:
+      type: object
+      description: Création d'un enseignant. L'identifiant `ens-NNNN` est généré par le noyau.
+      additionalProperties: false
+      required:
+        [
+          staffNumber,
+          title,
+          lastName,
+          firstName,
+          sex,
+          institutionalEmail,
+          departmentId,
+          grade,
+          employmentStatus,
+          domains,
+        ]
+      properties:
+        staffNumber:
+          type: string
+          description: Matricule de l'enseignant, unique.
+          pattern: '^ENS-[0-9]{4}$'
+        title: { type: string, enum: [Pr, Dr, M., Mme] }
+        lastName: { type: string, minLength: 1, maxLength: 100 }
+        firstName: { type: string, minLength: 1, maxLength: 100 }
+        lastNameAr: { type: string, minLength: 1, maxLength: 100 }
+        firstNameAr: { type: string, minLength: 1, maxLength: 100 }
+        sex: { $ref: '#/components/schemas/Sex' }
+        institutionalEmail: { type: string, format: email, maxLength: 254 }
+        departmentId: { $ref: '#/components/schemas/DepartmentId' }
+        grade: { $ref: '#/components/schemas/Grade' }
+        employmentStatus: { $ref: '#/components/schemas/EmploymentStatus' }
+        domains:
+          type: array
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 100 }
+        active:
+          type: boolean
+          description: '`true` par défaut : enseignant en activité.'
+    TeacherUpdate:
+      type: object
+      description: Modification partielle d'un enseignant ; seuls les champs fournis sont modifiés.
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        staffNumber:
+          type: string
+          pattern: '^ENS-[0-9]{4}$'
+        title: { type: string, enum: [Pr, Dr, M., Mme] }
+        lastName: { type: string, minLength: 1, maxLength: 100 }
+        firstName: { type: string, minLength: 1, maxLength: 100 }
+        lastNameAr: { type: string, minLength: 1, maxLength: 100 }
+        firstNameAr: { type: string, minLength: 1, maxLength: 100 }
+        sex: { $ref: '#/components/schemas/Sex' }
+        institutionalEmail: { type: string, format: email, maxLength: 254 }
+        departmentId: { $ref: '#/components/schemas/DepartmentId' }
+        grade: { $ref: '#/components/schemas/Grade' }
+        employmentStatus: { $ref: '#/components/schemas/EmploymentStatus' }
+        domains:
+          type: array
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 100 }
+        active: { type: boolean }
+    RoomCreate:
+      type: object
+      description: |
+        Création d'une salle. L'identifiant `sal-…` est dérivé du code unique fourni ; le code ne
+        peut plus être réutilisé.
+      additionalProperties: false
+      required:
+        [code, label, building, floor, type, capacity, examCapacity, equipment, accessible]
+      properties:
+        code:
+          type: string
+          description: Code unique de la salle (majuscules, chiffres et tirets).
+          pattern: '^[A-Z0-9][A-Z0-9-]{1,19}$'
+        label: { type: string, minLength: 1, maxLength: 100 }
+        building: { type: string, minLength: 1, maxLength: 50 }
+        floor: { type: integer, minimum: -5, maximum: 50 }
+        type: { $ref: '#/components/schemas/RoomType' }
+        capacity: { type: integer, minimum: 1, maximum: 10000 }
+        examCapacity: { type: integer, minimum: 0, maximum: 10000 }
+        equipment:
+          type: array
+          maxItems: 8
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Equipment' }
+        accessible: { type: boolean }
+        active:
+          type: boolean
+          description: '`true` par défaut : salle en service.'
+    RoomUpdate:
+      type: object
+      description: |
+        Modification partielle d'une salle ; seuls les champs fournis sont modifiés. Le code peut
+        changer, mais l'identifiant `sal-…` reste stable.
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        code:
+          type: string
+          pattern: '^[A-Z0-9][A-Z0-9-]{1,19}$'
+        label: { type: string, minLength: 1, maxLength: 100 }
+        building: { type: string, minLength: 1, maxLength: 50 }
+        floor: { type: integer, minimum: -5, maximum: 50 }
+        type: { $ref: '#/components/schemas/RoomType' }
+        capacity: { type: integer, minimum: 1, maximum: 10000 }
+        examCapacity: { type: integer, minimum: 0, maximum: 10000 }
+        equipment:
+          type: array
+          maxItems: 8
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Equipment' }
+        accessible: { type: boolean }
+        active: { type: boolean }
 
     # --- Pagination ---
     Pagination:

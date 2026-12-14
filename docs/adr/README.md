@@ -15,3 +15,4 @@ Cycle de vie : `Proposé` → `Accepté` ou `Rejeté` → éventuellement `Rempl
 | [0003](0003-claims-du-jeton.md) | Claims du jeton d'accès (P1) | Proposé |
 | [0004](0004-identifiants-referentiel.md) | Identifiants et forme de l'API du référentiel (P2) | Proposé |
 | [0007](0007-service-referentiel.md) | Service du référentiel adossé à PostgreSQL (P2) | Proposé |
+| [0008](0008-api-ecriture-referentiel.md) | API d'écriture du référentiel (P2) | Proposé |

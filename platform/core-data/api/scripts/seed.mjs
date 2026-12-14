@@ -267,6 +267,30 @@ async function main() {
       );
     }
 
+    // Les identifiants créés par l'API sortent de séquences (ADR-0008). Après un rechargement,
+    // on les place juste au-dessus du jeu de données pour que la première création soit
+    // `etu-0107` / `ens-0025` : jamais de collision, jamais de réutilisation d'un numéro.
+    await client.query(`
+      SELECT setval(
+        'core_data.student_id_seq',
+        COALESCE(
+          (SELECT MAX(SUBSTRING("id" FROM 5)::INTEGER) FROM core_data.students WHERE "id" ~ '^etu-[0-9]{4}$'),
+          0
+        ) + 1,
+        false
+      )
+    `);
+    await client.query(`
+      SELECT setval(
+        'core_data.teacher_id_seq',
+        COALESCE(
+          (SELECT MAX(SUBSTRING("id" FROM 5)::INTEGER) FROM core_data.teachers WHERE "id" ~ '^ens-[0-9]{4}$'),
+          0
+        ) + 1,
+        false
+      )
+    `);
+
     await client.query('COMMIT');
     console.log('Seed terminé :', actual);
   } catch (error) {
