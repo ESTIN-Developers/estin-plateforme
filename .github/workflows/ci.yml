@@ -15,6 +15,9 @@ concurrency:
 
 permissions:
   contents: read
+  # nx-set-shas interroge l'API Actions pour trouver le dernier run vert de main
+  # (nécessaire pour workflow_dispatch et push) : sans `actions: read`, refus 403.
+  actions: read
 
 jobs:
   verifier:
