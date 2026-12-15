@@ -15,9 +15,6 @@ concurrency:
 
 permissions:
   contents: read
-  # nx-set-shas interroge l'API Actions pour trouver le dernier run vert de main
-  # (nécessaire pour workflow_dispatch et push) : sans `actions: read`, refus 403.
-  actions: read
 
 jobs:
   verifier:
@@ -63,8 +60,34 @@ jobs:
       - name: Installer les dépendances
         run: pnpm install --frozen-lockfile
 
-      # Fixe NX_BASE / NX_HEAD : base de la PR, ou dernier commit vert de main.
-      - uses: nrwl/nx-set-shas@v5
+      # Calcule NX_BASE / NX_HEAD par Git seul, sans l'API GitHub :
+      # nrwl/nx-set-shas@v5 reçoit un 403 « Resource not accessible by integration »
+      # avec le GITHUB_TOKEN de ce dépôt (workflow_dispatch et push).
+      - name: Définir NX_BASE et NX_HEAD
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base="$(git merge-base "origin/${PR_BASE_REF}" HEAD)"
+          elif [ "$EVENT_NAME" = "push" ] && [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            base="$PUSH_BEFORE"
+          else
+            base="$(git merge-base origin/main HEAD)"
+            if [ "$base" = "$(git rev-parse HEAD)" ]; then
+              base="$(git rev-parse HEAD~1)"
+            fi
+          fi
+          head="$(git rev-parse HEAD)"
+          {
+            echo "NX_BASE=$base"
+            echo "NX_HEAD=$head"
+          } >> "$GITHUB_ENV"
+          echo "Base SHA $base"
+          echo "Head SHA $head"
 
       # Applique les migrations et le jeu de données fictif du référentiel (P2).
       # Sans base peuplée, la cible `test` de @estin/core-data-api échoue.
