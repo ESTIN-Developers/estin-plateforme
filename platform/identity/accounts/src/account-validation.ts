@@ -1,4 +1,11 @@
-import { checkEstinEmail, EMAIL_CHECK_MESSAGES } from '@estin/identity-core';
+import {
+  checkEstinEmail,
+  EMAIL_CHECK_MESSAGES,
+  PLATFORM_ROLES,
+  canonicalRoles,
+  isPlatformRole,
+  type PlatformRole,
+} from '@estin/identity-core';
 import { ErrorCode, type FieldError } from '@estin/shell-errors';
 import { ApiException } from '@estin/shell-nest';
 import {
@@ -239,6 +246,27 @@ export function validateListQuery(query: Record<string, unknown>): ListAccountsQ
   );
   errors.throwIfAny();
   return { q, page, pageSize };
+}
+
+/** Corps de `PUT /identity/accounts/{personId}/roles` : remplacement complet. */
+export function validateRoleAssignmentBody(body: unknown): PlatformRole[] {
+  const input = asObject(body);
+  const errors = new FieldErrors();
+  rejectUnknown(input, ['roles'], errors);
+  const raw = input['roles'];
+  if (!Array.isArray(raw)) {
+    errors.add(
+      'roles',
+      raw === undefined ? 'REQUIRED' : 'TYPE',
+      'Le tableau des rôles est obligatoire.',
+    );
+  } else if (raw.some((value) => typeof value !== 'string')) {
+    errors.add('roles', 'TYPE', 'Chaque rôle doit être une chaîne de caractères.');
+  } else if (raw.some((value) => !isPlatformRole(value))) {
+    errors.add('roles', 'FORMAT', `Rôles attendus : ${PLATFORM_ROLES.join(', ')}.`);
+  }
+  errors.throwIfAny();
+  return canonicalRoles((raw as string[]).filter(isPlatformRole));
 }
 
 /** Identifiant de compte dans le chemin. */

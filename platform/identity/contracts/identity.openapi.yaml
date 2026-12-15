@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API Identité ESTIN (P1)
-  version: 0.4.0
+  version: 0.5.0
   description: |
     Routes propres à P1 sous `/api/v1/identity/…`, servies par l'application NestJS hôte
     (`IdentityApiModule` de `@estin/identity-auth`).
@@ -27,6 +27,11 @@ tags:
       (`ACCOUNT_MANAGER_ROLES`) : tout autre utilisateur reçoit 403 `AUTH_FORBIDDEN`.
       Pas de suppression : un compte se désactive. Chaque création ou modification est journalisée
       (auteur, compte, champs avant/après, date, `X-Request-Id`).
+  - name: roles
+    description: |
+      Attribution des rôles (A1-03). Les permissions sont déduites des rôles
+      (`contracts/roles.json`) et ne figurent pas dans le jeton. Keycloak est la source de vérité
+      des attributions ; P2 celle des départements et du chef de département.
 paths:
   /identity/health:
     get:
@@ -126,6 +131,78 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /identity/roles:
+    get:
+      tags: [roles]
+      operationId: listRoles
+      summary: Catalogue des rôles et permissions déduites (lecture seule)
+      description: |
+        Réservé à `administration`. Retourne les quatre rôles du contrat dans l'ordre canonique,
+        avec libellé, description et permissions. Aucune méthode d'écriture : les rôles sont
+        définis par le contrat.
+      responses:
+        '200':
+          description: Catalogue des rôles
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleCatalog' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /identity/accounts/{personId}/roles:
+    parameters:
+      - name: personId
+        in: path
+        required: true
+        schema: { type: string, pattern: '^(etu|ens|adm|tst)-[0-9]{4}$' }
+    get:
+      tags: [roles]
+      operationId: getAccountRoles
+      summary: Lire les rôles effectifs d'un compte
+      description: |
+        `administration` lit tout compte. `department-head` ne lit que les comptes dont le
+        département (autoritatif, P2) est le sien ; sinon 403 `AUTH_FORBIDDEN`.
+      responses:
+        '200':
+          description: Rôles effectifs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountRoles' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    put:
+      tags: [roles]
+      operationId: replaceAccountRoles
+      summary: Remplacer l'ensemble des rôles d'un compte
+      description: |
+        Réservé à `administration`. Remplacement complet et idempotent ; un tableau vide retire
+        tous les rôles. Invariants : `department-head` exige `teacher` dans la même liste et la
+        personne doit être le chef désigné de son département dans P2 ; un administrateur ne peut
+        pas se retirer `administration` (`IDENTITY_ACCOUNT_SELF_DEMOTION`) ; le dernier
+        administrateur actif est protégé (`IDENTITY_LAST_ADMIN`). Un changement effectif ferme
+        les sessions du compte et est journalisé (`account.roles_replaced`) ; un appel sans
+        changement ne ferme pas les sessions et n'écrit pas de journal. Les permissions ne sont
+        jamais stockées : elles découlent des rôles.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssignRolesRequest' }
+            example:
+              roles: [teacher, department-head]
+      responses:
+        '200':
+          description: Rôles effectifs après remplacement
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountRoles' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/RoleConflict' }
+        '422': { $ref: '#/components/responses/RoleValidationFailed' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /identity/accounts/{personId}:
     parameters:
       - name: personId
@@ -156,7 +233,10 @@ paths:
         - Un administrateur ne peut ni désactiver son propre compte
           (`IDENTITY_ACCOUNT_SELF_DEACTIVATION`) ni se retirer le rôle d'administration
           (`IDENTITY_ACCOUNT_SELF_DEMOTION`).
-        - Changer `role` remplace le rôle principal ; `department-head` est conservé.
+        - Changer `role` remplace le rôle principal ; `department-head` est conservé avec
+          `teacher` (invariant A1-03) et la protection du dernier administrateur actif s'applique
+          (`IDENTITY_LAST_ADMIN`). Pour un remplacement complet, utiliser
+          `PUT /identity/accounts/{personId}/roles`.
       requestBody:
         required: true
         content:
@@ -297,6 +377,56 @@ components:
         email: { $ref: '#/components/schemas/EstinEmail' }
         role: { $ref: '#/components/schemas/AssignableRole' }
         enabled: { type: boolean }
+    RolePermission:
+      type: object
+      required: [code, scope]
+      properties:
+        code:
+          type: string
+          pattern: '^[a-z0-9-]+:[a-z0-9-]+:[a-z0-9-]+$'
+          example: identity:role-assignments:write
+        scope:
+          type: string
+          enum: [all, department, self]
+    RoleDefinition:
+      type: object
+      required: [code, label, description, permissions]
+      properties:
+        code: { $ref: '#/components/schemas/PlatformRole' }
+        label: { type: string }
+        description: { type: string }
+        permissions:
+          type: array
+          items: { $ref: '#/components/schemas/RolePermission' }
+    RoleCatalog:
+      type: object
+      required: [roles]
+      properties:
+        roles:
+          type: array
+          items: { $ref: '#/components/schemas/RoleDefinition' }
+          minItems: 4
+          maxItems: 4
+    AssignRolesRequest:
+      type: object
+      additionalProperties: false
+      required: [roles]
+      properties:
+        roles:
+          type: array
+          uniqueItems: false
+          items: { $ref: '#/components/schemas/PlatformRole' }
+          description: Ensemble complet des rôles ; doublons ignorés ; ordre canonique en réponse.
+    AccountRoles:
+      type: object
+      required: [personId, roles]
+      properties:
+        personId:
+          type: string
+          pattern: '^(etu|ens|adm|tst)-[0-9]{4}$'
+        roles:
+          type: array
+          items: { $ref: '#/components/schemas/PlatformRole' }
     Error:
       description: Format d'erreur commun (P3, `platform/shell/errors/error.schema.json`).
       type: object
@@ -365,10 +495,52 @@ components:
                 - path: email
                   rule: FORMAT
                   message: Seules les adresses @estin.dz sont acceptées.
-    ServiceUnavailable:
-      description: Keycloak indisponible (clés publiques ou API d'administration)
+    RoleConflict:
+      description: Auto-rétrogradation ou dernier administrateur actif protégé
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            auto_retrogradation:
+              value:
+                code: IDENTITY_ACCOUNT_SELF_DEMOTION
+                message: "Vous ne pouvez pas retirer votre propre rôle d'administration."
+            dernier_admin:
+              value:
+                code: IDENTITY_LAST_ADMIN
+                message: Impossible de retirer le rôle du dernier administrateur actif.
+    RoleValidationFailed:
+      description: |
+        Rôles invalides ou combinaison interdite. Codes : `VALIDATION_FAILED` (champs, dont rôle
+        inconnu), `IDENTITY_ROLE_COMBINATION_INVALID` (`department-head` sans `teacher`),
+        `IDENTITY_HEAD_MISMATCH` (personne non désignée chef de son département par P2).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            combinaison:
+              value:
+                code: IDENTITY_ROLE_COMBINATION_INVALID
+                message: 'Le rôle « chef de département » exige aussi le rôle « enseignant ».'
+            chef:
+              value:
+                code: IDENTITY_HEAD_MISMATCH
+                message: "Cette personne n'est pas le chef de son département dans le référentiel."
+    ServiceUnavailable:
+      description: Keycloak ou référentiel P2 indisponible
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            keycloak:
+              value:
+                code: SERVICE_UNAVAILABLE
+                message: Le service est momentanément indisponible. Réessayez plus tard.
+                detail: { dependency: keycloak }
+            core_data:
+              value:
+                code: SERVICE_UNAVAILABLE
+                message: Le service est momentanément indisponible. Réessayez plus tard.
+                detail: { dependency: core-data }
 security:
   - bearer: []

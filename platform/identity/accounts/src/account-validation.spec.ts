@@ -4,6 +4,7 @@ import {
   validateCreateAccount,
   validateListQuery,
   validatePersonIdParam,
+  validateRoleAssignmentBody,
   validateUpdateAccount,
 } from './account-validation.js';
 import { generateTemporaryPassword } from './temporary-password.js';
@@ -119,6 +120,32 @@ describe('validateListQuery', () => {
   it('refuse un identifiant de chemin invalide par un 404', () => {
     expect(() => validatePersonIdParam('../admin')).toThrow(ApiException);
     expect(validatePersonIdParam('etu-0083')).toBe('etu-0083');
+  });
+});
+
+describe('validateRoleAssignmentBody', () => {
+  it('normalise, déduplique et met dans l’ordre canonique', () => {
+    expect(
+      validateRoleAssignmentBody({ roles: ['department-head', 'teacher', 'teacher'] }),
+    ).toEqual(['teacher', 'department-head']);
+    expect(validateRoleAssignmentBody({ roles: [] })).toEqual([]);
+  });
+
+  it.each([
+    [{}, 'roles', 'REQUIRED'],
+    [{ roles: 'teacher' }, 'roles', 'TYPE'],
+    [{ roles: ['teacher', 1] }, 'roles', 'TYPE'],
+    [{ roles: ['admin'] }, 'roles', 'FORMAT'],
+    [{ roles: [' TEACHER '] }, 'roles', 'FORMAT'],
+    [{ roles: [], personId: 'etu-0001' }, 'personId', 'NOT_ALLOWED'],
+  ])('refuse %o', (body, path, rule) => {
+    expect(fieldsOf(() => validateRoleAssignmentBody(body))).toEqual([{ path, rule }]);
+  });
+
+  it('refuse un corps non objet', () => {
+    expect(fieldsOf(() => validateRoleAssignmentBody([]))).toEqual([
+      { path: 'body', rule: 'TYPE' },
+    ]);
   });
 });
 

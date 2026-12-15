@@ -1,7 +1,7 @@
 # A1 — Authentification et comptes
 
 - **Propriétaire** : P1 — Identité et accès
-- **Stories** : A1-01 (connexion avec une adresse @estin.dz) — A1-02 (gestion des comptes par un administrateur)
+- **Stories** : A1-01 (connexion avec une adresse @estin.dz) — A1-02 (gestion des comptes par un administrateur) — A1-03 ([attribution des rôles](A1-roles.md))
 - **Décisions** : [ADR-0005](../../../docs/adr/0005-connexion-coque-oidc.md) (connexion) et
   [ADR-0006](../../../docs/adr/0006-gestion-des-comptes.md) (comptes), Proposés, sur la base
   d'ADR-0002 (Keycloak) et d'ADR-0003 (claims du jeton)
@@ -94,6 +94,7 @@ Puis ouvrir http://localhost:3000/connexion.
 | `IDENTITY_ADMIN_CLIENT_SECRET` | **aucun** ; sans lui, `/identity/accounts` répond 503 | API (copié depuis Keycloak) |
 | `IDENTITY_KEYCLOAK_URL`, `IDENTITY_REALM` | déduits de `IDENTITY_ISSUER_URL` | API |
 | `IDENTITY_ADMIN_CLIENT_ID` | `estin-identity-admin` | API |
+| `CORE_DATA_API_URL` | `http://localhost:4011/api/v1` | API (contrôles de département A1-03 auprès de P2) |
 
 ## 4. Comptes de développement
 
@@ -199,7 +200,7 @@ seuls les textes diffèrent.
 
 ## 7. Gestion des comptes par un administrateur (A1-02)
 
-Réservée au rôle `administration` (`ACCOUNT_MANAGER_ROLES`, liste provisoire jusqu'à A1-03) :
+Réservée au rôle `administration` (`ACCOUNT_MANAGER_ROLES`) :
 - API : 403 `AUTH_FORBIDDEN` pour tout autre rôle, 401 sans jeton ;
 - pages `/administration/*` : 403 « Accès refusé » rendu par le proxy de la coque.
 
@@ -224,7 +225,9 @@ passe » par courriel relève d'A1-04.
 **Règles** :
 - adresse `@estin.dz` obligatoire et unique (422 / 409 `RESOURCE_CONFLICT` + `detail.field`) ;
 - identifiant `etu-`/`ens-`/`adm-` + 4 chiffres, celui du référentiel de P2 (unique, non modifiable) ;
-- rôle : `student`, `teacher` ou `administration` ; un changement de rôle conserve `department-head` ;
+- rôles : la gestion complète se fait via `PUT /identity/accounts/{personId}/roles` (A1-03, voir
+  [A1-roles.md](A1-roles.md)) ; le champ historique `role` de `PATCH` reste accepté et passe par le
+  même service ; un changement de rôle conserve `department-head` et `teacher` ;
 - désactivation : compte refusé à la connexion (message explicite), **toutes ses sessions sont
   fermées** ; le jeton d'accès déjà émis expire en 5 min au plus ; réactivation possible ;
 - un administrateur ne peut ni désactiver son propre compte (409
@@ -348,5 +351,6 @@ curl -s -X PATCH -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application
   suffisant pour quelques milliers de comptes, à revoir si nécessaire.
 
 Hors périmètre, prévus sans réécriture : réinitialisation par courriel (A1-04, SMTP du realm),
-matrice des permissions (A1-03), journal d'audit complet (A1-06), SSO entre modules (A1-07,
-même realm), double authentification (A1-08, flux Keycloak).
+journal d'audit complet (A1-06), SSO entre modules (A1-07, même realm), double authentification
+(A1-08, flux Keycloak). L'attribution des rôles (A1-03) est décrite dans
+[A1-roles.md](A1-roles.md).

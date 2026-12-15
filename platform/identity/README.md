@@ -26,6 +26,10 @@ vérification des jetons. Clients : toutes les équipes.
 - [x] **A1-01** Connexion avec une adresse @estin.dz → [docs/A1-auth.md](docs/A1-auth.md), [ADR-0005](../../docs/adr/0005-connexion-coque-oidc.md) (Proposé) — branchement dans la coque et montage du thème : P3
 - [x] **A1-02** Gestion des comptes par un administrateur → [docs/A1-auth.md §7](docs/A1-auth.md#7-gestion-des-comptes-par-un-administrateur-a1-02), [ADR-0006](../../docs/adr/0006-gestion-des-comptes.md) (Proposé) — branchement : P3
 
+## Sprint 2
+
+- [x] **A1-03** Attribution des rôles et permissions → [docs/A1-roles.md](docs/A1-roles.md), catalogue [contracts/roles.json](contracts/roles.json) — branchement P2/P3 : voir `docs/coordination/interfaces.md`
+
 ## Organisation du dossier
 
 | Chemin | Contenu |

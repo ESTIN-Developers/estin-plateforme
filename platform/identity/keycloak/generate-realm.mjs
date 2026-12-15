@@ -316,7 +316,15 @@ const realm = {
       username: `service-account-${ADMIN_CLIENT}`,
       enabled: true,
       serviceAccountClientId: ADMIN_CLIENT,
-      clientRoles: { 'realm-management': ['view-users', 'query-users', 'manage-users'] },
+      clientRoles: {
+        'realm-management': [
+          'view-users',
+          'query-users',
+          'manage-users',
+          'view-clients',
+          'query-clients',
+        ],
+      },
     },
   ],
   components: {
