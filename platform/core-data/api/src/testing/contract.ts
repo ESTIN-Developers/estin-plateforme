@@ -12,11 +12,15 @@ interface OpenApiDocument {
 const CONTRACT_PATH = fileURLToPath(
   new URL('../../../contracts/source/referentiel.openapi.yaml', import.meta.url),
 );
+const IMPORT_FRAGMENT_PATH = fileURLToPath(
+  new URL('../../../docs/openapi-import.fragment.yaml', import.meta.url),
+);
 const ERROR_SCHEMA_PATH = fileURLToPath(
   new URL('../../../../../platform/shell/errors/error.schema.json', import.meta.url),
 );
 
 const document = parse(readFileSync(CONTRACT_PATH, 'utf8')) as OpenApiDocument;
+const importFragment = parse(readFileSync(IMPORT_FRAGMENT_PATH, 'utf8')) as OpenApiDocument;
 
 /**
  * Réécrit les `$ref` OpenAPI (`#/components/schemas/X`) vers des `$defs` JSON Schema, pour que
@@ -67,7 +71,10 @@ function strictify(node: unknown): unknown {
 }
 
 const definitions = Object.fromEntries(
-  Object.entries(document.components.schemas)
+  Object.entries({
+    ...document.components.schemas,
+    ...importFragment.components.schemas,
+  })
     .filter(([name]) => name !== 'Error')
     .map(([name, schema]) => [name, strictify(rewriteRefs(schema))]),
 );

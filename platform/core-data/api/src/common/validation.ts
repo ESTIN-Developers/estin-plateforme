@@ -75,6 +75,10 @@ export class PayloadReader {
     return this.#validBody && Object.keys(this.#body).length === 0;
   }
 
+  get errors(): readonly FieldError[] {
+    return this.#errors;
+  }
+
   /** Vrai si le champ est présent dans le corps, même avec la valeur `null`. */
   has(name: string): boolean {
     return Object.prototype.hasOwnProperty.call(this.#body, name);

@@ -40,6 +40,11 @@ export function nextTeacherId(tx: Prisma.TransactionClient): Promise<string> {
   return nextId(tx, 'core_data.teacher_id_seq', 'ens');
 }
 
+/** `imp-0001`, `imp-0002`… (séquence `core_data.import_job_id_seq`). */
+export function nextImportJobId(tx: Prisma.TransactionClient): Promise<string> {
+  return nextId(tx, 'core_data.import_job_id_seq', 'imp');
+}
+
 /** `sal-c101` pour le code `C101` : identifiant stable, dérivé du code à la création. */
 export function roomIdFromCode(code: string): string {
   const slug = code

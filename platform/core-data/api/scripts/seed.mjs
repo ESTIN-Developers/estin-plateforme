@@ -28,6 +28,7 @@ const EXPECTED = {
   students: 106,
   enrollments: 106,
   rooms: 21,
+  import_jobs: 0,
 };
 
 const load = (name) => JSON.parse(readFileSync(join(DATA, `${name}.json`), 'utf8'));
@@ -75,6 +76,7 @@ async function main() {
     // Recharge complète et déterministe du référentiel.
     await client.query(`
       TRUNCATE TABLE
+        core_data.import_jobs,
         core_data.enrollments,
         core_data.groups,
         core_data.students,
@@ -264,7 +266,8 @@ async function main() {
         (SELECT count(*) FROM core_data.teachers)       AS teachers,
         (SELECT count(*) FROM core_data.students)       AS students,
         (SELECT count(*) FROM core_data.enrollments)    AS enrollments,
-        (SELECT count(*) FROM core_data.rooms)          AS rooms
+        (SELECT count(*) FROM core_data.rooms)          AS rooms,
+        (SELECT count(*) FROM core_data.import_jobs)    AS import_jobs
     `);
 
     const actual = Object.fromEntries(
@@ -303,6 +306,9 @@ async function main() {
         ) + 1,
         false
       )
+    `);
+    await client.query(`
+      SELECT setval('core_data.import_job_id_seq', 1, false)
     `);
 
     await client.query('COMMIT');
