@@ -79,18 +79,14 @@ describe('parseCsv', () => {
     });
 
     expect(result.rows).toHaveLength(1);
-    expect(result.errors).toEqual([
-      expect.objectContaining({ line: 2, code: 'INCOMPLETE_ROW' }),
-    ]);
+    expect(result.errors).toEqual([expect.objectContaining({ line: 2, code: 'INCOMPLETE_ROW' })]);
   });
 
   it('signale une ligne avec trop de colonnes', () => {
     const result = parseCsv('nom;prenom\nBenali;Amina;Alger\n', { requiredHeaders: REQUIRED });
 
     expect(result.rows).toEqual([]);
-    expect(result.errors).toEqual([
-      expect.objectContaining({ line: 2, code: 'TOO_MANY_COLUMNS' }),
-    ]);
+    expect(result.errors).toEqual([expect.objectContaining({ line: 2, code: 'TOO_MANY_COLUMNS' })]);
   });
 
   it('refuse un fichier vide', () => {
@@ -126,8 +122,6 @@ describe('parseCsv', () => {
     const result = parseCsv('nom;prenom\n"Benali;Amina\n', { requiredHeaders: REQUIRED });
 
     expect(result.rows).toEqual([]);
-    expect(result.errors).toEqual([
-      expect.objectContaining({ code: 'CSV_INVALID', line: 2 }),
-    ]);
+    expect(result.errors).toEqual([expect.objectContaining({ code: 'CSV_INVALID', line: 2 })]);
   });
 });

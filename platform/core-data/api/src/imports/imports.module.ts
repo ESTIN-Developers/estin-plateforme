@@ -267,7 +267,8 @@ export class ImportsService {
 
   private readBody(request: CsvRequest): string {
     const raw = request.rawBody;
-    const fallback = typeof request.body === 'string' ? Buffer.from(request.body, 'utf8') : undefined;
+    const fallback =
+      typeof request.body === 'string' ? Buffer.from(request.body, 'utf8') : undefined;
     const body = raw ?? fallback;
     if (body === undefined || body.length === 0) {
       invalid('file', 'REQUIRED', 'Le corps CSV est obligatoire.');
@@ -372,9 +373,7 @@ export class ImportsService {
         .filter((registration) => registration !== ''),
     );
     const emails = unique(
-      inputs
-        .map((input) => input.institutionalEmail ?? '')
-        .filter((email) => email !== ''),
+      inputs.map((input) => input.institutionalEmail ?? '').filter((email) => email !== ''),
     );
     const existingStudents =
       registrations.length === 0 && emails.length === 0
@@ -391,7 +390,9 @@ export class ImportsService {
     const byRegistration = new Map(
       existingStudents.map((student) => [student.registrationNumber, student]),
     );
-    const byEmail = new Map(existingStudents.map((student) => [student.institutionalEmail, student]));
+    const byEmail = new Map(
+      existingStudents.map((student) => [student.institutionalEmail, student]),
+    );
 
     for (const state of states) {
       const input = state.draft.input;
@@ -446,10 +447,7 @@ export class ImportsService {
       const existing = byRegistration.get(input.registrationNumber);
       state.existingId = existing?.id;
       const emailOwner = byEmail.get(input.institutionalEmail ?? '');
-      if (
-        emailOwner !== undefined &&
-        emailOwner.id !== existing?.id
-      ) {
+      if (emailOwner !== undefined && emailOwner.id !== existing?.id) {
         state.errors.push({
           line: state.draft.line,
           column: 'institutionalEmail',

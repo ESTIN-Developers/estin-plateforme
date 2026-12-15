@@ -186,9 +186,7 @@ export function parseCsv(input: string, options: CsvParseOptions = {}): CsvParse
   const headers = normalizeHeaders(headerRow);
   const allowed = options.allowedHeaders;
   if (allowed !== undefined) {
-    const unexpected = headers.filter(
-      (header) => header !== '' && !allowed.includes(header),
-    );
+    const unexpected = headers.filter((header) => header !== '' && !allowed.includes(header));
     for (const header of unexpected) {
       errors.push({
         line: headerRow.line,

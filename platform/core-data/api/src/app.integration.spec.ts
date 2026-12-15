@@ -462,10 +462,7 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
     const cleanupWrites = async (): Promise<void> => {
       const marker = { institutionalEmail: { endsWith: '@ecriture.estin.test' } };
       const studentMarker = {
-        OR: [
-          marker,
-          { institutionalEmail: { endsWith: '@import.estin.test' } },
-        ],
+        OR: [marker, { institutionalEmail: { endsWith: '@import.estin.test' } }],
       };
       const students = await prisma.student.findMany({
         where: studentMarker,
@@ -1585,10 +1582,7 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
       });
 
       it('GET /imports/{importId} relit le rapport enregistré', async () => {
-        const created = await importCsv(
-          validCsv,
-          '?fileName=import-test-get.csv',
-        ).expect(200);
+        const created = await importCsv(validCsv, '?fileName=import-test-get.csv').expect(200);
         expectValid(validateSchema('ImportReportEnvelope', created.body));
         const id = created.body.data.id as string;
 
@@ -1632,9 +1626,9 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
           createdRows: 0,
           skippedRows: 1,
         });
-        expect(
-          badRow.body.data.errors.map((error: { code: string }) => error.code),
-        ).toContain('INCOMPLETE_ROW');
+        expect(badRow.body.data.errors.map((error: { code: string }) => error.code)).toContain(
+          'INCOMPLETE_ROW',
+        );
       });
 
       it('POST /imports/students refuse un corps qui n’est pas text/csv (422)', async () => {
@@ -1653,9 +1647,10 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
             `2026-${number};Test;Ligne${number};F;2004-01-01;Alger;ligne${number}@import.estin.test;2026;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled`,
           );
         }
-        const response = await importCsv(lines.join('\n'), '?fileName=import-test-limit.csv').expect(
-          422,
-        );
+        const response = await importCsv(
+          lines.join('\n'),
+          '?fileName=import-test-limit.csv',
+        ).expect(422);
         expectValid(validateError(response.body));
         expect(fieldMap(response.body).get('file')).toBe('MAX_LENGTH');
       });
@@ -1666,27 +1661,23 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
         expectValid(validateError(response.body));
       });
 
-      it(
-        'importe 1 000 lignes en moins de 10 s',
-        async () => {
-          const started = performance.now();
-          const response = await importCsv(
-            perfCsv,
-            '?dryRun=false&fileName=import-test-perf.csv',
-          ).expect(200);
-          const elapsed = performance.now() - started;
+      it('importe 1 000 lignes en moins de 10 s', async () => {
+        const started = performance.now();
+        const response = await importCsv(
+          perfCsv,
+          '?dryRun=false&fileName=import-test-perf.csv',
+        ).expect(200);
+        const elapsed = performance.now() - started;
 
-          expectValid(validateSchema('ImportReportEnvelope', response.body));
-          expect(response.body.data).toMatchObject({
-            totalRows: 1000,
-            createdRows: 1000,
-            updatedRows: 0,
-            skippedRows: 0,
-          });
-          expect(elapsed).toBeLessThan(10_000);
-        },
-        30_000,
-      );
+        expectValid(validateSchema('ImportReportEnvelope', response.body));
+        expect(response.body.data).toMatchObject({
+          totalRows: 1000,
+          createdRows: 1000,
+          updatedRows: 0,
+          skippedRows: 0,
+        });
+        expect(elapsed).toBeLessThan(10_000);
+      }, 30_000);
     });
 
     describe('conformité des rôles (rappel)', () => {
