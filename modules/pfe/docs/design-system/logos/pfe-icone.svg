@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="PFE">
+  <title>PFE</title>
+  <rect width="512" height="512" rx="64" fill="#0B3973"/>
+  <g transform="translate(148.57 112.00) scale(1.1206)" fill="none" stroke-width="54" stroke-linecap="round">
+    <path d="M48.2 54.2 A122.1 122.1 0 0 1 124.9 27.0 H164.7" stroke="#FFFFFF"/>
+    <path d="M48.2 202.8 A122.1 122.1 0 0 0 124.9 230.0 H164.7" stroke="#FFFFFF"/>
+    <path d="M27.0 128.5 H125.9" stroke="#ED2027"/>
+  </g>
+</svg>

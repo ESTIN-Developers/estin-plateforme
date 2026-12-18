@@ -1,0 +1,31 @@
+{
+  "name": "@estin/pfe-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Application web autonome du module « PFE » (Next.js) : pages /pfe au design d'origine, connexion P1 (Keycloak), relais de l'API.",
+  "type": "module",
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev --port 3000",
+    "start": "next start --port 3000",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@estin/pfe-frontend": "workspace:*",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0"
+  },
+  "nx": {
+    "tags": [
+      "scope:module",
+      "scope:pfe",
+      "type:frontend"
+    ]
+  }
+}
