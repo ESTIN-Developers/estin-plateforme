@@ -8,6 +8,7 @@ import { currentCallerToken } from './referentiel/caller-token.js';
 import { ReferentielClient } from './referentiel/referentiel.client.js';
 import { createPfeTestApp } from './testing/create-pfe-test-app.js';
 import { FakeReferentiel } from './testing/fake-referentiel.js';
+import { p1DepartmentId } from './testing/p1-test-accounts.js';
 
 /**
  * Contrôleur propre au test (absent du code de production) : une route réservée aux enseignants,
@@ -76,7 +77,7 @@ describe('API /api/v1/pfe (application de test du module)', () => {
       actor: {
         personId: 'ens-0001',
         roles: ['teacher', 'department-head'],
-        departmentId: 'dep-cp',
+        departmentId: p1DepartmentId('ens-0001'),
       },
       person: { id: 'ens-0001', firstName: 'Prénom', lastName: 'Nom', email: null },
       callerTokenSeen: true,

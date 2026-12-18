@@ -5,6 +5,7 @@ import { configureApp } from '@estin/shell-nest';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ApplicationsService } from '../applications/applications.service.js';
+import { p1DepartmentId } from '../testing/p1-test-accounts.js';
 import { PfeAppModule } from './pfe-app.module.js';
 
 /**
@@ -60,7 +61,7 @@ describe('API PFE autonome (PfeAppModule)', () => {
     expect(listMine).toHaveBeenCalledExactlyOnceWith({
       personId: 'etu-0083',
       roles: ['student'],
-      departmentId: 'dep-ia',
+      departmentId: p1DepartmentId('etu-0083'),
     });
   });
 
@@ -77,6 +78,9 @@ describe('API PFE autonome (PfeAppModule)', () => {
       .get('/api/v1/identity/me')
       .set('Authorization', bearer('ens-0009'));
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ personId: 'ens-0009', departmentId: 'dep-ia' });
+    expect(res.body).toMatchObject({
+      personId: 'ens-0009',
+      departmentId: p1DepartmentId('ens-0009'),
+    });
   });
 });
