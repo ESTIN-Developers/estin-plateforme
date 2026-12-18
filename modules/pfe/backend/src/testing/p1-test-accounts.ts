@@ -1,3 +1,5 @@
+import { TEST_ACCOUNTS, type TestAccountId } from '@estin/identity-auth/testing';
+
 /**
  * Comptes de test de P1 (platform/identity/docs/comptes-de-test.md, v0.2), recopiés ici : les
  * seules personnes qui se connectent dans les jeux de données du module (loi 18-07). Les autres
@@ -17,3 +19,10 @@ export const P1_TEST_ACCOUNT_IDS = [
   'adm-0001',
   'tst-0001',
 ] as const;
+
+/**
+ * Département d'un compte de test, lu chez P1 : ses codes changent avec la version du realm
+ * (`dep-ia` en v0.2, `dep-0002` en v0.3), les tests ne les recopient donc pas.
+ */
+export const p1DepartmentId = (personId: TestAccountId): string | null =>
+  TEST_ACCOUNTS.find((account) => account.personId === personId)?.departmentId ?? null;

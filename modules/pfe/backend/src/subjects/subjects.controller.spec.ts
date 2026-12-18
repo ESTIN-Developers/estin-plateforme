@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPfeTestApp } from '../testing/create-pfe-test-app.js';
+import { p1DepartmentId } from '../testing/p1-test-accounts.js';
 import { SubjectsService } from './subjects.service.js';
 
 /**
@@ -302,7 +303,7 @@ describe('API /api/v1/pfe/subjects (accès)', () => {
       ).expect(200);
       expect(res.body).toEqual(PAGE);
       expect(service.listCatalog).toHaveBeenCalledWith(
-        { personId: 'etu-0083', roles: ['student'], departmentId: 'dep-ia' },
+        { personId: 'etu-0083', roles: ['student'], departmentId: p1DepartmentId('etu-0083') },
         { q: 'détection', domain: 'IA', availability: 'open', page: 3, pageSize: 25 },
       );
     });
@@ -312,7 +313,7 @@ describe('API /api/v1/pfe/subjects (accès)', () => {
       expect(service.listMine).toHaveBeenCalledWith({
         personId: 'ens-0009',
         roles: ['teacher', 'department-head'],
-        departmentId: 'dep-ia',
+        departmentId: p1DepartmentId('ens-0009'),
       });
     });
 
