@@ -123,10 +123,10 @@ le rapport.
 
 ### Contrat
 
-Le lot 1 reste **seul éditeur** du contrat. P2 fournit un fragment OpenAPI
-(`platform/core-data/docs/openapi-import.fragment.yaml`) décrivant les deux opérations, les
-schémas de rapport et les erreurs. Le lot 1 l'intègre dans `contracts/source/` et régénère le
-contrat publié ; P2 ne modifie ni la source ni les fichiers générés.
+Le lot 1 reste **seul éditeur** du contrat. Le fragment OpenAPI décrivant les deux opérations,
+les schémas de rapport et les erreurs a été intégré dans
+`platform/core-data/contracts/source/referentiel.openapi.yaml`, puis le contrat publié et les types
+ont été régénérés ; P2 ne modifie ni la source ni les fichiers générés.
 
 ## Conséquences
 

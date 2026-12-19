@@ -5,7 +5,7 @@
 - **Opérations** : `POST /api/v1/core-data/imports/students`,
   `GET /api/v1/core-data/imports/{importId}`
 - **Rôle** : `administration` uniquement
-- **Contrat** : fragment `openapi-import.fragment.yaml`, à intégrer par le lot 1
+- **Contrat** : opérations d'import intégrées dans `contracts/source/referentiel.openapi.yaml` (v1.0.0)
 
 L'import permet à la scolarité de charger une liste d'étudiants en CSV, de la simuler (dry-run),
 puis de l'appliquer. Il réutilise la validation et la transaction étudiant + inscription du

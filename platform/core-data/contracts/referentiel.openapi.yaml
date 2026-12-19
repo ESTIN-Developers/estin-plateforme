@@ -919,61 +919,62 @@ paths:
           $ref: '#/components/responses/InternalError'
   /api/v1/core-data/imports/students:
     post:
-      operationId: importStudents
+      operationId: importStudentsCsv
       tags:
-        - Import
-      summary: Importer une liste d'étudiants en CSV
+        - Étudiants
+      summary: Importer des étudiants depuis un fichier CSV
       description: |
-        Importe un fichier CSV d'étudiants. Par défaut (`dryRun=true`), valide toutes les lignes et
-        renvoie les compteurs sans modifier les tables métier. Avec `dryRun=false`, crée ou met à
-        jour les étudiants par matricule ainsi que leur inscription annuelle. Le rôle
-        `administration` est requis.
+        Importe une liste d'étudiants au format CSV (5 000 lignes et 5 Mo au plus).
+        `dryRun=true` (défaut) valide et compte sans écrire dans les tables métier.
+        `mode=partial` (défaut) applique les lignes valides et ignore les autres ;
+        `mode=atomic` n'applique rien si une ligne est invalide. Le matricule est la clé
+        d'idempotence : rejouer le même fichier met à jour sans créer de doublon.
       x-estin-roles:
         - administration
       parameters:
-        - name: dryRun
-          in: query
-          required: false
-          description: '`true` (défaut) : simulation sans écriture métier ; `false` : application.'
-          schema:
-            type: boolean
-            default: true
-        - name: fileName
-          in: query
-          required: false
-          description: Nom logique du fichier importé, conservé dans le rapport.
-          schema:
-            type: string
-            maxLength: 255
-        - name: mode
-          in: query
-          required: false
-          description: '`partial` (défaut) applique les lignes valides ; `atomic` annule tout à la première erreur.'
-          schema:
-            type: string
-            enum:
-              - partial
-              - atomic
-            default: partial
+        - $ref: '#/components/parameters/ImportDryRun'
+        - $ref: '#/components/parameters/ImportMode'
+        - $ref: '#/components/parameters/ImportFileName'
       requestBody:
         required: true
         content:
           text/csv:
             schema:
               type: string
-              description: Contenu CSV des étudiants (en-têtes obligatoires, 5 000 lignes et 5 Mo au plus).
-            examples:
-              etudiants:
-                value: |
-                  registrationNumber;lastName;firstName;sex;birthDate;birthPlace;institutionalEmail;entryYear;academicYearId;cohortId;groupId;status
-                  2022-0001;Ouali;Karim;M;2003-07-01;Alger;karim.ouali@etu.estin.test;2022;au-2026-2027;pro-2026-3cs-ia;grp-2026-3cs-ia-g1;enrolled
+              description: |
+                CSV UTF-8, BOM toléré, séparateur `;` ou `,`, en-tête sur la première ligne.
+                Colonnes : `registrationNumber`, `lastName`, `firstName`, `lastNameAr`,
+                `firstNameAr`, `sex`, `birthDate`, `birthPlace`, `institutionalEmail`,
+                `entryYear`, `academicYearId`, `cohortId`, `groupId`, `status`.
+              maxLength: 5242880
       responses:
         '200':
-          description: Rapport d'import (dry-run ou application).
+          description: Rapport d'import (dry-run, application partielle ou échec atomique).
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ImportReportResponse'
+                $ref: '#/components/schemas/ImportReportEnvelope'
+              examples:
+                dryRun:
+                  value:
+                    data:
+                      id: imp-0001
+                      fileName: rentree-2026.csv
+                      dryRun: true
+                      mode: partial
+                      status: completed
+                      totalRows: 10
+                      createdRows: 8
+                      updatedRows: 1
+                      skippedRows: 1
+                      errorCount: 1
+                      errors:
+                        - line: 4
+                          column: cohortId
+                          code: COHORT_NOT_FOUND
+                          message: Promotion inconnue.
+                      createdAt: '2026-12-15T09:00:00.000Z'
+                      finishedAt: '2026-12-15T09:00:01.000Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -986,25 +987,23 @@ paths:
     get:
       operationId: getImportReport
       tags:
-        - Import
-      summary: Lire le rapport d'un import
-      description: Relit le rapport d'import enregistré. Le rôle `administration` est requis.
+        - Étudiants
+      summary: Relire le rapport d'un import
       x-estin-roles:
         - administration
       parameters:
         - name: importId
           in: path
           required: true
-          description: Identifiant du rapport d'import (`imp-XXXX`).
           schema:
-            $ref: '#/components/schemas/ImportId'
+            $ref: '#/components/schemas/ImportJobId'
       responses:
         '200':
-          description: Rapport d'import.
+          description: Rapport d'import enregistré.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ImportReportResponse'
+                $ref: '#/components/schemas/ImportReportEnvelope'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1298,6 +1297,27 @@ components:
         items:
           type: string
           maxLength: 40
+    ImportDryRun:
+      name: dryRun
+      in: query
+      description: '`true` (défaut) : valider et compter sans écrire dans les tables métier.'
+      schema:
+        type: boolean
+        default: true
+    ImportMode:
+      name: mode
+      in: query
+      description: '`partial` (défaut) : lignes valides appliquées ; `atomic` : tout ou rien.'
+      schema:
+        $ref: '#/components/schemas/ImportMode'
+    ImportFileName:
+      name: fileName
+      in: query
+      description: Nom de fichier conservé pour l'audit.
+      schema:
+        type: string
+        maxLength: 255
+        default: students.csv
   responses:
     ValidationFailed:
       description: Paramètre de requête ou de chemin invalide.
@@ -1527,11 +1547,6 @@ components:
       pattern: ^sal-[a-z0-9-]{2,20}$
       examples:
         - sal-c101
-    ImportId:
-      type: string
-      description: Identifiant d'un rapport d'import (`imp-XXXX`).
-      examples:
-        - imp-0001
     NotificationId:
       type: string
       description: Identifiant d'une notification in-app (`not-XXXX`).
@@ -2246,14 +2261,28 @@ components:
           type: boolean
         active:
           type: boolean
+    ImportJobId:
+      type: string
+      pattern: ^imp-[0-9]{4}$
+      examples:
+        - imp-0001
     ImportMode:
       type: string
-      description: '`partial` : applique les lignes valides ; `atomic` : tout ou rien.'
+      description: '`partial` : appliquer les lignes valides ; `atomic` : tout ou rien.'
       enum:
         - partial
         - atomic
-    ImportError:
+      default: partial
+    ImportJobStatus:
+      type: string
+      description: '`pending` : en cours ; `completed` : terminé ; `failed` : échec atomique.'
+      enum:
+        - pending
+        - completed
+        - failed
+    ImportRowError:
       type: object
+      description: Erreur rattachée à une ligne du fichier source.
       additionalProperties: false
       required:
         - line
@@ -2264,33 +2293,59 @@ components:
         line:
           type: integer
           minimum: 1
-          description: Numéro de ligne dans le fichier (1 = première ligne de données).
+          description: Numéro de ligne du fichier (l'en-tête est la ligne 1).
         column:
           type: string
-          description: Nom de la colonne concernée, ou chaîne vide pour une erreur de fichier.
+          description: Nom de colonne concerné, ou chaîne vide pour une erreur de ligne.
         code:
           type: string
-          description: Code d'erreur lisible (ex. `REQUIRED`, `INVALID_FORMAT`, `UNKNOWN_COHORT`).
+          description: Code stable documenté dans `docs/import-etudiants.md`.
+          enum:
+            - REQUIRED
+            - FORMAT
+            - NOT_ALLOWED
+            - INCOMPLETE_ROW
+            - TOO_MANY_COLUMNS
+            - REGISTRATION_YEAR_MISMATCH
+            - DUPLICATE_IN_FILE
+            - ACADEMIC_YEAR_NOT_FOUND
+            - COHORT_NOT_FOUND
+            - COHORT_YEAR_MISMATCH
+            - GROUP_NOT_FOUND
+            - GROUP_COHORT_MISMATCH
+            - EMAIL_CONFLICT
+            - UNEXPECTED
         message:
           type: string
-          description: Message d'erreur en français.
     ImportReport:
       type: object
       additionalProperties: false
       required:
         - id
+        - fileName
         - dryRun
+        - mode
+        - status
         - totalRows
         - createdRows
         - updatedRows
         - skippedRows
         - errorCount
         - errors
+        - createdAt
+        - finishedAt
       properties:
         id:
-          $ref: '#/components/schemas/ImportId'
+          $ref: '#/components/schemas/ImportJobId'
+        fileName:
+          type: string
+          maxLength: 255
         dryRun:
           type: boolean
+        mode:
+          $ref: '#/components/schemas/ImportMode'
+        status:
+          $ref: '#/components/schemas/ImportJobStatus'
         totalRows:
           type: integer
           minimum: 0
@@ -2309,8 +2364,16 @@ components:
         errors:
           type: array
           items:
-            $ref: '#/components/schemas/ImportError'
-    ImportReportResponse:
+            $ref: '#/components/schemas/ImportRowError'
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    ImportReportEnvelope:
       type: object
       additionalProperties: false
       required:

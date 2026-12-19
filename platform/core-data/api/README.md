@@ -224,7 +224,7 @@ démonstration sera branché dans le script par le lot 1. Les notifications rel�
 ## Liens
 
 - Contrat : `platform/core-data/contracts/referentiel.openapi.yaml`
-- Fragment d'import à intégrer par le lot 1 : `platform/core-data/docs/openapi-import.fragment.yaml`
+- Contrat : `platform/core-data/contracts/source/referentiel.openapi.yaml` (fragment d'import intégré)
 - Modèle et conventions : `platform/core-data/docs/`
 - Import CSV : `platform/core-data/docs/import-etudiants.md`
 - Nouveautés et exemples : `platform/core-data/NOTES-DE-VERSION.md` (§ 0.5.0)
