@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { configureApp } from '@estin/shell-nest';
 import {
@@ -25,7 +26,8 @@ export async function createTestApp(): Promise<TestApp> {
     imports: [AppModule.forRoot(tokens.moduleOptions)],
   }).compile();
 
-  const app = moduleRef.createNestApplication();
+  const app = moduleRef.createNestApplication<NestExpressApplication>({ rawBody: true });
+  app.useBodyParser('text', { type: ['text/csv', 'text/plain'], limit: '6mb' });
   configureApp(app);
   app.setGlobalPrefix(PREFIX.replace(/^\//, ''));
   await app.init();
