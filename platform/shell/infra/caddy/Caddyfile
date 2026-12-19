@@ -8,15 +8,8 @@
 	# Traçabilité : un X-Request-Id par requête, s'il n'est pas déjà fourni.
 	request_header ?X-Request-Id {http.request.uuid}
 
-	# Référentiel (P2) : mock Prism tant que le noyau n'est pas dans l'application hôte.
-	handle /api/v1/core-data/* {
-		reverse_proxy {$CORE_DATA_UPSTREAM}
-	}
-
-	# API : application NestJS hôte.
-	handle /api/* {
-		reverse_proxy {$API_UPSTREAM}
-	}
+	# /api/* passe par la coque, qui y ajoute le jeton de la session et relaie vers l'API hôte
+	# (platform/shell/web/src/app/api/v1/[...path]/route.ts) ; un Authorization reçu est transmis.
 
 	# Keycloak (pages de connexion, OIDC). L'émetteur des jetons reste http://localhost:8080/realms/estin.
 	handle_path /auth/* {
