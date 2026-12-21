@@ -47,7 +47,8 @@ const tokens = createTestTokenIssuer();
 const moduleRef = await Test.createTestingModule({
   imports: [AppModule.forRoot(tokens.moduleOptions)],
 }).compile();
-const app = moduleRef.createNestApplication();
+const app = moduleRef.createNestApplication({ rawBody: true });
+app.useBodyParser('text', { type: ['text/csv', 'text/plain'], limit: '6mb' });
 configureApp(app);
 app.setGlobalPrefix(PREFIX.replace(/^\//, ''));
 await app.listen(0, '127.0.0.1');
@@ -93,6 +94,7 @@ async function cleanupDemoData() {
   await prisma.teacher.deleteMany({
     where: { institutionalEmail: { endsWith: DEMO_DOMAIN } },
   });
+  await prisma.importJob.deleteMany({ where: { fileName: 'demo-import.csv' } });
   await prisma.room.deleteMany({
     where: { OR: [{ code: { startsWith: 'DEMO-' } }, { id: 'sal-demo-1' }] },
   });
@@ -365,8 +367,60 @@ try {
     `404 RESOURCE_NOT_FOUND sur identifiant inconnu (recu ${notFound.status})`,
   );
 
+  console.log('\n6. Import CSV des ?tudiants (lot 2) : simulation puis application.');
+  const csvHeader =
+    'registrationNumber;lastName;firstName;sex;birthDate;birthPlace;institutionalEmail;entryYear;academicYearId;cohortId;groupId;status';
+  const csvRows = [
+    '2026-9601;Demo;Import;F;2004-05-06;Oran;import.demo1' +
+      DEMO_DOMAIN +
+      ';2026;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled',
+    '2026-9602;Demo;Import;M;2003-09-10;Alger;import.demo2' +
+      DEMO_DOMAIN +
+      ';2026;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled',
+  ];
+  const importCsv = async (query) => {
+    const response = await fetch(`${baseUrl}/imports/students${query}`, {
+      method: 'POST',
+      headers: { Authorization: admin, 'Content-Type': 'text/csv; charset=utf-8' },
+      body: [csvHeader, ...csvRows].join('\n'),
+    });
+    return { status: response.status, body: await response.json() };
+  };
+  const demoImportCount = () =>
+    prisma.student.count({
+      where: {
+        institutionalEmail: { endsWith: DEMO_DOMAIN },
+        registrationNumber: { startsWith: '2026-96' },
+      },
+    });
+
+  const dryRun = await importCsv('?fileName=demo-import.csv');
+  check(
+    dryRun.status === 200 &&
+      dryRun.body.data?.dryRun === true &&
+      dryRun.body.data?.createdRows === 2,
+    `dry-run : 2 lignes valides simul?es (recu ${dryRun.status})`,
+  );
+  check((await demoImportCount()) === 0, 'dry-run : aucune fiche ?tudiante cr??e');
+
+  const applied = await importCsv('?fileName=demo-import.csv&dryRun=false');
+  check(
+    applied.status === 200 &&
+      applied.body.data?.dryRun === false &&
+      applied.body.data?.createdRows === 2 &&
+      applied.body.data?.status === 'completed',
+    `application : 2 ?tudiants cr??s, rapport completed (recu ${applied.status})`,
+  );
+  check((await demoImportCount()) === 2, 'base : 2 fiches ?tudiantes pr?sentes apr?s application');
+
+  const report = await call('GET', `/imports/${applied.body.data?.id}`, { token: admin });
+  check(
+    report.status === 200 && report.body?.data?.id === applied.body.data?.id,
+    `GET /imports/{importId} relit le rapport (recu ${report.status})`,
+  );
+
   console.log(
-    '\n6. Lots 2 et 3 (import CSV, notifications, fichiers) : non disponibles dans le lot 1 — a brancher avant le gel.',
+    '\n7. Lots 3 et 4 (qualit?, notifications, fichiers) : non int?gr?s dans cette d?mo.',
   );
 } catch (error) {
   failures += 1;
