@@ -90,9 +90,10 @@ export function AdminDefensePage({ params }: ModulePageProps) {
         <>
           {outcome && !done && (
             <Alert tone="success" title={outcome} ref={outcomeRef}>
-              {studentOf(defense)} soutient le {defenseWhen(defense)}, salle{' '}
-              {defense.room.label ?? defense.room.id}. Un avis a été envoyé à l&apos;étudiant et aux
-              trois membres du jury.
+              {/* Libellés « Salle de TP C101 », « Amphithéâtre A » : sans « salle » devant. */}
+              {studentOf(defense)} soutient le {defenseWhen(defense)} (
+              {defense.room.label ?? defense.room.id}). Un avis a été envoyé à l&apos;étudiant et
+              aux trois membres du jury.
             </Alert>
           )}
           {done && (

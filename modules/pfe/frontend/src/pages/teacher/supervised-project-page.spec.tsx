@@ -71,6 +71,14 @@ describe('dossier d’un étudiant encadré', () => {
     await findAlert('info', "L'étudiant doit encore déposer\u00a0: rapport de plagiat.");
   });
 
+  it('soutenance : « Pas encore possible » tant que le dossier est incomplet, comme la liste', async () => {
+    renderPage();
+    const summary = await screen.findByRole('table', { name: 'Dossier encadré' });
+    const row = within(summary).getByText('Soutenance').closest('tr');
+    expect(row?.textContent).toContain('Pas encore possible');
+    expect(row?.textContent).not.toContain('À programmer');
+  });
+
   it('dépose l’autorisation de soutenance avec l’attestation', async () => {
     vi.mocked(api.getProject).mockResolvedValue(withoutAuthorization);
     vi.mocked(api.uploadProjectDocument).mockResolvedValue(projectDocument());

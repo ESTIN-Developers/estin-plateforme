@@ -11,7 +11,11 @@ import { JuriesService } from './juries.service.js';
  * → statut du contrat ; puis validation (422) avant tout appel au service.
  */
 
-const ELIGIBILITY = { teacherId: 'ens-0002', allowed: false };
+const ELIGIBILITY = {
+  teacherId: 'ens-0002',
+  teacher: { id: 'ens-0002', firstName: 'Rayan', lastName: 'Yahiaoui' },
+  allowed: false,
+};
 
 const juries = {
   listEligibility: vi.fn(async () => ({ data: [ELIGIBILITY] })),

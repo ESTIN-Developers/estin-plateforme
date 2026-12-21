@@ -98,7 +98,9 @@ describe('soutenance (scolarité)', () => {
     window.history.replaceState(null, '', `/pfe/administration/soutenances/${REF}?programmee=1`);
     renderPage();
     const alert = await findAlert('success', 'Soutenance programmée');
-    expect(alert.textContent).toContain('Yacine Haddad soutient le 15/06/2099 de 09:00 à 10:00');
+    expect(alert.textContent).toContain(
+      'Yacine Haddad soutient le 15/06/2099 de 09:00 à 10:00 (Salle C101).',
+    );
     // Arrivée sur la page après l'enregistrement : le focus est sur la confirmation (N-2).
     await waitFor(() => expect(document.activeElement).toBe(alert));
   });

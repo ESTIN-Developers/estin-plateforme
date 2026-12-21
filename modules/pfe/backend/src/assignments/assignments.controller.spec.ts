@@ -282,7 +282,7 @@ describe('API /api/v1/pfe/assignments (accès)', () => {
       ]);
       expectFields(
         await call('post', '/3/cancellation', ACCOUNTS.administration, { reason: '  Ok  ' }),
-        [{ path: 'reason', rule: 'MIN_LENGTH', message: "Écrivez le motif de l'annulation." }],
+        [{ path: 'reason', rule: 'MIN_LENGTH', message: 'Le motif fait au moins 5 caractères.' }],
       );
       expectFields(
         await call('post', '/3/cancellation', ACCOUNTS.administration, { reason: 'M'.repeat(501) }),

@@ -1,7 +1,7 @@
 import { Logger, type INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { localInstant, pfeTimeZone } from '../common/dates.js';
+import { localDay, localInstant, localTime, pfeTimeZone } from '../common/dates.js';
 import type { PfePrismaService } from '../database/pfe-prisma.service.js';
 import type { CategorieJournal } from '../generated/prisma/client.js';
 import { createPfeTestApp } from '../testing/create-pfe-test-app.js';
@@ -339,7 +339,9 @@ describe('journal des opérations (base réelle)', () => {
       expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
       expect(res.headers['content-disposition']).toBe('attachment; filename="journal_pfe.csv"');
       expect(res.text.startsWith('\uFEFF')).toBe(true);
-      const at = (key: string) => seed(key).createdAt.toISOString();
+      // Heure de l'établissement, comme à l'écran (et non l'instant UTC).
+      const at = (key: string) =>
+        `${localDay(seed(key).createdAt, timeZone)} ${localTime(seed(key).createdAt, timeZone)}`;
       expect(lines(res.text.slice(1))).toEqual([
         CSV_HEADER,
         `"${at('E5')}";"${UNKNOWN_TEACHER}";"Enseignant";"Soutenance programmée";"PFE-2027-002 · etu-0001";"S-0002 · 15 juin 2027"`,
@@ -355,7 +357,8 @@ describe('journal des opérations (base réelle)', () => {
       const res = await get('/export?category=subject&since=2026-12-01').expect(200);
       expect(lines(res.text.slice(1))).toEqual([
         CSV_HEADER,
-        `"${seed('E2').createdAt.toISOString()}";"${ADMIN}";"Administration";"Sujet validé";"PFE-2027-001";"Domaine vérifié"`,
+        // E2 : le 1er décembre à 00:30, heure de l'établissement (30 novembre à 23:30 UTC).
+        `"2026-12-01 00:30";"${ADMIN}";"Administration";"Sujet validé";"PFE-2027-001";"Domaine vérifié"`,
       ]);
 
       const none = await get('/export?q=introuvable').expect(200);

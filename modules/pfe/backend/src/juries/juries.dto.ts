@@ -1,4 +1,5 @@
 import { PatternParamPipe, rules, type BodyRules } from '../common/validation.js';
+import type { PersonView } from '../subjects/subjects.dto.js';
 
 /**
  * Corps, paramètres et réponses des routes des jurys (contrat : tag `juries`, schéma
@@ -10,6 +11,8 @@ import { PatternParamPipe, rules, type BodyRules } from '../common/validation.js
 /** Décision de la scolarité pour un enseignant ; sans ligne, il est éligible. */
 export interface JuryEligibilityView {
   teacherId: string;
+  /** L'enseignant, avec ses noms lus dans le référentiel (`null` si P2 est injoignable). */
+  teacher: PersonView;
   allowed: boolean;
 }
 

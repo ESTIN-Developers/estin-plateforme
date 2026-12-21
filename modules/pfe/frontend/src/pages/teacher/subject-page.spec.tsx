@@ -59,10 +59,10 @@ describe('sujet de l’enseignant', () => {
     expect(rows).toHaveLength(3);
     expect(rows[1]?.textContent).toContain('Sujet validé');
     expect(rows[1]?.textContent).toContain('Publié aux étudiants');
-    // Colonne « Par » : opération automatique, « — » ; personnel administratif, son identifiant.
+    // Colonne « Par » : opération automatique, « — » ; personnel administratif, « Scolarité (…) ».
     expect(rows.map((row) => within(row).getAllByRole('cell')[2]?.textContent)).toEqual([
       '—',
-      'adm-0001',
+      'Scolarité (adm-0001)',
       'Samia Belkacem',
     ]);
     expect(api.getSubject).toHaveBeenCalledWith('PFE-2027-014');

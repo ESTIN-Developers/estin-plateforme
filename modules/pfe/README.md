@@ -11,8 +11,8 @@
   bibliothèques serveur `@estin/shell-nest` et `@estin/shell-errors`.
 - **Préfixe d'API** : `/api/v1/pfe`
 - **Schéma PostgreSQL** : `pfe` (13 tables, aucun autre schéma lu ni écrit)
-- **Version** : 0.3.0 (2026-12-19), voir [NOTES-DE-VERSION.md](NOTES-DE-VERSION.md) (contrat d'API :
-  0.2.2, inchangé)
+- **Version** : 0.3.1 (2026-12-21), voir [NOTES-DE-VERSION.md](NOTES-DE-VERSION.md) (contrat d'API :
+  0.3.0)
 
 > **Dépend d'une demande à P3** : la coque ne transmet pas encore le jeton de la session aux appels
 > `/api/v1/…` des pages. Tant que ce n'est pas fait, les pages s'affichent mais l'API répond
