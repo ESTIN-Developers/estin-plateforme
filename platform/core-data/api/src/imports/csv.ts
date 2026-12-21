@@ -183,7 +183,7 @@ export function parseStudentsCsv(input: string): CsvParseResult {
     });
   }
   if (headers.length === 0 || headers.every((h) => h.length === 0)) {
-    errors.push({ line: 1, code: 'REQUIRED', message: 'La ligne d\'en-tête est vide.' });
+    errors.push({ line: 1, code: 'REQUIRED', message: "La ligne d'en-tête est vide." });
   }
   if (errors.length > 0) {
     return { headers, rows: [], delimiter, errors };
@@ -214,7 +214,11 @@ export function parseStudentsCsv(input: string): CsvParseResult {
   }
 
   if (rows.length === 0 && errors.length === 0) {
-    errors.push({ line: 1, code: 'REQUIRED', message: 'Le fichier CSV ne contient aucune ligne de données.' });
+    errors.push({
+      line: 1,
+      code: 'REQUIRED',
+      message: 'Le fichier CSV ne contient aucune ligne de données.',
+    });
   }
 
   return { headers, rows, errors, delimiter };

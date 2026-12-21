@@ -74,7 +74,19 @@ components:
   schemas:
     ImportReport:
       type: object
-      required: [id, dryRun, mode, status, totalRows, createdRows, updatedRows, skippedRows, errorCount, errors]
+      required:
+        [
+          id,
+          dryRun,
+          mode,
+          status,
+          totalRows,
+          createdRows,
+          updatedRows,
+          skippedRows,
+          errorCount,
+          errors,
+        ]
       properties:
         id: { type: string, pattern: '^imp-[0-9]{4}$', example: imp-0001 }
         dryRun: { type: boolean }
@@ -95,5 +107,9 @@ components:
       properties:
         line: { type: integer, minimum: 0 }
         column: { type: string }
-        code: { type: string, enum: [REQUIRED, TYPE, FORMAT, MIN_LENGTH, MAX_LENGTH, MINIMUM, MAXIMUM, NOT_ALLOWED] }
+        code:
+          {
+            type: string,
+            enum: [REQUIRED, TYPE, FORMAT, MIN_LENGTH, MAX_LENGTH, MINIMUM, MAXIMUM, NOT_ALLOWED],
+          }
         message: { type: string }

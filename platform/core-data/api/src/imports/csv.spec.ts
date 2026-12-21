@@ -46,7 +46,9 @@ describe('parseStudentsCsv', () => {
     const csv = 'registrationNumber;lastName;firstName\n2024-9001;Ait Ali;Nora';
     const result = parseStudentsCsv(csv);
     expect(result.rows).toEqual([]);
-    expect(result.errors.some((e) => e.code === 'REQUIRED' && e.message.includes('sex'))).toBe(true);
+    expect(result.errors.some((e) => e.code === 'REQUIRED' && e.message.includes('sex'))).toBe(
+      true,
+    );
   });
 
   it('signale une colonne en trop sur une ligne', () => {

@@ -76,15 +76,20 @@ function parseBoolean(value: unknown, name: string, def: boolean): boolean {
   if (value === 'true' || value === true) return true;
   if (value === 'false' || value === false) return false;
   badRequest(`Le paramètre ${name} doit valoir true ou false.`, {
-    fields: [{ path: `query.${name}`, rule: 'TYPE', message: 'La valeur doit être true ou false.' }],
+    fields: [
+      { path: `query.${name}`, rule: 'TYPE', message: 'La valeur doit être true ou false.' },
+    ],
   });
 }
 
 function parseMode(value: unknown): ImportMode {
-  if (value === undefined || value === null || value === '' || value === 'partial') return 'partial';
+  if (value === undefined || value === null || value === '' || value === 'partial')
+    return 'partial';
   if (value === 'atomic') return 'atomic';
   badRequest('Le paramètre mode est invalide.', {
-    fields: [{ path: 'query.mode', rule: 'NOT_ALLOWED', message: 'Valeurs possibles : partial, atomic.' }],
+    fields: [
+      { path: 'query.mode', rule: 'NOT_ALLOWED', message: 'Valeurs possibles : partial, atomic.' },
+    ],
   });
 }
 
@@ -92,14 +97,26 @@ function parseFileName(value: unknown): string | null {
   if (value === undefined || value === null || value === '') return null;
   if (typeof value !== 'string') {
     badRequest('Le paramètre fileName est invalide.', {
-      fields: [{ path: 'query.fileName', rule: 'TYPE', message: 'Le nom de fichier doit être une chaîne.' }],
+      fields: [
+        {
+          path: 'query.fileName',
+          rule: 'TYPE',
+          message: 'Le nom de fichier doit être une chaîne.',
+        },
+      ],
     });
   }
   const name = value.trim();
   if (name.length === 0) return null;
   if (name.length > 255) {
     badRequest('Le paramètre fileName est trop long.', {
-      fields: [{ path: 'query.fileName', rule: 'MAX_LENGTH', message: 'Le nom de fichier doit contenir au plus 255 caractères.' }],
+      fields: [
+        {
+          path: 'query.fileName',
+          rule: 'MAX_LENGTH',
+          message: 'Le nom de fichier doit contenir au plus 255 caractères.',
+        },
+      ],
     });
   }
   return name;
@@ -116,11 +133,22 @@ function parseDate(value: string): Date | null {
   const month = Number(match[2]);
   const day = Number(match[3]);
   const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  )
+    return null;
   return date;
 }
 
-function pushError(errors: ImportRowError[], line: number, column: string, code: string, message: string): void {
+function pushError(
+  errors: ImportRowError[],
+  line: number,
+  column: string,
+  code: string,
+  message: string,
+): void {
   errors.push({ line, column, code, message });
 }
 
@@ -128,7 +156,11 @@ function pushError(errors: ImportRowError[], line: number, column: string, code:
 export class ImportsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async importStudents(body: unknown, query: Record<string, unknown>, user: AuthenticatedUser): Promise<ImportReport> {
+  async importStudents(
+    body: unknown,
+    query: Record<string, unknown>,
+    user: AuthenticatedUser,
+  ): Promise<ImportReport> {
     const raw = asTextBody(body);
     const size = Buffer.byteLength(raw, 'utf8');
     if (size > MAX_BYTES) {
@@ -150,9 +182,18 @@ export class ImportsService {
     }));
 
     if (parsed.rows.length > MAX_ROWS) {
-      badRequest(`Le fichier contient trop de lignes (${parsed.rows.length}). Maximum : ${MAX_ROWS}.`, {
-        fields: [{ path: 'file', rule: 'MAX_LENGTH', message: `Le fichier doit contenir au plus ${MAX_ROWS} lignes de données.` }],
-      });
+      badRequest(
+        `Le fichier contient trop de lignes (${parsed.rows.length}). Maximum : ${MAX_ROWS}.`,
+        {
+          fields: [
+            {
+              path: 'file',
+              rule: 'MAX_LENGTH',
+              message: `Le fichier doit contenir au plus ${MAX_ROWS} lignes de données.`,
+            },
+          ],
+        },
+      );
     }
 
     // Erreurs structurelles (en-tête manquant / fichier vide / format global) : refus 422.
@@ -191,7 +232,8 @@ export class ImportsService {
         const status = get('status');
 
         const req = (name: string, value: string) => {
-          if (value.length === 0) pushError(errors, row.line, name, 'REQUIRED', 'Ce champ est obligatoire.');
+          if (value.length === 0)
+            pushError(errors, row.line, name, 'REQUIRED', 'Ce champ est obligatoire.');
         };
         req('registrationNumber', reg);
         req('lastName', lastName);
@@ -207,21 +249,49 @@ export class ImportsService {
         req('status', status);
 
         if (reg.length > 0 && !/^[0-9]{4}-[0-9]{4}$/.test(reg)) {
-          pushError(errors, row.line, 'registrationNumber', 'FORMAT', 'Le matricule doit être au format AAAA-NNNN.');
+          pushError(
+            errors,
+            row.line,
+            'registrationNumber',
+            'FORMAT',
+            'Le matricule doit être au format AAAA-NNNN.',
+          );
         }
         let entryYear = Number.NaN;
         if (entryYearRaw.length > 0) {
           if (!/^[0-9]{4}$/.test(entryYearRaw)) {
-            pushError(errors, row.line, 'entryYear', 'TYPE', "L'année d'entrée doit être un entier à 4 chiffres.");
+            pushError(
+              errors,
+              row.line,
+              'entryYear',
+              'TYPE',
+              "L'année d'entrée doit être un entier à 4 chiffres.",
+            );
           } else {
             entryYear = Number(entryYearRaw);
             if (entryYear < 2000 || entryYear > 2100) {
-              pushError(errors, row.line, 'entryYear', 'MINIMUM', "L'année d'entrée doit être comprise entre 2000 et 2100.");
+              pushError(
+                errors,
+                row.line,
+                'entryYear',
+                'MINIMUM',
+                "L'année d'entrée doit être comprise entre 2000 et 2100.",
+              );
             }
           }
         }
-        if (/^[0-9]{4}-[0-9]{4}$/.test(reg) && Number.isInteger(entryYear) && reg.slice(0, 4) !== String(entryYear)) {
-          pushError(errors, row.line, 'entryYear', 'FORMAT', "L'année d'entrée doit correspondre aux 4 premiers chiffres du matricule.");
+        if (
+          /^[0-9]{4}-[0-9]{4}$/.test(reg) &&
+          Number.isInteger(entryYear) &&
+          reg.slice(0, 4) !== String(entryYear)
+        ) {
+          pushError(
+            errors,
+            row.line,
+            'entryYear',
+            'FORMAT',
+            "L'année d'entrée doit correspondre aux 4 premiers chiffres du matricule.",
+          );
         }
         if (sex.length > 0 && !SEXES.includes(sex as (typeof SEXES)[number])) {
           pushError(errors, row.line, 'sex', 'NOT_ALLOWED', 'Valeurs possibles : F, M.');
@@ -230,25 +300,74 @@ export class ImportsService {
         if (birthDateRaw.length > 0) {
           birthDate = parseDate(birthDateRaw);
           if (birthDate === null) {
-            pushError(errors, row.line, 'birthDate', 'FORMAT', 'La date doit être au format AAAA-MM-JJ et être valide.');
+            pushError(
+              errors,
+              row.line,
+              'birthDate',
+              'FORMAT',
+              'La date doit être au format AAAA-MM-JJ et être valide.',
+            );
           } else {
             const today = new Date();
-            const todayUtc = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
-            if (birthDate.getTime() > todayUtc.getTime()) pushError(errors, row.line, 'birthDate', 'MAXIMUM', 'La date ne peut pas être dans le futur.');
-            if (birthDate.getTime() < Date.UTC(1900, 0, 1)) pushError(errors, row.line, 'birthDate', 'MINIMUM', 'La date ne peut pas être antérieure à 1900.');
+            const todayUtc = new Date(
+              Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
+            );
+            if (birthDate.getTime() > todayUtc.getTime())
+              pushError(
+                errors,
+                row.line,
+                'birthDate',
+                'MAXIMUM',
+                'La date ne peut pas être dans le futur.',
+              );
+            if (birthDate.getTime() < Date.UTC(1900, 0, 1))
+              pushError(
+                errors,
+                row.line,
+                'birthDate',
+                'MINIMUM',
+                'La date ne peut pas être antérieure à 1900.',
+              );
           }
         }
         if (email.length > 0 && !isEmail(email)) {
-          pushError(errors, row.line, 'institutionalEmail', 'FORMAT', 'Adresse électronique invalide.');
+          pushError(
+            errors,
+            row.line,
+            'institutionalEmail',
+            'FORMAT',
+            'Adresse électronique invalide.',
+          );
         }
-        if (status.length > 0 && !STUDENT_STATUSES.includes(status as (typeof STUDENT_STATUSES)[number])) {
-          pushError(errors, row.line, 'status', 'NOT_ALLOWED', 'Valeurs possibles : enrolled, suspended, withdrawn, graduated.');
+        if (
+          status.length > 0 &&
+          !STUDENT_STATUSES.includes(status as (typeof STUDENT_STATUSES)[number])
+        ) {
+          pushError(
+            errors,
+            row.line,
+            'status',
+            'NOT_ALLOWED',
+            'Valeurs possibles : enrolled, suspended, withdrawn, graduated.',
+          );
         }
         if (academicYearId.length > 0 && !CORE_DATA_ID_PATTERNS.academicYear.test(academicYearId)) {
-          pushError(errors, row.line, 'academicYearId', 'FORMAT', "L'identifiant d'année universitaire est invalide.");
+          pushError(
+            errors,
+            row.line,
+            'academicYearId',
+            'FORMAT',
+            "L'identifiant d'année universitaire est invalide.",
+          );
         }
         if (cohortId.length > 0 && !CORE_DATA_ID_PATTERNS.cohort.test(cohortId)) {
-          pushError(errors, row.line, 'cohortId', 'FORMAT', "L'identifiant de promotion est invalide.");
+          pushError(
+            errors,
+            row.line,
+            'cohortId',
+            'FORMAT',
+            "L'identifiant de promotion est invalide.",
+          );
         }
         if (groupId.length > 0 && !CORE_DATA_ID_PATTERNS.group.test(groupId)) {
           pushError(errors, row.line, 'groupId', 'FORMAT', "L'identifiant de groupe est invalide.");
@@ -257,7 +376,13 @@ export class ImportsService {
         if (reg.length > 0) {
           const prev = seenReg.get(reg);
           if (prev !== undefined) {
-            pushError(errors, row.line, 'registrationNumber', 'NOT_ALLOWED', `Matricule en doublon dans le fichier (déjà présent ligne ${prev}).`);
+            pushError(
+              errors,
+              row.line,
+              'registrationNumber',
+              'NOT_ALLOWED',
+              `Matricule en doublon dans le fichier (déjà présent ligne ${prev}).`,
+            );
           } else {
             seenReg.set(reg, row.line);
           }
@@ -265,7 +390,13 @@ export class ImportsService {
         if (email.length > 0) {
           const prev = seenEmail.get(email);
           if (prev !== undefined) {
-            pushError(errors, row.line, 'institutionalEmail', 'NOT_ALLOWED', `Adresse électronique en doublon dans le fichier (déjà présente ligne ${prev}).`);
+            pushError(
+              errors,
+              row.line,
+              'institutionalEmail',
+              'NOT_ALLOWED',
+              `Adresse électronique en doublon dans le fichier (déjà présente ligne ${prev}).`,
+            );
           } else {
             seenEmail.set(email, row.line);
           }
@@ -303,10 +434,22 @@ export class ImportsService {
 
       const [years, cohorts, groups, existingByReg, existingByEmail] = await Promise.all([
         this.prisma.academicYear.findMany({ where: { id: { in: yearIds } }, select: { id: true } }),
-        this.prisma.cohort.findMany({ where: { id: { in: cohortIds } }, select: { id: true, academicYearId: true } }),
-        this.prisma.group.findMany({ where: { id: { in: groupIds } }, select: { id: true, cohortId: true } }),
-        this.prisma.student.findMany({ where: { registrationNumber: { in: regNos } }, select: { id: true, registrationNumber: true, institutionalEmail: true } }),
-        this.prisma.student.findMany({ where: { institutionalEmail: { in: emails } }, select: { id: true, registrationNumber: true, institutionalEmail: true } }),
+        this.prisma.cohort.findMany({
+          where: { id: { in: cohortIds } },
+          select: { id: true, academicYearId: true },
+        }),
+        this.prisma.group.findMany({
+          where: { id: { in: groupIds } },
+          select: { id: true, cohortId: true },
+        }),
+        this.prisma.student.findMany({
+          where: { registrationNumber: { in: regNos } },
+          select: { id: true, registrationNumber: true, institutionalEmail: true },
+        }),
+        this.prisma.student.findMany({
+          where: { institutionalEmail: { in: emails } },
+          select: { id: true, registrationNumber: true, institutionalEmail: true },
+        }),
       ]);
       const yearSet = new Set(years.map((y) => y.id));
       const cohortMap = new Map(cohorts.map((c) => [c.id, c]));
@@ -316,18 +459,45 @@ export class ImportsService {
 
       for (const c of candidates) {
         const before = errors.length;
-        if (!yearSet.has(c.academicYearId)) pushError(errors, c.line, 'academicYearId', 'NOT_ALLOWED', 'Année universitaire inconnue.');
+        if (!yearSet.has(c.academicYearId))
+          pushError(
+            errors,
+            c.line,
+            'academicYearId',
+            'NOT_ALLOWED',
+            'Année universitaire inconnue.',
+          );
         const cohort = cohortMap.get(c.cohortId);
         if (!cohort) pushError(errors, c.line, 'cohortId', 'NOT_ALLOWED', 'Promotion inconnue.');
-        else if (cohort.academicYearId !== c.academicYearId) pushError(errors, c.line, 'cohortId', 'NOT_ALLOWED', "La promotion n'appartient pas à cette année universitaire.");
+        else if (cohort.academicYearId !== c.academicYearId)
+          pushError(
+            errors,
+            c.line,
+            'cohortId',
+            'NOT_ALLOWED',
+            "La promotion n'appartient pas à cette année universitaire.",
+          );
         const group = groupMap.get(c.groupId);
         if (!group) pushError(errors, c.line, 'groupId', 'NOT_ALLOWED', 'Groupe inconnu.');
-        else if (group.cohortId !== c.cohortId) pushError(errors, c.line, 'groupId', 'NOT_ALLOWED', "Le groupe n'appartient pas à cette promotion.");
+        else if (group.cohortId !== c.cohortId)
+          pushError(
+            errors,
+            c.line,
+            'groupId',
+            'NOT_ALLOWED',
+            "Le groupe n'appartient pas à cette promotion.",
+          );
 
         const existingReg = byReg.get(c.registrationNumber);
         const existingEmail = byEmail.get(c.institutionalEmail);
         if (existingEmail && (!existingReg || existingEmail.id !== existingReg.id)) {
-          pushError(errors, c.line, 'institutionalEmail', 'NOT_ALLOWED', "L'adresse électronique est déjà utilisée par un autre étudiant.");
+          pushError(
+            errors,
+            c.line,
+            'institutionalEmail',
+            'NOT_ALLOWED',
+            "L'adresse électronique est déjà utilisée par un autre étudiant.",
+          );
         }
         // keep existingReg for upsert; email conflict with a different student is the only hard conflict.
         if (errors.length === before) validCandidateLines.add(c.line);
@@ -338,7 +508,8 @@ export class ImportsService {
     const totalRows = parsed.rows.length;
     const errorCount = errors.length;
 
-    const applyRows = mode === 'atomic' ? (errorCount === 0 ? validCandidates : []) : validCandidates;
+    const applyRows =
+      mode === 'atomic' ? (errorCount === 0 ? validCandidates : []) : validCandidates;
     const skippedRows = totalRows - applyRows.length;
 
     if (dryRun) {
@@ -346,7 +517,10 @@ export class ImportsService {
       let updatedRows = 0;
       if (applyRows.length > 0) {
         const regs = applyRows.map((c) => c.registrationNumber);
-        const existing = await this.prisma.student.findMany({ where: { registrationNumber: { in: regs } }, select: { registrationNumber: true } });
+        const existing = await this.prisma.student.findMany({
+          where: { registrationNumber: { in: regs } },
+          select: { registrationNumber: true },
+        });
         const existingSet = new Set(existing.map((s) => s.registrationNumber));
         for (const c of applyRows) {
           if (existingSet.has(c.registrationNumber)) updatedRows += 1;
@@ -405,7 +579,10 @@ export class ImportsService {
         let created = 0;
         let updated = 0;
         const regs = applyRows.map((c) => c.registrationNumber);
-        const existing = await tx.student.findMany({ where: { registrationNumber: { in: regs } }, select: { id: true, registrationNumber: true } });
+        const existing = await tx.student.findMany({
+          where: { registrationNumber: { in: regs } },
+          select: { id: true, registrationNumber: true },
+        });
         const existingByReg = new Map(existing.map((s) => [s.registrationNumber, s]));
         for (const c of applyRows) {
           const found = existingByReg.get(c.registrationNumber);
@@ -425,8 +602,16 @@ export class ImportsService {
               },
             });
             await tx.enrollment.upsert({
-              where: { studentId_academicYearId: { studentId: found.id, academicYearId: c.academicYearId } },
-              create: { studentId: found.id, academicYearId: c.academicYearId, cohortId: c.cohortId, groupId: c.groupId, status: c.status },
+              where: {
+                studentId_academicYearId: { studentId: found.id, academicYearId: c.academicYearId },
+              },
+              create: {
+                studentId: found.id,
+                academicYearId: c.academicYearId,
+                cohortId: c.cohortId,
+                groupId: c.groupId,
+                status: c.status,
+              },
               update: { cohortId: c.cohortId, groupId: c.groupId, status: c.status },
             });
             updated += 1;
@@ -448,9 +633,18 @@ export class ImportsService {
               },
             });
             await tx.enrollment.create({
-              data: { studentId: id, academicYearId: c.academicYearId, cohortId: c.cohortId, groupId: c.groupId, status: c.status },
+              data: {
+                studentId: id,
+                academicYearId: c.academicYearId,
+                cohortId: c.cohortId,
+                groupId: c.groupId,
+                status: c.status,
+              },
             });
-            existingByReg.set(c.registrationNumber, { id, registrationNumber: c.registrationNumber });
+            existingByReg.set(c.registrationNumber, {
+              id,
+              registrationNumber: c.registrationNumber,
+            });
             created += 1;
           }
         }
@@ -498,9 +692,17 @@ export class ImportsService {
   }
 
   private async saveReport(input: {
-    dryRun: boolean; mode: ImportMode; status: ImportStatus; fileName: string | null;
-    totalRows: number; createdRows: number; updatedRows: number; skippedRows: number;
-    errorCount: number; errors: ImportRowError[]; requestedBy: string | null;
+    dryRun: boolean;
+    mode: ImportMode;
+    status: ImportStatus;
+    fileName: string | null;
+    totalRows: number;
+    createdRows: number;
+    updatedRows: number;
+    skippedRows: number;
+    errorCount: number;
+    errors: ImportRowError[];
+    requestedBy: string | null;
   }): Promise<ImportReport> {
     const created = await this.prisma.$transaction(async (tx) => {
       const id = await nextImportJobId(tx);
@@ -527,9 +729,17 @@ export class ImportsService {
   }
 
   private toReport(row: {
-    id: string; dryRun: boolean; mode: string; status: string; fileName: string | null;
-    totalRows: number; createdRows: number; updatedRows: number; skippedRows: number;
-    errorCount: number; errors: unknown;
+    id: string;
+    dryRun: boolean;
+    mode: string;
+    status: string;
+    fileName: string | null;
+    totalRows: number;
+    createdRows: number;
+    updatedRows: number;
+    skippedRows: number;
+    errorCount: number;
+    errors: unknown;
   }): ImportReport {
     return {
       id: row.id,
