@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Injectable, Module, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Injectable,
+  Module,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { CORE_DATA_ID_PATTERNS } from '@estin/core-data-contracts';
 import { CurrentUser, Roles, type AuthenticatedUser } from '@estin/identity-auth';
 import { ApiException } from '@estin/shell-nest';
@@ -763,6 +773,7 @@ export class ImportsController {
 
   @Roles('administration')
   @Post('students')
+  @HttpCode(200)
   async importStudents(
     @Body() body: unknown,
     @Query() query: Record<string, unknown>,

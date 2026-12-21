@@ -181,7 +181,7 @@ suppriment leurs propres données après chaque test.
 
 Import CSV (Lot 2) : dry-run sans écriture, apply partial, rapport d'erreurs ligne/colonne,
 idempotence (réimport = update, pas de doublon), atomic rollback complet, `401/403/404`, fichier
-1000 lignes (smoke perf). Les tests import nettoient les matricules `2024-9*`/`2023-*` et les
+1000 lignes (smoke perf). Les tests import nettoient les matricules `2024-9*`/`2020-*` et les
 `import_jobs` de test.
 
 ## Démonstration du Sprint 2

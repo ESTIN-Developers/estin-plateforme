@@ -54,9 +54,9 @@ describe('@estin/core-data-api — import CSV étudiants (Lot 2)', () => {
     });
     await prisma.student.deleteMany({ where: { registrationNumber: { startsWith: '2024-9' } } });
     await prisma.enrollment.deleteMany({
-      where: { student: { registrationNumber: { startsWith: '2023-' } } },
+      where: { student: { registrationNumber: { startsWith: '2020-' } } },
     });
-    await prisma.student.deleteMany({ where: { registrationNumber: { startsWith: '2023-' } } });
+    await prisma.student.deleteMany({ where: { registrationNumber: { startsWith: '2020-' } } });
     await prisma.importJob.deleteMany({
       where: { kind: 'students', fileName: { startsWith: 'test-import' } },
     });
