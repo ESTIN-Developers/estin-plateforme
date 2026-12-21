@@ -12,8 +12,8 @@
   (format d'erreur commun). Ni la coque, ni le design system `@estin/shell-ui`.
 - **Préfixe d'API** : `/api/v1/pfe`
 - **Schéma PostgreSQL** : `pfe` (13 tables, aucun autre schéma lu ni écrit)
-- **Version** : 0.2.2 (2026-12-18), voir [NOTES-DE-VERSION.md](NOTES-DE-VERSION.md) (contrat d'API :
-  0.2.2, ajouts compatibles `AssignmentRow.cancellationBlocker` et `StudentDashboard.canApply`)
+- **Version** : 0.2.3 (2026-12-21), voir [NOTES-DE-VERSION.md](NOTES-DE-VERSION.md) (contrat d'API :
+  0.3.0, champ `JuryEligibility.teacher`)
 
 Gestion des projets de fin d'études, de la proposition des sujets à l'archivage du dossier : les
 enseignants proposent des sujets, la scolarité les valide, les étudiants candidatent, l'encadrant

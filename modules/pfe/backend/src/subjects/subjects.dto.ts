@@ -180,6 +180,7 @@ export const CHANGE_REQUEST_RULES = {
     { min: 10, max: 2000, multiline: true },
     "Écrivez ce que l'enseignant doit modifier.",
     {
+      min: 'La remarque fait au moins 10 caractères.',
       max: 'La remarque fait 2 000 caractères au maximum.',
     },
   ),
@@ -192,6 +193,7 @@ export interface RejectionInput {
 
 export const REJECTION_RULES = {
   reason: rules.string({ min: 10, max: 2000, multiline: true }, 'Écrivez le motif du refus.', {
+    min: 'Le motif fait au moins 10 caractères.',
     max: 'Le motif fait 2 000 caractères au maximum.',
   }),
 } satisfies BodyRules<RejectionInput>;

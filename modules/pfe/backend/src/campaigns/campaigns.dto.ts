@@ -43,16 +43,10 @@ const sizeMessages = {
 };
 
 export const CAMPAIGN_INPUT_RULES = {
-  proposalsDeadline: rules.date('Saisissez la date de fin des propositions au format AAAA-MM-JJ.'),
-  subjectsPublication: rules.date(
-    'Saisissez la date de publication des sujets au format AAAA-MM-JJ.',
-  ),
-  applicationsOpening: rules.date(
-    "Saisissez la date d'ouverture des candidatures au format AAAA-MM-JJ.",
-  ),
-  applicationsClosing: rules.date(
-    'Saisissez la date de clôture des candidatures au format AAAA-MM-JJ.',
-  ),
+  proposalsDeadline: rules.date('Choisissez la date de fin des propositions.'),
+  subjectsPublication: rules.date('Choisissez la date de publication des sujets.'),
+  applicationsOpening: rules.date("Choisissez la date d'ouverture des candidatures."),
+  applicationsClosing: rules.date('Choisissez la date de clôture des candidatures.'),
   maxApplicationsPerStudent: rules.integer({ min: 1, max: 5 }, between(1, 5)),
   minSubjectsPerTeacher: rules.integer({ min: 1, max: 5 }, between(1, 5)),
   maxSubjectsPerTeacher: rules.integer({ min: 1, max: 10 }, between(1, 10)),
@@ -103,9 +97,9 @@ export interface DefenseSlotInput {
 }
 
 export const DEFENSE_SLOT_INPUT_RULES = {
-  date: rules.date('Saisissez la date au format AAAA-MM-JJ.'),
-  start: rules.time("Saisissez l'heure de début au format HH:MM."),
-  end: rules.time("Saisissez l'heure de fin au format HH:MM."),
+  date: rules.date('Choisissez le jour de la plage.'),
+  start: rules.time("Choisissez l'heure de début."),
+  end: rules.time("Choisissez l'heure de fin."),
 } satisfies BodyRules<DefenseSlotInput>;
 
 export interface DefenseSlotView extends DefenseSlotInput {

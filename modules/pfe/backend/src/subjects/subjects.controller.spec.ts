@@ -486,7 +486,7 @@ describe('API /api/v1/pfe/subjects (accès)', () => {
         {
           path: 'remark',
           rule: 'MIN_LENGTH',
-          message: "Écrivez ce que l'enseignant doit modifier.",
+          message: 'La remarque fait au moins 10 caractères.',
         },
         { path: 'dueDate', rule: 'FORMAT', message: 'Saisissez la date limite de resoumission.' },
       ]);

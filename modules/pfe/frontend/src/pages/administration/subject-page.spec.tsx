@@ -73,7 +73,7 @@ describe('examen d’un sujet (scolarité)', () => {
       .getAllByRole('row')
       .slice(1)
       .map((row) => within(row).getAllByRole('cell')[2]?.textContent);
-    expect(authors).toEqual(['adm-0001', '—']);
+    expect(authors).toEqual(['Scolarité (adm-0001)', '—']);
     expect(api.listSubjectChecks).toHaveBeenCalledWith(REF);
   });
 

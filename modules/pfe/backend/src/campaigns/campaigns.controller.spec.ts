@@ -247,12 +247,12 @@ describe('API /api/v1/pfe/campaigns (accès)', () => {
         {
           path: 'proposalsDeadline',
           rule: 'FORMAT',
-          message: 'Saisissez la date de fin des propositions au format AAAA-MM-JJ.',
+          message: 'Choisissez la date de fin des propositions.',
         },
         {
           path: 'applicationsClosing',
           rule: 'FORMAT',
-          message: 'Saisissez la date de clôture des candidatures au format AAAA-MM-JJ.',
+          message: 'Choisissez la date de clôture des candidatures.',
         },
         {
           path: 'maxApplicationsPerStudent',
@@ -306,9 +306,9 @@ describe('API /api/v1/pfe/campaigns (accès)', () => {
       });
       expect(res.status).toBe(422);
       expect(res.body.detail.fields).toEqual([
-        { path: 'date', rule: 'FORMAT', message: 'Saisissez la date au format AAAA-MM-JJ.' },
-        { path: 'start', rule: 'FORMAT', message: "Saisissez l'heure de début au format HH:MM." },
-        { path: 'end', rule: 'FORMAT', message: "Saisissez l'heure de fin au format HH:MM." },
+        { path: 'date', rule: 'FORMAT', message: 'Choisissez le jour de la plage.' },
+        { path: 'start', rule: 'FORMAT', message: "Choisissez l'heure de début." },
+        { path: 'end', rule: 'FORMAT', message: "Choisissez l'heure de fin." },
       ]);
       expect(service.createDefenseSlot).not.toHaveBeenCalled();
     });
@@ -327,7 +327,7 @@ describe('API /api/v1/pfe/campaigns (accès)', () => {
       });
       expect(res.status).toBe(422);
       expect(res.body.detail.fields).toEqual([
-        { path: 'date', rule: 'FORMAT', message: 'Saisissez la date au format AAAA-MM-JJ.' },
+        { path: 'date', rule: 'FORMAT', message: 'Choisissez le jour de la plage.' },
       ]);
     });
   });

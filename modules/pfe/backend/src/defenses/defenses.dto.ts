@@ -41,9 +41,9 @@ export interface ScheduleInput extends DefenseScheduleInput {
 const MAX_INT_ID = 2_147_483_647;
 
 export const RESCHEDULE_RULES = {
-  date: rules.date('Choisissez la date au format AAAA-MM-JJ.'),
-  start: rules.time("Choisissez l'heure de début au format HH:MM."),
-  roomId: rules.matches(ROOM_ID_PATTERN, 'Choisissez la salle (identifiant sal-…).'),
+  date: rules.date('Choisissez le jour de la soutenance.'),
+  start: rules.time('Choisissez le créneau.'),
+  roomId: rules.matches(ROOM_ID_PATTERN, 'Choisissez la salle.'),
   presidentId: rules.matches(
     TEACHER_ID_PATTERN,
     'Choisissez le président du jury (identifiant ens-NNNN).',
@@ -129,7 +129,7 @@ export interface PlanningQuery {
 }
 
 export const PLANNING_QUERY_RULES = {
-  date: rules.optional(rules.date('Saisissez la date au format AAAA-MM-JJ.')),
+  date: rules.optional(rules.date('Choisissez un jour valide.')),
 } satisfies BodyRules<PlanningQuery>;
 
 export interface VerificationQuery {

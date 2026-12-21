@@ -29,10 +29,21 @@ export class JuriesService {
     @Inject(ReferentielClient) private readonly referentiel: ReferentielClient,
   ) {}
 
-  /** Décisions enregistrées, par identifiant. */
+  /**
+   * Décisions enregistrées, par identifiant, avec le nom de chaque enseignant (référentiel ; P2
+   * injoignable : noms `null`, jamais d'erreur). Un enseignant retiré des jurys garde ainsi son nom,
+   * alors qu'il ne figure plus parmi les jurés possibles.
+   */
   async listEligibility(): Promise<{ data: JuryEligibilityView[] }> {
     const rows = await this.prisma.juryEligibilite.findMany({ orderBy: { teacherId: 'asc' } });
-    return { data: rows.map((row) => ({ teacherId: row.teacherId, allowed: row.autorise })) };
+    const people = await this.referentiel.getPeople(rows.map((row) => row.teacherId));
+    return {
+      data: rows.map((row) => ({
+        teacherId: row.teacherId,
+        teacher: personView(row.teacherId, people.get(row.teacherId)),
+        allowed: row.autorise,
+      })),
+    };
   }
 
   /**
@@ -77,7 +88,11 @@ export class JuriesService {
       );
       return row;
     });
-    return { teacherId: saved.teacherId, allowed: saved.autorise };
+    return {
+      teacherId: saved.teacherId,
+      teacher: personView(saved.teacherId, teacher.value),
+      allowed: saved.autorise,
+    };
   }
 
   /** Parmi `teacherIds`, ceux que la scolarité a retirés des jurys (sans ligne : éligibles). */

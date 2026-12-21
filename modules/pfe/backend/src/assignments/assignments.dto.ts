@@ -148,6 +148,7 @@ export interface CancellationInput {
 
 export const CANCELLATION_RULES = {
   reason: rules.string({ min: 5, max: 500, multiline: true }, "Écrivez le motif de l'annulation.", {
+    min: 'Le motif fait au moins 5 caractères.',
     max: 'Le motif fait 500 caractères au maximum.',
   }),
 } satisfies BodyRules<CancellationInput>;

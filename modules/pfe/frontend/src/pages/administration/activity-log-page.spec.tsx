@@ -63,7 +63,8 @@ describe('journal des opérations (scolarité)', () => {
     );
     render(<AdminActivityLogPage />);
     const authors = (await rows()).map((row) => within(row).getAllByRole('cell')[1]?.textContent);
-    expect(authors).toEqual(['adm-0001', 'ens-0099']);
+    // Personnel de la scolarité, absent du référentiel : désigné comme tel.
+    expect(authors).toEqual(['Scolarité (adm-0001)', 'ens-0099']);
   });
 
   it('ne coupe ni l’auteur ni les cotes de l’objet (UI-5)', async () => {
