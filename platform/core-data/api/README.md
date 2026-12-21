@@ -62,11 +62,24 @@ recharge le jeu de données de façon déterministe (`TRUNCATE` contrôlé +
 | Salles | `GET /rooms` | `GET /rooms/{id}` | `POST /rooms` → `201` + `Location` | `PATCH /rooms/{roomId}` → `200` |
 | Enseignants | `GET /teachers` | `GET /teachers/{teacherId}` | `POST /teachers` → `201` + `Location` | `PATCH /teachers/{teacherId}` → `200` |
 | Étudiants | `GET /students` | `GET /students/{studentId}` | `POST /students` → `201` + `Location` | `PATCH /students/{studentId}` → `200` |
+| Imports étudiants (CSV) | — | `GET /imports/{importId}` | `POST /imports/students` (CSV) → `200` rapport | — |
 
 Les listes paginées renvoient `{ data: [...], pagination: {...} }`. Filtres et tris sont ceux du
 contrat : `page`, `pageSize` (100 au plus), `q`, `ids` (100 au plus), `sort`, puis les filtres
 propres à chaque ressource. `?capacity=` est accepté comme alias de `?minCapacity=` pour les
 salles. Tout paramètre de liste inconnu est refusé en `422 VALIDATION_FAILED`.
+
+### Import CSV étudiants (Lot 2)
+
+- `POST /imports/students?dryRun=<bool>&mode=<partial|atomic>&fileName=<nom>` : corps `text/csv` (UTF-8, `;` ou `,`, BOM toléré, 5 Mo / 5000 lignes max). Retourne un rapport `ImportReport`.
+- `GET /imports/{importId}` : relit le rapport (`imp-NNNN`).
+- Accès : rôle `administration` uniquement.
+- `dryRun=true` : validation + compteurs, aucune écriture métier.
+- `mode=partial` : applique les lignes valides, rapporte les erreurs.
+- `mode=atomic` : tout ou rien (rollback complet à la première erreur).
+- Upsert par `registrationNumber` (idempotent) ; identifiant interne `etu-NNNN` jamais réattribué.
+- Rapport ligne par ligne : `line`, `column`, `code` (`REQUIRED|TYPE|FORMAT|MIN_LENGTH|MAX_LENGTH|MINIMUM|MAXIMUM|NOT_ALLOWED`), `message`.
+- Documentation : `platform/core-data/docs/import-etudiants.md`. Fragment OpenAPI pour Lot 1 : `platform/core-data/docs/import-openapi-fragment.yaml`. Snippet démo : `platform/core-data/docs/import-demo-snippet.md`.
 
 ### Écriture : payloads et règles
 
@@ -155,16 +168,21 @@ pnpm --filter @estin/core-data-api lint
 pnpm --filter @estin/core-data-api test
 ```
 
-La suite compte **114 tests** : unitaires (configuration, requêtes) et intégration. Les tests
-d'intégration **ouvrent PostgreSQL** et supposent la base peuplée par `db:setup` (ils vérifient
-les 106 étudiants et 106 inscriptions au démarrage). Ils couvrent l'authentification, les rôles,
-les filtres, la pagination, les champs sensibles, les erreurs, la non-régression face à la
-maquette (13 réponses de référence figées dans `api/test/golden/` et comparées au service) et,
-pour chaque opération d'écriture : succès `201`/`200`, `401` sans jeton, `403` pour les trois
-autres rôles, `409` sur doublon, `404` sur identifiant inconnu, `422` avec `detail.fields[]`,
-relecture par `GET`, rollback de la transaction étudiant + inscription et projection des champs
-sensibles après écriture. Les tests d'écriture suppriment leurs propres données après chaque
-test.
+La suite compte **114+ tests** (baseline Sprint 2) + tests Lot 2 import : unitaires (configuration,
+requêtes, parseur CSV) et intégration. Les tests d'intégration **ouvrent PostgreSQL** et supposent
+la base peuplée par `db:setup` (ils vérifient les 106 étudiants et 106 inscriptions au démarrage).
+Ils couvrent l'authentification, les rôles, les filtres, la pagination, les champs sensibles, les
+erreurs, la non-régression face à la maquette (13 réponses de référence figées dans
+`api/test/golden/` et comparées au service) et, pour chaque opération d'écriture : succès
+`201`/`200`, `401` sans jeton, `403` pour les trois autres rôles, `409` sur doublon, `404` sur
+identifiant inconnu, `422` avec `detail.fields[]`, relecture par `GET`, rollback de la transaction
+étudiant + inscription et projection des champs sensibles après écriture. Les tests d'écriture
+suppriment leurs propres données après chaque test.
+
+Import CSV (Lot 2) : dry-run sans écriture, apply partial, rapport d'erreurs ligne/colonne,
+idempotence (réimport = update, pas de doublon), atomic rollback complet, `401/403/404`, fichier
+1000 lignes (smoke perf). Les tests import nettoient les matricules `2024-9*`/`2023-*` et les
+`import_jobs` de test.
 
 ## Démonstration du Sprint 2
 

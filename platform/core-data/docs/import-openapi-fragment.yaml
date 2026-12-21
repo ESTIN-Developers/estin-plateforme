@@ -1,0 +1,99 @@
+# Fragment OpenAPI à intégrer par le Lot 1 dans contracts/source/referentiel.openapi.yaml (v1.0.0).
+# Ne pas copier tel quel sans revue: adapter les refs/placements au document existant.
+
+paths:
+  /imports/students:
+    post:
+      tags: [Imports]
+      summary: Importer des étudiants (CSV)
+      operationId: importStudents
+      security:
+        - bearerAuth: []
+      x-estin-roles: [administration]
+      parameters:
+        - in: query
+          name: dryRun
+          schema: { type: boolean, default: false }
+          description: Valide sans écrire les tables métier.
+        - in: query
+          name: mode
+          schema: { type: string, enum: [partial, atomic], default: partial }
+        - in: query
+          name: fileName
+          schema: { type: string, maxLength: 255 }
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema: { type: string, format: binary }
+            description: Fichier CSV UTF-8 (séparateur ; ou ,).
+          text/plain:
+            schema: { type: string }
+            description: Accepté par l'implémentation (corps CSV brut).
+      responses:
+        '200':
+          description: Rapport d'import.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ImportReport' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /imports/{importId}:
+    get:
+      tags: [Imports]
+      summary: Consulter un rapport d'import
+      operationId: getImport
+      security:
+        - bearerAuth: []
+      x-estin-roles: [administration]
+      parameters:
+        - in: path
+          name: importId
+          required: true
+          schema: { type: string, pattern: '^imp-[0-9]{4}$' }
+      responses:
+        '200':
+          description: Rapport d'import.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ImportReport' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  schemas:
+    ImportReport:
+      type: object
+      required: [id, dryRun, mode, status, totalRows, createdRows, updatedRows, skippedRows, errorCount, errors]
+      properties:
+        id: { type: string, pattern: '^imp-[0-9]{4}$', example: imp-0001 }
+        dryRun: { type: boolean }
+        mode: { type: string, enum: [partial, atomic] }
+        status: { type: string, enum: [validated, completed, failed] }
+        fileName: { type: ['string', 'null'] }
+        totalRows: { type: integer, minimum: 0 }
+        createdRows: { type: integer, minimum: 0 }
+        updatedRows: { type: integer, minimum: 0 }
+        skippedRows: { type: integer, minimum: 0 }
+        errorCount: { type: integer, minimum: 0 }
+        errors:
+          type: array
+          items: { $ref: '#/components/schemas/ImportRowError' }
+    ImportRowError:
+      type: object
+      required: [line, code, message]
+      properties:
+        line: { type: integer, minimum: 0 }
+        column: { type: string }
+        code: { type: string, enum: [REQUIRED, TYPE, FORMAT, MIN_LENGTH, MAX_LENGTH, MINIMUM, MAXIMUM, NOT_ALLOWED] }
+        message: { type: string }

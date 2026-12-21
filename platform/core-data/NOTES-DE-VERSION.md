@@ -456,3 +456,29 @@ les noms via `GET /students?ids=…` et `GET /teachers?ids=…`.
 - Sécurité provisoire : rôles proposés par P2 en attendant ceux de P1 ; jeton non vérifié par les maquettes.
 - Format d'erreur : copie locale du schéma `Error`, à remplacer par celui publié par P3.
 - Pas d'écriture, pas d'historique des inscriptions, pas de matières (voir le modèle).
+
+## 0.5.0 (proposé) — Sprint 3, lot 2 (2026-12-19) — Import CSV étudiants
+
+### Nouveautés
+- POST /api/v1/core-data/imports/students : import CSV d'étudiants + inscriptions annuelles (réservé dministration).
+  - dryRun=true|false (défaut alse), mode=partial|atomic (défaut partial), ileName optionnel.
+  - Corps 	ext/csv (UTF-8, BOM toléré, séparateur ; ou ,, guillemets doubles), limites 5 Mo / 5000 lignes.
+  - Upsert par egistrationNumber (idempotent) ; identifiant interne etu-NNNN jamais réattribué.
+  - Rapport ligne par ligne (line, column, code, message) ; compteurs createdRows/updatedRows/skippedRows/errorCount.
+  - mode=atomic : rollback complet si erreur ; mode=partial : applique les lignes valides.
+- GET /api/v1/core-data/imports/{importId} : consultation du rapport (404 si inconnu).
+- Traçabilité : table core_data.import_jobs (imp-NNNN) + migration additive.
+
+### Performance (index additifs)
+- students(entry_year), enrollments(academic_year_id, status), 	eachers(active), ooms(active).
+
+### Docs / preuves
+- ADR : docs/adr/0009-import-csv-etudiants.md (Proposé).
+- Guide : platform/core-data/docs/import-etudiants.md.
+- Fixtures : platform/core-data/data/fixtures/import/students-valid.csv, students-invalid.csv, students-1000.csv.
+- Fragment OpenAPI pour Lot 1 : platform/core-data/docs/import-openapi-fragment.yaml (contrat non modifié ici).
+- Snippet démo : platform/core-data/docs/import-demo-snippet.md.
+
+### Compatibilité
+- Aucun changement des 12 lectures ni des écritures v1.0.0 existantes ; ajout de routes additive.
+- Aucune nouvelle dépendance npm ; parseur CSV interne.
