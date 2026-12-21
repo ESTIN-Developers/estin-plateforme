@@ -83,7 +83,8 @@ async function main() {
         core_data.departments,
         core_data.semesters,
         core_data.academic_years,
-        core_data.rooms
+        core_data.rooms,
+        core_data.import_jobs
       RESTART IDENTITY CASCADE
     `);
 
