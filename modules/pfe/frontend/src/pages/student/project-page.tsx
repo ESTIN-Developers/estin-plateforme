@@ -146,7 +146,12 @@ function ProjectSummaryTable({ project }: { project: Project }) {
     },
     {
       label: 'Soutenance',
-      value: project.defense ? formatDateTime(project.defense.start) : 'À programmer',
+      // Comme la liste des étudiants encadrés : « À programmer » seulement pour un dossier complet.
+      value: project.defense
+        ? formatDateTime(project.defense.start)
+        : project.complete || missing.length === 0
+          ? 'À programmer'
+          : 'Pas encore possible',
     },
   ];
   return (

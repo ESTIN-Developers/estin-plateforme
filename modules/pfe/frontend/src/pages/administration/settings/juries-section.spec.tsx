@@ -7,12 +7,14 @@ import { JuriesSection } from './juries-section';
 vi.mock('../../../api');
 
 const karim: api.Person = { id: 'ens-0010', firstName: 'Karim', lastName: 'Benali' };
+const samir: api.Person = { id: 'ens-0007', firstName: 'Samir', lastName: 'Haddad' };
+const unnamed = (id: string): api.Person => ({ id, firstName: null, lastName: null });
 
 beforeEach(() => {
   vi.mocked(api.listJuryEligibility).mockResolvedValue({
     data: [
-      { teacherId: 'ens-0007', allowed: false },
-      { teacherId: 'ens-0010', allowed: true },
+      { teacherId: 'ens-0007', teacher: samir, allowed: false },
+      { teacherId: 'ens-0010', teacher: karim, allowed: true },
     ],
   });
   // Enseignants autorisés du référentiel (noms) ; ens-0007, retiré, n'y figure pas.
@@ -24,6 +26,7 @@ beforeEach(() => {
   });
   vi.mocked(api.setJuryEligibility).mockImplementation(async (teacherId, input) => ({
     teacherId,
+    teacher: unnamed(teacherId),
     allowed: input.allowed,
   }));
 });
@@ -37,7 +40,8 @@ describe('paramètres : jurys', () => {
   it('affiche les décisions enregistrées, avec les noms connus', async () => {
     render(<JuriesSection />);
     const [withdrawn, allowed] = await rows();
-    expect(withdrawn?.textContent).toContain('—');
+    // Retiré, il n'est plus parmi les jurés possibles : son nom vient de la décision.
+    expect(withdrawn?.textContent).toContain('Samir Haddad');
     expect(withdrawn?.textContent).toContain('ens-0007');
     expect(withdrawn?.textContent).toContain('Non');
     expect(allowed?.textContent).toContain('Karim Benali');
@@ -52,8 +56,8 @@ describe('paramètres : jurys', () => {
   it('autorise de nouveau un enseignant retiré', async () => {
     render(<JuriesSection />);
     await rows();
-    fireEvent.click(screen.getByRole('button', { name: 'Autoriser ens-0007 aux jurys' }));
-    const done = await findAlert('success', 'ens-0007 est autorisé à siéger aux jurys.');
+    fireEvent.click(screen.getByRole('button', { name: 'Autoriser Samir Haddad aux jurys' }));
+    const done = await findAlert('success', 'Samir Haddad est autorisé à siéger aux jurys.');
     // Focus sur la confirmation (N-2).
     await waitFor(() => expect(document.activeElement).toBe(done));
     expect(api.setJuryEligibility).toHaveBeenCalledWith('ens-0007', { allowed: true });
@@ -80,6 +84,16 @@ describe('paramètres : jurys', () => {
     const done = await findAlert('success', 'ens-0020 est retiré des jurys.');
     await waitFor(() => expect(document.activeElement).toBe(done));
     expect(api.setJuryEligibility).toHaveBeenCalledWith('ens-0020', { allowed: false });
+  });
+
+  it('signale un identifiant vide sous son champ, sans appeler l’API', async () => {
+    vi.mocked(api.setJuryEligibility).mockClear();
+    render(<JuriesSection />);
+    await rows();
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la décision' }));
+    await screen.findByText("Saisissez l'identifiant de l'enseignant (ens-NNNN).");
+    expect(screen.getByLabelText(/^Enseignant/).getAttribute('aria-invalid')).toBe('true');
+    expect(api.setJuryEligibility).not.toHaveBeenCalled();
   });
 
   it('place l’erreur de l’identifiant sous son champ (VALIDATION_FAILED)', async () => {

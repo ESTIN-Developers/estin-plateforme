@@ -19,6 +19,9 @@ import { useApiData } from '../../../use-api-data';
 /** Erreurs de `setJuryEligibility` : identifiant (chemin) et corps. */
 const ELIGIBILITY_FIELDS = { 'path.teacherId': 'teacherId', allowed: 'allowed' } as const;
 
+/** Champ « Enseignant » laissé vide. */
+const TEACHER_REQUIRED = "Saisissez l'identifiant de l'enseignant (ens-NNNN).";
+
 /** « Karim Benali », sinon l'identifiant (messages et libellés des boutons). */
 const teacherName = (teacherId: string, names: Map<string, Person>) =>
   personName(names.get(teacherId)) ?? teacherId;
@@ -28,9 +31,9 @@ const decisionMessage = (name: string, allowed: boolean) =>
 
 /**
  * Enseignants autorisés ou non à siéger aux jurys. L'API n'enregistre que les décisions (un
- * enseignant sans décision est autorisé) et ne donne pas les noms : ils viennent, quand le
- * référentiel répond, des jurés proposés à la programmation (`getDefenseAvailability`), qui ne
- * comptent que les enseignants autorisés. Un enseignant retiré reste désigné par son identifiant.
+ * enseignant sans décision est autorisé), chacune avec les noms de l'enseignant. La liste proposée
+ * dans le formulaire vient des jurés possibles de la programmation (`getDefenseAvailability`), qui ne
+ * comptent que les enseignants autorisés ; sans réponse du référentiel, l'identifiant suffit.
  */
 export function JuriesSection() {
   const load = useCallback(
@@ -54,17 +57,25 @@ export function JuriesSection() {
   useFocusWhen(done, doneRef);
   useErrorFocus(errors, null, errorRef);
 
-  const names = new Map(
-    (state.status === 'ready' ? state.data.jurors : []).map((juror) => [juror.id, juror]),
+  // Noms connus : enseignants des décisions (y compris ceux qui sont retirés), puis jurés possibles.
+  const names = new Map<string, Person>(
+    state.status === 'ready'
+      ? [
+          ...state.data.rows.map((row): [string, Person] => [row.teacherId, row.teacher]),
+          ...state.data.jurors.map((juror): [string, Person] => [juror.id, juror]),
+        ]
+      : [],
   );
+  const jurors = state.status === 'ready' ? state.data.jurors : [];
 
   const clear = () => {
     setDone(null);
     setErrors(null);
   };
 
-  const decided = (teacherId: string, allowed: boolean) => {
-    setDone(decisionMessage(teacherName(teacherId, names), allowed));
+  const decided = (saved: JuryEligibility) => {
+    const name = personName(saved.teacher) ?? teacherName(saved.teacherId, names);
+    setDone(decisionMessage(name, saved.allowed));
     reload();
   };
 
@@ -73,7 +84,7 @@ export function JuriesSection() {
     setPending(row.teacherId);
     try {
       const saved = await setJuryEligibility(row.teacherId, { allowed: !row.allowed });
-      decided(saved.teacherId, saved.allowed);
+      decided(saved);
     } catch (error) {
       setErrors(referentialFormErrors(error));
     } finally {
@@ -144,15 +155,11 @@ export function JuriesSection() {
         />
       )}
       <datalist id={jurorsId}>
-        {[...names.values()].map((juror) => (
+        {jurors.map((juror) => (
           <option key={juror.id} value={juror.id} label={personName(juror) ?? juror.id} />
         ))}
       </datalist>
-      <DecisionForm
-        listId={jurorsId}
-        onStart={clear}
-        onDecided={(saved) => decided(saved.teacherId, saved.allowed)}
-      />
+      <DecisionForm listId={jurorsId} onStart={clear} onDecided={decided} />
     </section>
   );
 }
@@ -178,10 +185,16 @@ function DecisionForm({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     onStart();
+    const id = teacherId.trim();
+    // Sans identifiant, l'adresse de l'API serait incomplète : le champ est signalé sans appel.
+    if (id === '') {
+      setErrors({ ...NO_FORM_ERRORS, fields: { teacherId: TEACHER_REQUIRED } });
+      return;
+    }
     setErrors(NO_FORM_ERRORS);
     setPending(true);
     try {
-      onDecided(await setJuryEligibility(teacherId.trim(), { allowed }));
+      onDecided(await setJuryEligibility(id, { allowed }));
     } catch (error) {
       setErrors(referentialFormErrors(error, ELIGIBILITY_FIELDS));
     } finally {

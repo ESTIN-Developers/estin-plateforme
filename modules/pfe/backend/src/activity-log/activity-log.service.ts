@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { toCsv } from '../common/csv.js';
-import { localInstant, pfeTimeZone } from '../common/dates.js';
+import { localDay, localInstant, localTime, pfeTimeZone } from '../common/dates.js';
 import { escapeLike, normalizeText } from '../common/text.js';
 import { PfePrismaService } from '../database/pfe-prisma.service.js';
 import type { CategorieJournal, JournalEntry, Prisma } from '../generated/prisma/client.js';
@@ -158,7 +158,8 @@ export class ActivityLogService {
 
   /**
    * Export CSV du journal filtré (ancien `exporterCsv`) : au plus 50 000 opérations, les plus
-   * récentes en premier. Colonnes : Date (ISO 8601), Auteur (prénom et nom lus dans le référentiel,
+   * récentes en premier. Colonnes : Date (« AAAA-MM-JJ HH:MM », heure de l'établissement, comme
+   * à l'écran ; un tableur la lit comme une date), Auteur (prénom et nom lus dans le référentiel,
    * sinon l'identifiant ; « Plateforme » pour une opération automatique), Profil (d'après
    * l'identifiant), Opération, Objet, Détail.
    */
@@ -170,7 +171,7 @@ export class ActivityLogService {
     });
     const people = await this.authors(entries);
     const rows = entries.map((entry) => [
-      entry.createdAt.toISOString(),
+      `${localDay(entry.createdAt, this.timeZone)} ${localTime(entry.createdAt, this.timeZone)}`,
       authorName(entry.personId, people),
       authorProfile(entry.personId),
       entry.action,

@@ -145,12 +145,17 @@ export function assignmentsPdf(rows: ExportRow[], title: string, subtitle: strin
   cursor += 10;
   tableHeader();
 
-  for (const row of rows) {
+  /** Hauteur du total, sous la dernière ligne. */
+  const totalHeight = 2 * LEADING;
+  rows.forEach((row, index) => {
     const cells = PDF_COLUMNS.map((column) =>
       wrap(column.text(row), column.width - CELL_PADDING, FONT_SIZE),
     );
     const height = Math.max(...cells.map((lines) => lines.length)) * LEADING + 6;
-    if (cursor + height > bottom) newPage();
+    // La dernière ligne passe à la page suivante avec le total, plutôt que de laisser le total
+    // seul sous un en-tête de tableau répété sans aucune ligne.
+    const reserved = index === rows.length - 1 ? totalHeight : 0;
+    if (cursor + height + reserved > bottom) newPage();
     let x = MARGIN;
     PDF_COLUMNS.forEach((column, i) => {
       (cells[i] ?? []).forEach((line, n) =>
@@ -160,9 +165,9 @@ export function assignmentsPdf(rows: ExportRow[], title: string, subtitle: strin
     });
     cursor += height;
     rule(cursor - 3, 0.5, '0.84 0.84 0.82');
-  }
+  });
 
-  if (cursor + 2 * LEADING > bottom) newPage();
+  if (cursor + totalHeight > bottom) newPage();
   cursor += LEADING;
   const count = `${rows.length} ${rows.length > 1 ? 'étudiants' : 'étudiant'}`;
   text(MARGIN, cursor + 8, count, 8, false, MUTED);

@@ -49,7 +49,7 @@ const filterRules = {
       "Ce type d'opération n'existe pas : subject, assignment, document, defense, access, account ou setting.",
     ),
   ),
-  since: rules.optional(rules.date('Saisissez une date valide, au format AAAA-MM-JJ.')),
+  since: rules.optional(rules.date('Choisissez une date valide.')),
 };
 
 export const ACTIVITY_FILTER_RULES = filterRules satisfies BodyRules<ActivityFilter>;

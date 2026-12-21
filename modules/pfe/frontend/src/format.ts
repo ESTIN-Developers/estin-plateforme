@@ -127,11 +127,15 @@ export function personLabel(person: Person | null | undefined): string {
 
 /**
  * Auteur d'une opération (journal, historique d'un sujet) ou d'un dépôt (pages de la scolarité) :
- * son nom, sinon son identifiant (personnel administratif `adm-…`, inconnu du référentiel, ou
- * référentiel injoignable) ; « — » seulement sans auteur (`null` : opération automatique).
+ * son nom, sinon son identifiant (référentiel injoignable) ; le personnel administratif (`adm-…`),
+ * absent du référentiel, devient « Scolarité (adm-0001) » ; « — » seulement sans auteur (`null` :
+ * opération automatique).
  */
 export function authorLabel(person: Person | null | undefined): string {
-  return personName(person) ?? person?.id ?? EMPTY;
+  const name = personName(person);
+  if (name) return name;
+  if (!person) return EMPTY;
+  return person.id.startsWith('adm-') ? `Scolarité (${person.id})` : person.id;
 }
 
 /** Places d'un sujet : « 1 sur 2 », ou « Complet ». */

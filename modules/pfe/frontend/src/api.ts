@@ -377,6 +377,8 @@ export interface DefenseReportUpload {
 
 export interface JuryEligibility {
   teacherId: string;
+  /** Noms lus dans le référentiel (`null` s'il est injoignable), même pour un enseignant retiré. */
+  teacher: Person;
   allowed: boolean;
 }
 

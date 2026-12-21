@@ -361,7 +361,7 @@ describe('API /api/v1/pfe/defenses (accès)', () => {
       const field = {
         path: 'query.date',
         rule: 'FORMAT',
-        message: 'Saisissez la date au format AAAA-MM-JJ.',
+        message: 'Choisissez un jour valide.',
       };
       expectFields(await call('get', '/defenses?date=2027-02-30', ACCOUNTS.administration), [
         field,
@@ -390,14 +390,14 @@ describe('API /api/v1/pfe/defenses (accès)', () => {
           {
             path: 'date',
             rule: 'FORMAT',
-            message: 'Choisissez la date au format AAAA-MM-JJ.',
+            message: 'Choisissez le jour de la soutenance.',
           },
           {
             path: 'start',
             rule: 'FORMAT',
-            message: "Choisissez l'heure de début au format HH:MM.",
+            message: 'Choisissez le créneau.',
           },
-          { path: 'roomId', rule: 'FORMAT', message: 'Choisissez la salle (identifiant sal-…).' },
+          { path: 'roomId', rule: 'FORMAT', message: 'Choisissez la salle.' },
           {
             path: 'presidentId',
             rule: 'FORMAT',
@@ -457,7 +457,7 @@ describe('API /api/v1/pfe/defenses (accès)', () => {
         await call('post', '/defenses/S-0001/cancellation', ACCOUNTS.administration, {
           reason: ' ok ',
         }),
-        [{ path: 'reason', rule: 'MIN_LENGTH', message: "Écrivez le motif de l'annulation." }],
+        [{ path: 'reason', rule: 'MIN_LENGTH', message: 'Le motif fait au moins 5 caractères.' }],
       );
       expect(service.cancel).not.toHaveBeenCalled();
     });

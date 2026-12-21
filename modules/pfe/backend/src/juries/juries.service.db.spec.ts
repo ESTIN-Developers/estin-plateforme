@@ -88,21 +88,25 @@ describe('éligibilité aux jurys (base réelle)', () => {
     expect((await list().expect(200)).body).toEqual({ data: [] });
   });
 
+  const rayan = { id: EXAMINER, firstName: 'Rayan', lastName: 'Yahiaoui' };
+  const lina = { id: PRESIDENT, firstName: 'Lina', lastName: 'Boukhalfa' };
+
   it('retire puis rétablit un juré ; chaque décision est journalisée, sans nom', async () => {
     const before = await maxJournalId();
 
     const removed = await put(EXAMINER, { allowed: false }).expect(200);
-    expect(removed.body).toEqual({ teacherId: EXAMINER, allowed: false });
+    expect(removed.body).toEqual({ teacherId: EXAMINER, teacher: rayan, allowed: false });
     await put(PRESIDENT, { allowed: true }).expect(200);
+    // Le nom d'un enseignant retiré reste connu, bien qu'il ne soit plus parmi les jurés possibles.
     expect((await list().expect(200)).body).toEqual({
       data: [
-        { teacherId: EXAMINER, allowed: false },
-        { teacherId: PRESIDENT, allowed: true },
+        { teacherId: EXAMINER, teacher: rayan, allowed: false },
+        { teacherId: PRESIDENT, teacher: lina, allowed: true },
       ],
     });
 
     const restored = await put(EXAMINER, { allowed: true }).expect(200);
-    expect(restored.body).toEqual({ teacherId: EXAMINER, allowed: true });
+    expect(restored.body).toEqual({ teacherId: EXAMINER, teacher: rayan, allowed: true });
     expect(await prisma.juryEligibilite.findMany({ orderBy: { teacherId: 'asc' } })).toEqual([
       { teacherId: EXAMINER, autorise: true },
       { teacherId: PRESIDENT, autorise: true },
@@ -114,6 +118,21 @@ describe('éligibilité aux jurys (base réelle)', () => {
       [ADMIN, 'PARAMETRE', 'Juré autorisé', PRESIDENT, null],
       [ADMIN, 'PARAMETRE', 'Juré autorisé', EXAMINER, null],
     ]);
+  });
+
+  it("liste des décisions, référentiel injoignable : noms null, jamais d'erreur", async () => {
+    await put(EXAMINER, { allowed: false }).expect(200);
+    referentiel.unavailable = true;
+
+    expect((await list().expect(200)).body).toEqual({
+      data: [
+        {
+          teacherId: EXAMINER,
+          teacher: { id: EXAMINER, firstName: null, lastName: null },
+          allowed: false,
+        },
+      ],
+    });
   });
 
   it('enseignant inconnu du référentiel → 404, rien enregistré', async () => {

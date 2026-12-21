@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du module « PFE »
-  version: 0.2.2
+  version: 0.3.0
   description: |
     Contrat de l'API du module « PFE » (projets de fin d'études) : campagne, sujets, candidatures,
     affectations, dossiers, pièces, soutenances, jurys, tableaux de bord, journal et avis.
@@ -1789,8 +1789,9 @@ paths:
       description: |
         Mêmes filtres que `listActivityLog`, sans pagination : au plus 50 000 opérations, les plus
         récentes en premier, en pièce jointe `journal_pfe.csv` (UTF-8 avec BOM, séparateur `;`,
-        lignes CRLF, cellules entre guillemets). Colonnes : `Date` (ISO 8601), `Auteur` (prénom et nom
-        lus dans le référentiel, sinon l'identifiant ; `Plateforme` pour une opération automatique),
+        lignes CRLF, cellules entre guillemets). Colonnes : `Date` (`AAAA-MM-JJ HH:MM`, heure de
+        l'établissement), `Auteur` (prénom et nom lus dans le référentiel, sinon l'identifiant ;
+        `Plateforme` pour une opération automatique),
         `Profil` (`Étudiant`, `Enseignant` ou `Administration` d'après l'identifiant, `Automatique`
         sans auteur), `Opération`, `Objet`, `Détail`. Une cellule qui commencerait par `=`, `+`, `-`,
         `@`, une tabulation ou un retour chariot est précédée d'une apostrophe (pas de formule dans un
@@ -2343,10 +2344,13 @@ components:
             role: { $ref: '#/components/schemas/JuryRole' }
     JuryEligibility:
       type: object
-      description: Un enseignant sans ligne est éligible par défaut.
-      required: [teacherId, allowed]
+      description: |
+        Un enseignant sans ligne est éligible par défaut. `teacher` donne ses noms lus dans le
+        référentiel (`null` si P2 est injoignable), y compris pour un enseignant retiré des jurys.
+      required: [teacherId, teacher, allowed]
       properties:
         teacherId: { $ref: '#/components/schemas/TeacherId' }
+        teacher: { $ref: '#/components/schemas/Person' }
         allowed: { type: boolean }
     DefenseScheduleInput:
       type: object

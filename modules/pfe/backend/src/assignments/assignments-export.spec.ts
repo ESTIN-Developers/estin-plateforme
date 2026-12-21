@@ -154,4 +154,20 @@ describe('assignmentsPdf', () => {
     // L'en-tête du tableau est répété sur chaque page.
     expect(text.match(/\(Sujet de PFE\) Tj/g)).toHaveLength(pages);
   });
+
+  it('ne laisse jamais le total seul sur une page, sous un en-tête sans ligne', () => {
+    // Selon le nombre de lignes, la page se remplit pile avant le total : le cas de la recette (15).
+    for (let count = 1; count <= 45; count += 1) {
+      const rows = Array.from({ length: count }, (_, i) => ({
+        ...ROW,
+        studentId: `etu-${String(i).padStart(4, '0')}`,
+      }));
+      const { text } = checkStructure(assignmentsPdf(rows, TITLE, 'Sous-titre'));
+      const streams = [...text.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((m) => m[1] ?? '');
+      const total = `(${count} ${count > 1 ? '\xE9tudiants' : '\xE9tudiant'}) Tj`;
+      const last = streams.find((stream) => stream.includes(total));
+      expect(last, `${count} lignes`).toBeDefined();
+      expect(last, `${count} lignes`).toContain('(Karim Ouali) Tj');
+    }
+  });
 });

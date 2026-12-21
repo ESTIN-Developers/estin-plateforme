@@ -1,5 +1,33 @@
 # Notes de version — Module PFE
 
+## 0.2.3 — Corrections de la troisième recette (2026-12-21)
+
+Recette de toutes les pages de l'application autonome, avec les comptes de test de P1 (étudiant,
+enseignant, chef de département, président de jury, scolarité, compte sans rôle). Corrections :
+
+- **Heures décalées sur un PostgreSQL hors UTC** : l'adaptateur `pg` de Prisma enregistrait et
+  relisait les instants sans leur fuseau ; sur un serveur réglé sur l'heure d'Algérie, chaque instant
+  était décalé d'une heure en base (dépôts, journal, soutenances). Les sessions du module sont
+  désormais en UTC (`PfePrismaService`) ; test `pfe-prisma.service.db.spec.ts`.
+- **Jurys (paramètres)** : un enseignant retiré des jurys s'affichait « — » ; la liste des décisions
+  donne maintenant ses noms. Enregistrer sans identifiant affichait « Cette adresse d'API n'existe
+  pas » : le champ est signalé sans appel.
+- **Export PDF des affectations** : le total pouvait se retrouver seul sur une dernière page, sous
+  un en-tête de tableau vide ; la dernière ligne l'accompagne désormais.
+- **Export CSV du journal** : dates à l'heure de l'établissement (« 2026-12-21 08:03 »), comme à
+  l'écran, et non plus en UTC.
+- **Messages** : « au moins 10 caractères » (remarque, motif de refus) et « au moins 5 caractères »
+  (motif d'annulation) au lieu de « Écrivez… » ; plus de format technique (`AAAA-MM-JJ`, `HH:MM`,
+  `sal-…`) sous les sélecteurs de date, de créneau et de salle.
+- **Libellés** : le personnel de la scolarité, absent du référentiel, apparaît « Scolarité
+  (adm-0001) » dans les historiques et le journal ; « soutient le … (Salle de TP C101) » au lieu de
+  « salle Salle de TP C101 » ; « Pas encore possible » pour la soutenance d'un dossier incomplet, sur
+  la fiche comme dans la liste.
+
+**Contrat 0.3.0** : `JuryEligibility` gagne `teacher` (`Person`, noms `null` si P2 est
+injoignable) ; description de l'export CSV du journal (colonne `Date`). Aucune route ni règle
+d'accès ne change.
+
 ## 0.2.2 — Corrections de la deuxième recette (2026-12-18)
 
 Deuxième passage de la recette de l'interface (six tailles d'écran) et revue de code des

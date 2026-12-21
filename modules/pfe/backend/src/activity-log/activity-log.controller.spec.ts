@@ -168,7 +168,7 @@ describe('API /api/v1/pfe/activity-log (accès)', () => {
         {
           path: 'query.since',
           rule: 'FORMAT',
-          message: 'Saisissez une date valide, au format AAAA-MM-JJ.',
+          message: 'Choisissez une date valide.',
         },
       ]);
       expect(service.list).not.toHaveBeenCalled();
