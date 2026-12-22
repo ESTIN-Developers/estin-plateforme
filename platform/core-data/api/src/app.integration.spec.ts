@@ -461,8 +461,11 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
     /** Supprime toutes les données créées par les tests d'écriture (marqueurs dédiés). */
     const cleanupWrites = async (): Promise<void> => {
       const marker = { institutionalEmail: { endsWith: '@ecriture.estin.test' } };
+      const studentMarker = {
+        OR: [marker, { institutionalEmail: { endsWith: '@import.estin.test' } }],
+      };
       const students = await prisma.student.findMany({
-        where: marker,
+        where: studentMarker,
         select: { id: true },
       });
       const studentIds = [
@@ -472,6 +475,9 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
         await prisma.enrollment.deleteMany({ where: { studentId: { in: studentIds } } });
         await prisma.student.deleteMany({ where: { id: { in: studentIds } } });
       }
+      await prisma.importJob.deleteMany({
+        where: { fileName: { startsWith: 'import-test' } },
+      });
       const teacherIds = [
         ...new Set([
           ...(await prisma.teacher.findMany({ where: marker, select: { id: true } })).map(
@@ -517,11 +523,16 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
       { method: 'PATCH', path: '/teachers/ens-0001', body: { lastName: 'X' } },
       { method: 'POST', path: '/rooms', body: {} },
       { method: 'PATCH', path: '/rooms/sal-c101', body: { label: 'X' } },
+      { method: 'POST', path: '/imports/students', body: {} },
+      { method: 'GET', path: '/imports/imp-0001', body: {} },
     ] as const;
 
     for (const route of PROTECTED_ROUTES) {
       it(`${route.method} ${route.path} — 401 sans jeton`, async () => {
-        const response = await send(route.method, route.path, undefined, route.body);
+        const response =
+          route.method === 'GET'
+            ? await get(route.path)
+            : await send(route.method, route.path, undefined, route.body);
         expect(response.status).toBe(401);
         expect(response.body).toMatchObject({ code: 'AUTH_TOKEN_MISSING' });
         expectValid(validateError(response.body));
@@ -529,7 +540,10 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
 
       it(`${route.method} ${route.path} — 403 pour student, teacher et department-head`, async () => {
         for (const token of [student(), teacher(), departmentHead()]) {
-          const response = await send(route.method, route.path, token, route.body);
+          const response =
+            route.method === 'GET'
+              ? await get(route.path, token)
+              : await send(route.method, route.path, token, route.body);
           expect(response.status).toBe(403);
           expect(response.body).toMatchObject({ code: 'AUTH_FORBIDDEN' });
           expectValid(validateError(response.body));
@@ -1455,6 +1469,215 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
         expectValid(validateError(badCode.body));
         expect(fieldMap(badCode.body).get('code')).toBe('FORMAT');
       });
+    });
+
+    describe('imports CSV', () => {
+      const validCsv = readFileSync(
+        new URL('../test/fixtures/import/students-valid-10.csv', import.meta.url),
+        'utf8',
+      );
+      const errorsCsv = readFileSync(
+        new URL('../test/fixtures/import/students-errors.csv', import.meta.url),
+        'utf8',
+      );
+      const perfCsv = readFileSync(
+        new URL('../test/fixtures/import/students-1000.csv', import.meta.url),
+        'utf8',
+      );
+
+      const importCsv = (csv: string, query = '') =>
+        request(server())
+          .post(`${PREFIX}/imports/students${query}`)
+          .set('Authorization', admin())
+          .set('Content-Type', 'text/csv; charset=utf-8')
+          .send(csv);
+
+      it('POST /imports/students est un dry-run par défaut et n’écrit rien', async () => {
+        const before = await prisma.student.count();
+        const response = await importCsv(validCsv, '?fileName=import-test-valid.csv').expect(200);
+        expectValid(validateSchema('ImportReportEnvelope', response.body));
+        const report = response.body.data;
+
+        expect(report).toMatchObject({
+          fileName: 'import-test-valid.csv',
+          dryRun: true,
+          mode: 'partial',
+          status: 'completed',
+          totalRows: 10,
+          createdRows: 10,
+          updatedRows: 0,
+          skippedRows: 0,
+          errorCount: 0,
+          errors: [],
+        });
+        expect(report.id).toMatch(/^imp-[0-9]{4}$/);
+        expect(await prisma.student.count()).toBe(before);
+      });
+
+      it('POST /imports/students applique les lignes valides et ignore les autres (partial)', async () => {
+        const before = await prisma.student.count();
+        const response = await importCsv(
+          errorsCsv,
+          '?dryRun=false&mode=partial&fileName=import-test-errors.csv',
+        ).expect(200);
+        expectValid(validateSchema('ImportReportEnvelope', response.body));
+        const report = response.body.data;
+
+        expect(report).toMatchObject({
+          dryRun: false,
+          mode: 'partial',
+          status: 'completed',
+          totalRows: 7,
+          createdRows: 1,
+          updatedRows: 0,
+          skippedRows: 6,
+          errorCount: 7,
+        });
+        const codes = new Set(report.errors.map((error: { code: string }) => error.code));
+        expect(codes).toContain('FORMAT');
+        expect(codes).toContain('COHORT_NOT_FOUND');
+        expect(codes).toContain('GROUP_NOT_FOUND');
+        expect(codes).toContain('GROUP_COHORT_MISMATCH');
+        expect(codes).toContain('NOT_ALLOWED');
+        expect(codes).toContain('DUPLICATE_IN_FILE');
+        expect(await prisma.student.count()).toBe(before + 1);
+        expect(
+          await prisma.student.findUnique({ where: { registrationNumber: '2026-9201' } }),
+        ).not.toBeNull();
+      });
+
+      it('POST /imports/students en mode atomic n’applique rien si une ligne est invalide', async () => {
+        const before = await prisma.student.count();
+        const response = await importCsv(
+          errorsCsv,
+          '?dryRun=false&mode=atomic&fileName=import-test-atomic.csv',
+        ).expect(200);
+        expectValid(validateSchema('ImportReportEnvelope', response.body));
+        const report = response.body.data;
+
+        expect(report).toMatchObject({
+          mode: 'atomic',
+          status: 'failed',
+          createdRows: 0,
+          updatedRows: 0,
+          errorCount: 7,
+        });
+        expect(await prisma.student.count()).toBe(before);
+      });
+
+      it('rejouer le même fichier met à jour sans créer de doublon', async () => {
+        const before = await prisma.student.count();
+        const first = await importCsv(
+          validCsv,
+          '?dryRun=false&fileName=import-test-idempotent.csv',
+        ).expect(200);
+        expect(first.body.data).toMatchObject({ createdRows: 10, updatedRows: 0 });
+
+        const second = await importCsv(
+          validCsv,
+          '?dryRun=false&fileName=import-test-idempotent.csv',
+        ).expect(200);
+        expect(second.body.data).toMatchObject({ createdRows: 0, updatedRows: 10 });
+        expect(await prisma.student.count()).toBe(before + 10);
+      });
+
+      it('GET /imports/{importId} relit le rapport enregistré', async () => {
+        const created = await importCsv(validCsv, '?fileName=import-test-get.csv').expect(200);
+        expectValid(validateSchema('ImportReportEnvelope', created.body));
+        const id = created.body.data.id as string;
+
+        const response = await get(`/imports/${id}`, admin()).expect(200);
+        expectValid(validateSchema('ImportReportEnvelope', response.body));
+        expect(response.body.data).toEqual(created.body.data);
+      });
+
+      it('POST /imports/students refuse un fichier vide (422)', async () => {
+        const response = await importCsv('', '?fileName=import-test-empty.csv').expect(422);
+        expectValid(validateError(response.body));
+        expect(fieldMap(response.body).get('file')).toBe('REQUIRED');
+      });
+
+      it('POST /imports/students refuse un en-tête obligatoire manquant (422)', async () => {
+        const response = await importCsv(
+          'registrationNumber;lastName\n2026-9301;Test\n',
+          '?fileName=import-test-header.csv',
+        ).expect(422);
+        expectValid(validateError(response.body));
+        expect([...fieldMap(response.body).values()]).toContain('REQUIRED');
+      });
+
+      it('distingue un fichier CSV illisible (422) d’une ligne mal formée (200)', async () => {
+        const header =
+          'registrationNumber;lastName;firstName;sex;birthDate;birthPlace;institutionalEmail;entryYear;academicYearId;cohortId;groupId;status';
+        const invalidFile = await importCsv(
+          `${header}\n2026-9301;Test;Ligne;F;2004-01-01;Alger;ligne@import.estin.test;2026;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled;"ouverte`,
+          '?fileName=import-test-csv-invalid.csv',
+        ).expect(422);
+        expectValid(validateError(invalidFile.body));
+        expect(fieldMap(invalidFile.body).get('file')).toBe('FORMAT');
+
+        const badRow = await importCsv(
+          `${header}\n2026-9401;Test;Ligne;F;2004-01-01;Alger;ligne9401@import.estin.test;2026;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1`,
+          '?fileName=import-test-row-shape.csv',
+        ).expect(200);
+        expectValid(validateSchema('ImportReportEnvelope', badRow.body));
+        expect(badRow.body.data).toMatchObject({
+          totalRows: 1,
+          createdRows: 0,
+          skippedRows: 1,
+        });
+        expect(badRow.body.data.errors.map((error: { code: string }) => error.code)).toContain(
+          'INCOMPLETE_ROW',
+        );
+      });
+
+      it('POST /imports/students refuse un corps qui n’est pas text/csv (422)', async () => {
+        const response = await post('/imports/students', admin(), {}).expect(422);
+        expectValid(validateError(response.body));
+        expect(fieldMap(response.body).get('contentType')).toBe('NOT_ALLOWED');
+      });
+
+      it('POST /imports/students refuse plus de 5 000 lignes (422)', async () => {
+        const lines = [
+          'registrationNumber;lastName;firstName;sex;birthDate;birthPlace;institutionalEmail;entryYear;academicYearId;cohortId;groupId;status',
+        ];
+        for (let index = 1; index <= 5001; index += 1) {
+          const number = String(6000 + index);
+          lines.push(
+            `2026-${number};Test;Ligne${number};F;2004-01-01;Alger;ligne${number}@import.estin.test;2026;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled`,
+          );
+        }
+        const response = await importCsv(
+          lines.join('\n'),
+          '?fileName=import-test-limit.csv',
+        ).expect(422);
+        expectValid(validateError(response.body));
+        expect(fieldMap(response.body).get('file')).toBe('MAX_LENGTH');
+      });
+
+      it('GET /imports/imp-9999 renvoie 404', async () => {
+        const response = await get('/imports/imp-9999', admin()).expect(404);
+        expect(response.body).toMatchObject({ code: 'RESOURCE_NOT_FOUND' });
+        expectValid(validateError(response.body));
+      });
+
+      it('importe 1 000 lignes en moins de 10 s', async () => {
+        const started = performance.now();
+        const response = await importCsv(
+          perfCsv,
+          '?dryRun=false&fileName=import-test-perf.csv',
+        ).expect(200);
+        const elapsed = performance.now() - started;
+
+        expectValid(validateSchema('ImportReportEnvelope', response.body));
+        expect(response.body.data).toMatchObject({
+          totalRows: 1000,
+          createdRows: 1000,
+          updatedRows: 0,
+          skippedRows: 0,
+        });
+        expect(elapsed).toBeLessThan(10_000);
+      }, 30_000);
     });
 
     describe('conformité des rôles (rappel)', () => {

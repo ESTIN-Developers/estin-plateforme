@@ -1,7 +1,8 @@
 # `@estin/core-data-api` — service du référentiel (P2)
 
 Service NestJS qui remplace la maquette `4011` par une API adossée à PostgreSQL, en **lecture et
-écriture** pour les étudiants, les enseignants et les salles. Il implémente le contrat
+écriture** pour les étudiants, les enseignants et les salles, avec **import CSV des étudiants**. Il
+implémente le contrat
 `platform/core-data/contracts/referentiel.openapi.yaml` (**v1.0.0**, additif par rapport à la
 v0.2.0 : les 12 opérations de lecture sont inchangées). Le service écoute sur le port **3333**,
 sous `/api/v1/core-data`.
@@ -34,7 +35,7 @@ pnpm --filter @estin/core-data-api build
 pnpm --filter @estin/core-data-api start         # http://localhost:3333/api/v1/core-data
 ```
 
-`GET /api/v1/core-data/health` répond `{ "status": "ok", "version": "0.4.0" }` sans jeton.
+`GET /api/v1/core-data/health` répond `{ "status": "ok", "version": "0.5.0" }` sans jeton.
 Une route inconnue répond `{ "code": "ROUTE_NOT_FOUND", … }` (format commun de la coque).
 
 ### Base locale sans Docker
@@ -45,12 +46,12 @@ pnpm exec prisma dev start estin   # depuis platform/core-data/
 pnpm --filter @estin/core-data-api db:setup
 ```
 
-`db:setup` applique `prisma migrate deploy` (migration initiale + séquences d'identifiants) puis
-recharge le jeu de données de façon déterministe (`TRUNCATE` contrôlé +
-`platform/core-data/data/*.json`). Comptes attendus : 3 départements, 2 années universitaires,
-4 semestres, 10 promotions, 12 groupes, 24 enseignants, 106 étudiants, 106 inscriptions,
-21 salles. Le *seed* replace aussi les séquences : la première création par l'API donne
-`etu-0107` et `ens-0025`.
+`db:setup` applique `prisma migrate deploy` (migration initiale + séquences d'identifiants +
+`import_jobs` + index de performance) puis recharge le jeu de données de façon déterministe
+(`TRUNCATE` contrôlé + `platform/core-data/data/*.json`). Comptes attendus : 3 départements,
+2 années universitaires, 4 semestres, 10 promotions, 12 groupes, 24 enseignants, 106 étudiants,
+106 inscriptions, 21 salles et 0 import. Le *seed* replace aussi les séquences : la première
+création par l'API donne `etu-0107` et `ens-0025`, le premier import `imp-0001`.
 
 ## Routes
 
@@ -62,6 +63,7 @@ recharge le jeu de données de façon déterministe (`TRUNCATE` contrôlé +
 | Salles | `GET /rooms` | `GET /rooms/{id}` | `POST /rooms` → `201` + `Location` | `PATCH /rooms/{roomId}` → `200` |
 | Enseignants | `GET /teachers` | `GET /teachers/{teacherId}` | `POST /teachers` → `201` + `Location` | `PATCH /teachers/{teacherId}` → `200` |
 | Étudiants | `GET /students` | `GET /students/{studentId}` | `POST /students` → `201` + `Location` | `PATCH /students/{studentId}` → `200` |
+| Imports CSV | — | `GET /imports/{importId}` | `POST /imports/students` → `200` + rapport | — |
 
 Les listes paginées renvoient `{ data: [...], pagination: {...} }`. Filtres et tris sont ceux du
 contrat : `page`, `pageSize` (100 au plus), `q`, `ids` (100 au plus), `sort`, puis les filtres
@@ -134,6 +136,31 @@ Invoke-RestMethod -Method Patch -Uri "$base/students/etu-0107" -Headers $headers
 La réponse d'écriture suit la projection de lecture : `birthDate` et `birthPlace` ne sont présents
 que pour `administration` (ou l'étudiant lui-même en lecture).
 
+### Import CSV des étudiants (lot 2)
+
+`POST /imports/students` reçoit un corps `text/csv` (5 000 lignes / 5 Mo au plus), réservé à
+`administration`. `dryRun=true` (défaut) valide et compte sans écrire dans `students` ni
+`enrollments` ; `dryRun=false` applique les lignes valides (`mode=partial`, défaut) ou tout ou rien
+(`mode=atomic`). Le matricule sert de clé d'idempotence. Le rapport d'erreurs ligne par ligne est
+relisible via `GET /imports/{importId}`. Documentation complète, colonnes, codes d'erreur et
+exemples : `platform/core-data/docs/import-etudiants.md`.
+
+```powershell
+$base = 'http://localhost:3333/api/v1/core-data'
+$headers = @{ Authorization = "Bearer $env:TOKEN" }
+
+# Dry-run : aucun écrit métier
+Invoke-RestMethod -Method Post -Uri "$base/imports/students?fileName=rentree-2026.csv" `
+  -Headers $headers -ContentType 'text/csv; charset=utf-8' `
+  -InFile 'students.csv'
+
+# Application partielle, puis relecture du rapport
+$rapport = Invoke-RestMethod -Method Post `
+  -Uri "$base/imports/students?dryRun=false&mode=partial" `
+  -Headers $headers -ContentType 'text/csv; charset=utf-8' -InFile 'students.csv'
+Invoke-RestMethod -Uri "$base/imports/$($rapport.data.id)" -Headers $headers
+```
+
 ## Authentification
 
 Toutes les routes exigent un jeton `Authorization: Bearer …` émis par le realm Keycloak `estin`
@@ -143,8 +170,8 @@ par défaut). Les rôles sont `student`, `teacher`, `administration`, `departmen
 - listes et fiches : tout compte authentifié ;
 - liste des étudiants : personnel uniquement (un étudiant reçoit `403 AUTH_FORBIDDEN`) ;
 - fiche étudiant : le personnel, ou l'étudiant lui-même ;
-- **écriture** (`POST`/`PATCH` étudiants, enseignants, salles) : `administration` uniquement ;
-  `student`, `teacher` et `department-head` reçoivent `403 AUTH_FORBIDDEN` ;
+- **écriture** (`POST`/`PATCH` étudiants, enseignants, salles, `POST` import) : `administration`
+  uniquement ; `student`, `teacher` et `department-head` reçoivent `403 AUTH_FORBIDDEN` ;
 - `birthDate` / `birthPlace` : `administration` et l'étudiant lui-même ; les clés sont **absentes**
   de la réponse pour les autres rôles (loi 18-07).
 
@@ -155,16 +182,15 @@ pnpm --filter @estin/core-data-api lint
 pnpm --filter @estin/core-data-api test
 ```
 
-La suite compte **114 tests** : unitaires (configuration, requêtes) et intégration. Les tests
-d'intégration **ouvrent PostgreSQL** et supposent la base peuplée par `db:setup` (ils vérifient
-les 106 étudiants et 106 inscriptions au démarrage). Ils couvrent l'authentification, les rôles,
-les filtres, la pagination, les champs sensibles, les erreurs, la non-régression face à la
-maquette (13 réponses de référence figées dans `api/test/golden/` et comparées au service) et,
-pour chaque opération d'écriture : succès `201`/`200`, `401` sans jeton, `403` pour les trois
-autres rôles, `409` sur doublon, `404` sur identifiant inconnu, `422` avec `detail.fields[]`,
-relecture par `GET`, rollback de la transaction étudiant + inscription et projection des champs
-sensibles après écriture. Les tests d'écriture suppriment leurs propres données après chaque
-test.
+La suite compte **143 tests** : unitaires (configuration, requêtes, parseur CSV) et intégration.
+Les tests d'intégration **ouvrent PostgreSQL** et supposent la base peuplée par `db:setup` (ils
+vérifient les 106 étudiants et 106 inscriptions au démarrage). Ils couvrent l'authentification,
+les rôles, les filtres, la pagination, les champs sensibles, les erreurs, la non-régression face à
+la maquette (13 réponses de référence figées dans `api/test/golden/` et comparées au service),
+les opérations d'écriture et l'import CSV : dry-run sans écriture, application partielle, atomicité,
+idempotence, rapport relisible, erreurs de fichier, rôles, conformité AJV du rapport et import
+chronométré de 1 000 lignes. Les tests d'écriture et d'import suppriment leurs propres données
+après chaque test.
 
 ## Démonstration du Sprint 2
 
@@ -179,14 +205,16 @@ pnpm --filter @estin/core-data-api build
 Le script démarre le service en mémoire avec un émetteur de jetons de test local (aucun Keycloak
 nécessaire), déroule création → lecture → erreurs `401`/`403`/`409`/`422` sur des données fictives
 préfixées `demo`, puis nettoie ce qu'il a créé. Il peut être rejoué sans intervention manuelle.
-Les étapes d'import CSV (lot 2) et de notifications (lot 3) seront branchées avant le gel du
-sprint.
+L'import CSV (lot 2) est documenté ci-dessus et dans `docs/import-etudiants.md` ; son scénario de
+démonstration sera branché dans le script par le lot 1. Les notifications relèvent du lot 3.
 
 ## Comportements utiles
 
 - `?ids=` conserve l'ordre demandé, sauf si `sort` est fourni explicitement (le tri explicite gagne).
 - La recherche `q` ignore casse et accents. Elle est normalisée en mémoire après **une** requête
-  par liste : suffisant pour le volume du référentiel, à porter en SQL (`unaccent`) au Sprint 3.
+  par liste : suffisant pour le volume du référentiel. `unaccent` est disponible dans PostgreSQL
+  mais non installé sur la base de développement ; le passage en SQL est documenté comme évolution
+  ultérieure.
 - La fiche étudiant projette l'inscription la plus récente ; sans inscription, la fiche répond
   `404 RESOURCE_NOT_FOUND`.
 - Les séquences `student_id_seq` / `teacher_id_seq` ne réattribuent jamais un numéro : un échec de
@@ -196,7 +224,9 @@ sprint.
 ## Liens
 
 - Contrat : `platform/core-data/contracts/referentiel.openapi.yaml`
+- Fragment d'import à intégrer par le lot 1 : `platform/core-data/docs/openapi-import.fragment.yaml`
 - Modèle et conventions : `platform/core-data/docs/`
-- Nouveautés et exemples : `platform/core-data/NOTES-DE-VERSION.md` (§ 0.4.0)
+- Import CSV : `platform/core-data/docs/import-etudiants.md`
+- Nouveautés et exemples : `platform/core-data/NOTES-DE-VERSION.md` (§ 0.5.0)
 - Décisions d'architecture : `docs/adr/0007-service-referentiel.md`,
-  `docs/adr/0008-api-ecriture-referentiel.md`
+  `docs/adr/0008-api-ecriture-referentiel.md`, `docs/adr/0009-import-csv-etudiants.md`
