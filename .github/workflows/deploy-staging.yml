@@ -1,0 +1,165 @@
+# Déploiement staging — propriété de P3.
+# Sur push sur main ou lancement manuel : construit et pousse les 3 images vers GHCR (tag = SHA
+# du commit), puis déploie sur la VM de staging si vars.STAGING_ENABLED == 'true', et exécute le
+# smoke test sur vars.STAGING_URL. Aucun secret ni nom d'hôte réel n'est écrit dans ce fichier.
+name: Déploiement staging
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  images:
+    name: Construire et pousser les images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - name: shell-web
+            package: estin-shell-web
+            dockerfile: platform/shell/web/Dockerfile
+          - name: shell-api
+            package: estin-shell-api
+            dockerfile: platform/shell/api/Dockerfile
+          - name: core-data-api
+            package: estin-core-data-api
+            dockerfile: platform/core-data/api/Dockerfile
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Se connecter à GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construire et pousser l'image ${{ matrix.name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          image="${REGISTRY}/${owner}/${{ matrix.package }}:${GITHUB_SHA}"
+          docker build -f "${{ matrix.dockerfile }}" -t "$image" .
+          docker push "$image"
+          echo "Image poussée : $image"
+
+  deploy-staging:
+    name: Déployer sur staging
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Vérifier l'activation du staging
+        if: vars.STAGING_ENABLED != 'true'
+        shell: bash
+        run: |
+          echo "::notice::Déploiement staging ignoré : définir la variable de dépôt STAGING_ENABLED=true (Settings → Secrets and variables → Actions → Variables) pour l'activer."
+
+      - uses: actions/checkout@v7
+        if: vars.STAGING_ENABLED == 'true'
+        with:
+          persist-credentials: false
+
+      - name: Préparer la clé SSH
+        if: vars.STAGING_ENABLED == 'true'
+        shell: bash
+        env:
+          STAGING_SSH_PRIVATE_KEY: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          STAGING_SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$STAGING_SSH_PRIVATE_KEY" > ~/.ssh/staging_key
+          chmod 600 ~/.ssh/staging_key
+          printf '%s\n' "$STAGING_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Copier le Compose de staging
+        if: vars.STAGING_ENABLED == 'true'
+        shell: bash
+        env:
+          STAGING_SSH_HOST: ${{ secrets.STAGING_SSH_HOST }}
+          STAGING_SSH_USER: ${{ secrets.STAGING_SSH_USER }}
+          STAGING_SSH_PORT: ${{ vars.STAGING_SSH_PORT || '22' }}
+          STAGING_DEPLOY_DIR: ${{ vars.STAGING_DEPLOY_DIR }}
+        run: |
+          set -euo pipefail
+          scp -i ~/.ssh/staging_key -P "$STAGING_SSH_PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            platform/shell/infra/docker-compose.staging.yml \
+            "${STAGING_SSH_USER}@${STAGING_SSH_HOST}:${STAGING_DEPLOY_DIR}/docker-compose.staging.yml"
+
+      - name: Déployer et vérifier les services
+        if: vars.STAGING_ENABLED == 'true'
+        shell: bash
+        env:
+          STAGING_SSH_HOST: ${{ secrets.STAGING_SSH_HOST }}
+          STAGING_SSH_USER: ${{ secrets.STAGING_SSH_USER }}
+          STAGING_SSH_PORT: ${{ vars.STAGING_SSH_PORT || '22' }}
+          STAGING_DEPLOY_DIR: ${{ vars.STAGING_DEPLOY_DIR }}
+        run: |
+          set -euo pipefail
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          shell_web_image="${REGISTRY}/${owner}/estin-shell-web"
+          shell_api_image="${REGISTRY}/${owner}/estin-shell-api"
+          core_data_api_image="${REGISTRY}/${owner}/estin-core-data-api"
+          printf -v deploy_dir_q '%q' "$STAGING_DEPLOY_DIR"
+          printf -v web_q '%q' "$shell_web_image"
+          printf -v api_q '%q' "$shell_api_image"
+          printf -v core_q '%q' "$core_data_api_image"
+          printf -v tag_q '%q' "$GITHUB_SHA"
+          # shellcheck disable=SC2029
+          remote_cmd="cd ${deploy_dir_q} && test -f staging.env || { echo 'staging.env manquant dans le dossier de déploiement.' >&2; exit 1; }; export SHELL_WEB_IMAGE=${web_q} SHELL_API_IMAGE=${api_q} CORE_DATA_API_IMAGE=${core_q} STAGING_IMAGE_TAG=${tag_q}; docker compose -p estin-staging --env-file staging.env -f docker-compose.staging.yml pull && docker compose -p estin-staging --env-file staging.env -f docker-compose.staging.yml up -d --remove-orphans && docker compose -p estin-staging --env-file staging.env -f docker-compose.staging.yml ps"
+          # shellcheck disable=SC2029
+          ssh -i ~/.ssh/staging_key -p "$STAGING_SSH_PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "${STAGING_SSH_USER}@${STAGING_SSH_HOST}" "$remote_cmd"
+
+      - name: Smoke test du staging
+        if: vars.STAGING_ENABLED == 'true'
+        shell: bash
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          STAGING_REALM: ${{ vars.STAGING_KEYCLOAK_REALM || 'estin' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${STAGING_URL:-}" ]; then
+            echo "::error::La variable STAGING_URL est obligatoire pour exécuter le smoke test."
+            exit 1
+          fi
+          base="${STAGING_URL%/}"
+          attendre_200() {
+            local url="$1" code=""
+            for _ in $(seq 1 30); do
+              code="$(curl -sS -o /dev/null -w '%{http_code}' "$url" || true)"
+              if [ "$code" = "200" ]; then
+                return 0
+              fi
+              sleep 2
+            done
+            echo "::error::Smoke test échoué pour $url (dernier code HTTP : $code)." >&2
+            return 1
+          }
+          attendre_200 "$base/"
+          curl -fsS "$base/auth/realms/${STAGING_REALM}/.well-known/openid-configuration" | grep -q '"issuer"'
+          attendre_200 "$base/api/v1/core-data/health"
+          curl -fsS "$base/api/v1/core-data/health" | grep -q '"status":"ok"'
+          echo "Smoke test staging OK : portail, découverte OIDC et santé core-data."
