@@ -1,5 +1,90 @@
 # Notes de version — P1 Identité et accès
 
+## 0.5.0 — Sprint 2, A1-04 Réinitialisation du mot de passe par courriel (2026-12-14) — brouillon publié
+
+**Ajouté**
+
+- Realm Keycloak : `resetPasswordAllowed: true` — le lien « Mot de passe oublié ? » du thème
+  `estin` ouvre le flux natif Keycloak (courriel à lien unique, puis choix du nouveau mot de
+  passe). Aucun nouvel endpoint, aucun changement d'API ni de contrat OpenAPI.
+- Thème `estin` : textes français du flux (demande, confirmation générique sans confirmation
+  d'existence du compte, nouveau mot de passe).
+- SMTP du realm en développement : Mailpit sans authentification (`mailpit:1025`), courriels des
+  comptes fictifs `@estin.dz` capturés localement, aucun secret commité. En staging, le SMTP réel
+  se configure dans la console Keycloak (voir A1-auth §7A).
+- Guide [A1-auth.md](A1-auth.md) §7A ; vérification bout en bout sur Keycloak réel effectuée
+  (adresse inconnue et compte désactivé : aucun courriel ; adresse valide : nouveau mot de passe
+  accepté, ancien refusé).
+
+**Exemple d'utilisation pour une équipe métier** — rien ne change dans votre code : vos
+utilisateurs récupèrent leur accès depuis la page de connexion Keycloak (« Mot de passe
+oublié ? »). En développement, le courriel arrive dans Mailpit (service Compose de P3, demandé
+dans `interfaces.md`) ; en staging, il part par le SMTP ESTIN configuré par l'infra.
+
+## 0.4.0 — Sprint 1, A1-02 Gestion des comptes par un administrateur (2026-11-29) — brouillon publié
+
+**Ajouté**
+
+- Paquet [`@estin/identity-accounts`](../accounts/) 0.1.0 (NestJS) : `GET/POST /api/v1/identity/accounts`,
+  `GET/PATCH /api/v1/identity/accounts/{personId}` ; réservé à `administration` ; mot de passe
+  provisoire à changer à la première connexion ; désactivation avec fermeture des sessions ;
+  pas d'auto-désactivation ; journal `[IdentityAccountsAudit]` ; `InMemoryAccountDirectory` pour les tests.
+- `@estin/identity-web` 0.2.0 : pages `@estin/identity-web/admin` (`AccountsPage`,
+  `NewAccountPage`, `EditAccountPage`) ; le proxy réserve `/administration/*` aux administrateurs (403).
+- `@estin/identity-core` : `ACCOUNT_MANAGER_ROLES`.
+- Realm : client confidentiel `estin-identity-admin` (compte de service, secret par variable
+  d'environnement) ; politique de mot de passe (8 caractères, différent de l'identifiant et de l'adresse).
+- Contrat OpenAPI 0.4.0 ; [ADR-0006](../../../docs/adr/0006-gestion-des-comptes.md) (Proposé).
+
+**Exemple d'utilisation pour une équipe métier** — tester un module qui dépend des comptes :
+
+```ts
+import { IdentityAccountsModule } from '@estin/identity-accounts';
+import { InMemoryAccountDirectory } from '@estin/identity-accounts/testing';
+
+IdentityAccountsModule.forRoot({
+  directory: new InMemoryAccountDirectory([{ personId: 'etu-0083', roles: ['student'] }]),
+});
+```
+
+## 0.3.0 — Sprint 1, A1-01 Connexion avec une adresse @estin.dz (2026-11-29) — brouillon publié
+
+**Ajouté**
+
+- Paquet [`@estin/identity-web`](../web/) 0.1.0 (Next.js 16) : connexion OIDC (code
+  d'autorisation + PKCE, `openid-client`), session chiffrée en cookie `HttpOnly` (`jose`),
+  renouvellement du jeton, déconnexion (révocation + fin de session Keycloak), proxy « fermé par
+  défaut », composants `LoginForm`, `AccountHome`, `LogoutButton`. Branchement : P3.
+- Paquet `@estin/identity-core` 0.1.0 : noyau sans framework (vérification des jetons, rôles,
+  `checkEstinEmail`, `ALLOWED_EMAIL_DOMAIN = 'estin.dz'`, `ROLE_LABELS`).
+- Thème Keycloak `estin` (messages en français) ; anti force brute dans le realm.
+- Contrat OpenAPI [`contracts/identity.openapi.yaml`](../contracts/identity.openapi.yaml)
+  (`/identity/health`, `/identity/me`).
+- Guide [A1-auth.md](A1-auth.md) ; [ADR-0005](../../../docs/adr/0005-connexion-coque-oidc.md) (Proposé).
+- Compte de test désactivé `tst-0002`.
+
+**Modifié**
+
+- Adresses de connexion : uniquement `@estin.dz`. Comptes de test : `<identifiant>@estin.dz`
+  (ex. `etu-0083@estin.dz`). Le claim `email` suit (affichage uniquement : non cassant).
+- Jeton d'accès : 15 min → **5 min**.
+- `department_id` aligné sur le référentiel de P2 0.2.0 : `dep-0001` (CP), `dep-0002` (IA),
+  `dep-0003` (CYB). Le realm exporté était désaligné depuis la fusion de P2.
+- `@estin/identity-auth` 0.2.0 : le code sans framework a rejoint `@estin/identity-core` ;
+  tout reste exporté par `@estin/identity-auth` (aucun import à changer).
+
+**Exemple d'utilisation pour une équipe métier** — rien ne change dans votre code :
+
+```ts
+@Roles('student')
+@Get('mine')
+mine(@CurrentUser() user: AuthenticatedUser) {
+  return this.items.findFor(user.personId); // user.email === 'etu-0083@estin.dz'
+}
+```
+
+Se connecter en local : `etu-0083@estin.dz` / `estin-dev` (voir [A1-auth.md](A1-auth.md)).
+
 ## 0.2.0 — Sprint 0, suite (2026-10-29) — brouillon publié
 
 **Ajouté**

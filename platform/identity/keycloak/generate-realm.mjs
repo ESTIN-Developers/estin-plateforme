@@ -7,6 +7,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
+
+// Domaine unique des comptes (A1-01) : même règle que ALLOWED_EMAIL_DOMAIN dans @estin/identity-core.
+const EMAIL_DOMAIN = 'estin.dz';
+const EMAIL_PATTERN = '^[A-Za-z0-9._%+-]+@estin\\.dz$';
+// Adresse de connexion des comptes de test : <person_id>@estin.dz. On n'invente pas d'adresse
+// « prenom.nom@estin.dz » : elle pourrait appartenir à une vraie personne (loi 18-07).
+const loginEmail = (personId) => `${personId}@${EMAIL_DOMAIN}`;
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const { password, accounts: declared } = readJson(join(here, 'comptes-de-test.json'));
 
@@ -39,12 +46,12 @@ const accounts = declared.map((a) => {
       ...a,
       firstName: person.firstName,
       lastName: person.lastName,
-      email: person.institutionalEmail,
+      email: loginEmail(a.personId),
       departmentId: person.departmentId,
     };
   }
   if (person) problems.push(`${a.personId} : a une fiche P2, ne pas redéfinir son nom ici.`);
-  return { ...a, departmentId: null };
+  return { ...a, email: loginEmail(a.personId), departmentId: null };
 });
 if (problems.length) {
   console.error(`Comptes de test non alignés sur le référentiel P2 :\n- ${problems.join('\n- ')}`);
@@ -52,6 +59,8 @@ if (problems.length) {
 }
 
 const API_CLIENT = 'estin-api';
+// Compte de service de l'API des comptes (A1-02, @estin/identity-accounts).
+const ADMIN_CLIENT = 'estin-identity-admin';
 const ROLES = {
   student: 'Étudiant',
   teacher: 'Enseignant',
@@ -126,7 +135,19 @@ const userProfile = {
       'username-prohibited-characters': {},
       'up-username-not-idn-homograph': {},
     }),
-    builtin('email', { email: {}, length: { max: 255 } }, { required: { roles: ['user'] } }),
+    builtin(
+      'email',
+      {
+        email: {},
+        length: { max: 254 },
+        pattern: {
+          pattern: EMAIL_PATTERN,
+          'error-message': `Seules les adresses @${EMAIL_DOMAIN} sont acceptées.`,
+        },
+      },
+      // L'adresse est l'identifiant de connexion : seul un administrateur la change (A1-02).
+      { required: { roles: ['user'] }, permissions: { view: ['admin', 'user'], edit: ['admin'] } },
+    ),
     builtin(
       'firstName',
       { length: { max: 255 }, 'person-name-prohibited-characters': {} },
@@ -155,7 +176,7 @@ const userProfile = {
       validations: {
         pattern: {
           pattern: '^dep-[a-z0-9]+$',
-          'error-message': 'Identifiant attendu : dep-cp, dep-ia…',
+          'error-message': 'Identifiant attendu : dep-0001, dep-0002…',
         },
       },
       permissions: { view: ['admin', 'user'], edit: ['admin'] },
@@ -166,7 +187,7 @@ const userProfile = {
 
 const users = accounts.map((a) => ({
   username: a.personId,
-  enabled: true,
+  enabled: a.enabled !== false,
   email: a.email,
   emailVerified: true,
   firstName: a.firstName,
@@ -187,15 +208,45 @@ const realm = {
   registrationAllowed: false,
   loginWithEmailAllowed: true,
   duplicateEmailsAllowed: false,
-  resetPasswordAllowed: false,
+  // Réinitialisation du mot de passe par courriel (A1-04) : flux natif Keycloak, page
+  // « Mot de passe oublié ? » du thème estin, lien envoyé par courriel. Aucun mot de passe
+  // ne transite par la coque ni par nos API (ADR-0005, ADR-0006).
+  resetPasswordAllowed: true,
   editUsernameAllowed: false,
-  bruteForceProtected: false,
-  accessTokenLifespan: 900,
+  // Anti force brute (A1-01) : après 5 échecs, blocage temporaire de 1 min, doublé à chaque
+  // nouvel échec jusqu'à 15 min ; compteur remis à zéro après 12 h sans échec. Jamais définitif.
+  bruteForceProtected: true,
+  permanentLockout: false,
+  failureFactor: 5,
+  waitIncrementSeconds: 60,
+  maxFailureWaitSeconds: 900,
+  maxDeltaTimeSeconds: 43200,
+  quickLoginCheckMilliSeconds: 1000,
+  minimumQuickLoginWaitSeconds: 60,
+  // Mots de passe choisis par les utilisateurs (après le mot de passe provisoire, A1-02).
+  passwordPolicy: 'length(8) and notUsername(undefined) and notEmail(undefined)',
+  // 5 min : un compte désactivé perd l'accès aux API au plus tard 5 min après (A1-02).
+  accessTokenLifespan: 300,
+  // Thème de P1 (keycloak/themes/estin) : messages en français. S'il n'est pas monté,
+  // Keycloak se rabat sur son thème par défaut.
+  loginTheme: 'estin',
   ssoSessionIdleTimeout: 3600,
   ssoSessionMaxLifespan: 36000,
   internationalizationEnabled: true,
   supportedLocales: ['fr'],
   defaultLocale: 'fr',
+  // SMTP du realm — DÉVELOPPEMENT UNIQUEMENT : Mailpit (service du Docker Compose de P3, sans
+  // authentification) capture les courriels adressés aux comptes fictifs @estin.dz (loi 18-07).
+  // En staging, le SMTP est reconfiguré dans la console Keycloak avec le relais fourni par
+  // l'infra ESTIN : aucun hôte réel ni identifiant ne doit être commité ici.
+  smtpServer: {
+    host: 'mailpit',
+    port: '1025',
+    from: 'no-reply@estin.dz',
+    ssl: 'false',
+    starttls: 'false',
+    auth: 'false',
+  },
   roles: {
     client: {
       [API_CLIENT]: Object.entries(ROLES).map(([name, description]) => ({
@@ -254,8 +305,35 @@ const realm = {
       fullScopeAllowed: true,
       protocolMappers: estinMappers,
     },
+    {
+      clientId: ADMIN_CLIENT,
+      name: 'API des comptes (compte de service)',
+      description:
+        "Utilisé par @estin/identity-accounts pour gérer les comptes (A1-02). Aucun flux de connexion d'utilisateur.",
+      enabled: true,
+      publicClient: false,
+      clientAuthenticatorType: 'client-secret',
+      // Pas de secret dans le fichier : Keycloak en tire un au hasard à l'import. Pour activer
+      // l'API des comptes, le copier depuis la console (Clients → estin-identity-admin →
+      // Credentials) dans IDENTITY_ADMIN_CLIENT_SECRET de l'API.
+      standardFlowEnabled: false,
+      implicitFlowEnabled: false,
+      directAccessGrantsEnabled: false,
+      serviceAccountsEnabled: true,
+      protocol: 'openid-connect',
+      fullScopeAllowed: false,
+    },
   ],
-  users,
+  users: [
+    ...users,
+    {
+      // Droits minimaux : lire, chercher et gérer les utilisateurs du realm, rien d'autre.
+      username: `service-account-${ADMIN_CLIENT}`,
+      enabled: true,
+      serviceAccountClientId: ADMIN_CLIENT,
+      clientRoles: { 'realm-management': ['view-users', 'query-users', 'manage-users'] },
+    },
+  ],
   components: {
     'org.keycloak.userprofile.UserProfileProvider': [
       {

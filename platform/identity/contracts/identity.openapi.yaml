@@ -1,0 +1,374 @@
+openapi: 3.1.0
+info:
+  title: API Identité ESTIN (P1)
+  version: 0.4.0
+  description: |
+    Routes propres à P1 sous `/api/v1/identity/…`, servies par l'application NestJS hôte
+    (`IdentityApiModule` de `@estin/identity-auth`).
+
+    Authentification : jeton d'accès Keycloak (`Authorization: Bearer …`), vérifié par le guard
+    global « fermé par défaut ». Contrat du jeton : `platform/identity/docs/format-jwt.md`.
+
+    La connexion elle-même (formulaire, retour de Keycloak, déconnexion) n'est pas une API JSON :
+    ce sont des routes de la coque Next.js, décrites dans `platform/identity/docs/A1-auth.md`.
+  contact:
+    name: P1 — Identité et accès
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Développement, derrière Caddy
+  - url: http://localhost:3333/api/v1
+    description: Développement, API hôte en direct
+tags:
+  - name: identity
+    description: Utilisateur courant et santé du service
+  - name: accounts
+    description: |
+      Gestion des comptes par un administrateur (A1-02). Réservé au rôle `administration`
+      (`ACCOUNT_MANAGER_ROLES`) : tout autre utilisateur reçoit 403 `AUTH_FORBIDDEN`.
+      Pas de suppression : un compte se désactive. Chaque création ou modification est journalisée
+      (auteur, compte, champs avant/après, date, `X-Request-Id`).
+paths:
+  /identity/health:
+    get:
+      tags: [identity]
+      operationId: getIdentityHealth
+      summary: Sonde de santé (publique)
+      security: []
+      responses:
+        '200':
+          description: Service disponible
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: ok }
+  /identity/me:
+    get:
+      tags: [identity]
+      operationId: getCurrentUser
+      summary: Utilisateur courant, lu dans le jeton
+      description: Tout jeton valide, même sans rôle (`@Authenticated()`).
+      responses:
+        '200':
+          description: Profil issu du jeton
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthenticatedUser' }
+              example:
+                personId: ens-0009
+                roles: [teacher, department-head]
+                departmentId: dep-0002
+                username: ens-0009
+                name: Idir Saidi
+                email: ens-0009@estin.dz
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /identity/accounts:
+    get:
+      tags: [accounts]
+      operationId: listAccounts
+      summary: Lister et chercher les comptes
+      parameters:
+        - name: q
+          in: query
+          description: Recherche dans le nom, le prénom et l'adresse.
+          schema: { type: string, maxLength: 100 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Page de comptes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    post:
+      tags: [accounts]
+      operationId: createAccount
+      summary: Créer un compte (mot de passe provisoire)
+      description: |
+        Le compte est créé actif, avec un mot de passe provisoire de 16 caractères renvoyé **une
+        seule fois**. Keycloak impose d'en choisir un nouveau à la première connexion.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewAccount' }
+            example:
+              personId: etu-0107
+              firstName: Lyna
+              lastName: Aït Ahmed
+              email: etu-0107@estin.dz
+              role: student
+              departmentId: dep-0002
+      responses:
+        '201':
+          description: Compte créé
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [account, temporaryPassword]
+                properties:
+                  account: { $ref: '#/components/schemas/Account' }
+                  temporaryPassword: { type: string, minLength: 16, maxLength: 16 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /identity/accounts/{personId}:
+    parameters:
+      - name: personId
+        in: path
+        required: true
+        schema: { type: string, pattern: '^(etu|ens|adm|tst)-[0-9]{4}$' }
+    get:
+      tags: [accounts]
+      operationId: getAccount
+      summary: Lire un compte
+      responses:
+        '200':
+          description: Compte
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    patch:
+      tags: [accounts]
+      operationId: updateAccount
+      summary: Modifier, désactiver ou réactiver un compte
+      description: |
+        - `enabled: false` désactive le compte et ferme toutes ses sessions ; un jeton d'accès déjà
+          émis expire en 5 min au plus. `enabled: true` le réactive.
+        - Un administrateur ne peut ni désactiver son propre compte
+          (`IDENTITY_ACCOUNT_SELF_DEACTIVATION`) ni se retirer le rôle d'administration
+          (`IDENTITY_ACCOUNT_SELF_DEMOTION`).
+        - Changer `role` remplace le rôle principal ; `department-head` est conservé.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccountChanges' }
+            examples:
+              desactiver: { value: { enabled: false } }
+              modifier: { value: { lastName: Ouali-Benali, role: teacher } }
+      responses:
+        '200':
+          description: Compte modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    PlatformRole:
+      type: string
+      enum: [student, teacher, administration, department-head]
+    AuthenticatedUser:
+      type: object
+      required: [personId, roles, departmentId, username, name, email]
+      properties:
+        personId:
+          type: string
+          pattern: '^(etu|ens|adm|tst)-[0-9]{4}$'
+        roles:
+          type: array
+          items: { $ref: '#/components/schemas/PlatformRole' }
+        departmentId:
+          type: [string, 'null']
+          pattern: '^dep-[a-z0-9]+$'
+        username: { type: string }
+        name: { type: string }
+        email:
+          type: [string, 'null']
+          format: email
+          pattern: '^[A-Za-z0-9._%+-]+@estin\.dz$'
+    AssignableRole:
+      description: Rôle principal (liste provisoire ; la gestion complète des rôles relève d'A1-03).
+      type: string
+      enum: [student, teacher, administration]
+    EstinEmail:
+      type: string
+      format: email
+      maxLength: 254
+      pattern: '^[A-Za-z0-9._%+-]+@estin\.dz$'
+    PersonName:
+      type: string
+      minLength: 1
+      maxLength: 100
+    Account:
+      type: object
+      required:
+        [
+          personId,
+          firstName,
+          lastName,
+          email,
+          role,
+          roles,
+          departmentId,
+          enabled,
+          passwordChangeRequired,
+          createdAt,
+        ]
+      properties:
+        personId: { type: string, pattern: '^(etu|ens|adm|tst)-[0-9]{4}$' }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { $ref: '#/components/schemas/EstinEmail' }
+        role:
+          oneOf:
+            - { $ref: '#/components/schemas/AssignableRole' }
+            - { type: 'null' }
+        roles:
+          type: array
+          items: { $ref: '#/components/schemas/PlatformRole' }
+        departmentId: { type: [string, 'null'] }
+        enabled: { type: boolean }
+        passwordChangeRequired:
+          type: boolean
+          description: Vrai tant que le mot de passe provisoire n'a pas été changé.
+        createdAt: { type: [string, 'null'], format: date-time }
+      example:
+        personId: etu-0083
+        firstName: Karim
+        lastName: Ouali
+        email: etu-0083@estin.dz
+        role: student
+        roles: [student]
+        departmentId: dep-0002
+        enabled: true
+        passwordChangeRequired: false
+        createdAt: '2026-09-01T08:00:00.000Z'
+    AccountPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Account' }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }
+    NewAccount:
+      type: object
+      additionalProperties: false
+      required: [personId, firstName, lastName, email, role]
+      properties:
+        personId:
+          description: Identifiant du référentiel (P2) ou du personnel administratif.
+          type: string
+          pattern: '^(etu|ens|adm)-[0-9]{4}$'
+        firstName: { $ref: '#/components/schemas/PersonName' }
+        lastName: { $ref: '#/components/schemas/PersonName' }
+        email: { $ref: '#/components/schemas/EstinEmail' }
+        role: { $ref: '#/components/schemas/AssignableRole' }
+        departmentId: { type: [string, 'null'], pattern: '^dep-[a-z0-9]+$' }
+    AccountChanges:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        firstName: { $ref: '#/components/schemas/PersonName' }
+        lastName: { $ref: '#/components/schemas/PersonName' }
+        email: { $ref: '#/components/schemas/EstinEmail' }
+        role: { $ref: '#/components/schemas/AssignableRole' }
+        enabled: { type: boolean }
+    Error:
+      description: Format d'erreur commun (P3, `platform/shell/errors/error.schema.json`).
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, examples: [AUTH_TOKEN_MISSING] }
+        message: { type: string }
+        detail: {}
+  responses:
+    Unauthorized:
+      description: Jeton absent, invalide ou expiré
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            manquant:
+              value:
+                code: AUTH_TOKEN_MISSING
+                message: Vous devez vous connecter pour accéder à cette ressource.
+            expire:
+              value:
+                code: AUTH_TOKEN_EXPIRED
+                message: Votre session a expiré. Veuillez vous reconnecter.
+    Forbidden:
+      description: Jeton valide mais rôle insuffisant (fermé par défaut)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            code: AUTH_FORBIDDEN
+            message: Vous n'avez pas les droits nécessaires pour cette action.
+            detail: { requiredRoles: [administration] }
+    NotFound:
+      description: Compte inconnu
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            code: RESOURCE_NOT_FOUND
+            message: La ressource demandée n'existe pas.
+    Conflict:
+      description: Identifiant ou adresse déjà utilisé, ou action interdite sur son propre compte
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            adresse:
+              value:
+                code: RESOURCE_CONFLICT
+                message: Cette adresse est déjà utilisée par un autre compte.
+                detail: { field: email }
+            soi-meme:
+              value:
+                code: IDENTITY_ACCOUNT_SELF_DEACTIVATION
+                message: Vous ne pouvez pas désactiver votre propre compte.
+    ValidationFailed:
+      description: Champs invalides (`detail.fields`)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            code: VALIDATION_FAILED
+            message: La requête contient des champs invalides.
+            detail:
+              fields:
+                - path: email
+                  rule: FORMAT
+                  message: Seules les adresses @estin.dz sont acceptées.
+    ServiceUnavailable:
+      description: Keycloak indisponible (clés publiques ou API d'administration)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+security:
+  - bearer: []

@@ -1,0 +1,19 @@
+{
+  "name": "@estin/identity-keycloak",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Keycloak de développement (realm estin, thème estin) : démarré par `pnpm dev`.",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "realm": "node generate-realm.mjs",
+    "realm:check": "node generate-realm.mjs --check"
+  },
+  "nx": {
+    "tags": [
+      "scope:platform",
+      "scope:identity",
+      "type:tooling"
+    ]
+  }
+}

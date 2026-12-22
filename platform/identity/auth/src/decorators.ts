@@ -1,6 +1,5 @@
 import { SetMetadata, createParamDecorator, type ExecutionContext } from '@nestjs/common';
-import type { AuthenticatedUser } from './authenticated-user.js';
-import type { PlatformRole } from './roles.js';
+import type { AuthenticatedUser, PlatformRole } from '@estin/identity-core';
 
 /*
  * Clés de métadonnées identiques à celles des décorateurs provisoires de `@estin/shell-nest` :

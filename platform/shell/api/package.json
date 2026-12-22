@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@estin/hello-backend": "workspace:*",
+    "@estin/identity-accounts": "workspace:*",
+    "@estin/identity-auth": "workspace:*",
     "@estin/shell-errors": "workspace:*",
     "@estin/shell-nest": "workspace:*",
     "@nestjs/common": "12.3.2",
