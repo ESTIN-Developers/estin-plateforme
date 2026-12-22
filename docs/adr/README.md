@@ -19,3 +19,4 @@ Cycle de vie : `Proposé` → `Accepté` ou `Rejeté` → éventuellement `Rempl
 | [0007](0007-service-referentiel.md) | Service du référentiel adossé à PostgreSQL (P2) | Proposé |
 | [0008](0008-api-ecriture-referentiel.md) | API d'écriture du référentiel (P2) | Proposé |
 | [0009](0009-import-csv-etudiants.md) | Import CSV des étudiants (P2) | Proposé |
+| [0011](0011-deploiement-staging.md) | Déploiement de staging (Docker, GHCR, Caddy) | Proposé |
