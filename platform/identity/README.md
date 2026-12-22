@@ -23,6 +23,9 @@ vérification des jetons. Clients : toutes les équipes.
 
 ## Sprint 1
 
+Backlog détaillé, règles, critères d'acceptation, plan de travail et risques :
+[docs/backlog-sprint1.md](docs/backlog-sprint1.md).
+
 - [x] **A1-01** Connexion avec une adresse @estin.dz → [docs/A1-auth.md](docs/A1-auth.md), [ADR-0005](../../docs/adr/0005-connexion-coque-oidc.md) (Proposé) — branchement dans la coque et montage du thème : P3
 - [x] **A1-02** Gestion des comptes par un administrateur → [docs/A1-auth.md §7](docs/A1-auth.md#7-gestion-des-comptes-par-un-administrateur-a1-02), [ADR-0006](../../docs/adr/0006-gestion-des-comptes.md) (Proposé) — branchement : P3
 
@@ -30,7 +33,7 @@ vérification des jetons. Clients : toutes les équipes.
 
 | Chemin | Contenu |
 |---|---|
-| `docs/` | Contrats rédigés : rôles, JWT, comptes de test, routes, [notes de version](docs/notes-de-version.md) |
+| `docs/` | Contrats rédigés : rôles, JWT, comptes de test, routes, [backlog du Sprint 1](docs/backlog-sprint1.md), [notes de version](docs/notes-de-version.md) |
 | `contracts/` | Contrats machine : JSON Schema des claims, exemple de jeton, OpenAPI `identity.openapi.yaml` |
 | `keycloak/` | Realm de développement (source, générateur, export importable), thème `estin` |
 | `core/` | Paquet `@estin/identity-core` : jetons, rôles, règle `@estin.dz` (sans framework) |
@@ -41,7 +44,8 @@ vérification des jetons. Clients : toutes les équipes.
 ## Interfaces
 
 - **Fournit** : format du JWT et rôles (à P2, P3 et toutes les équipes), comptes de test, règles de routage (à P3 pour le gabarit), `@estin/identity-auth`.
-- **Attend** : alignement du contrat de P2 sur `department-head` et `person_id` ; branchement du guard par P3 dans l'application hôte.
+- **Prépare pour le Sprint 1** : API d'administration des comptes (`@estin/identity-admin`) et règles de connexion par adresse `@estin.dz` — voir le [backlog](docs/backlog-sprint1.md).
+- **Attend** : alignement du contrat de P2 sur `department-head` et `person_id` ; branchement du guard par P3 dans l'application hôte ; page de connexion (P3) et montage de l'API d'administration (P3) ; vérification d'existence des personnes (P2).
 - **Sources de vérité** : P2 pour les personnes et départements, P1 pour les rôles et les claims du jeton.
 
 Les accords se notent dans [docs/coordination/interfaces.md](../../docs/coordination/interfaces.md).
