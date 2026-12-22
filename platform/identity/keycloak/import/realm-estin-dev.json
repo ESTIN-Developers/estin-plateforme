@@ -17,6 +17,13 @@
   "quickLoginCheckMilliSeconds": 1000,
   "minimumQuickLoginWaitSeconds": 60,
   "passwordPolicy": "length(8) and notUsername(undefined) and notEmail(undefined)",
+  "browserFlow": "browser-estin-mfa",
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyLookAheadWindow": 1,
+  "otpPolicyPeriod": 30,
+  "otpPolicyCodeReusable": false,
   "accessTokenLifespan": 300,
   "loginTheme": "estin",
   "ssoSessionIdleTimeout": 3600,
@@ -165,6 +172,9 @@
       "serviceAccountsEnabled": false,
       "protocol": "openid-connect",
       "fullScopeAllowed": true,
+      "authenticationFlowBindingOverrides": {
+        "direct_grant": "00000000-0007-4000-8000-000000000006"
+      },
       "protocolMappers": [
         {
           "name": "person_id",
@@ -577,6 +587,267 @@
           "query-users",
           "manage-users"
         ]
+      }
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "id": "00000000-0007-4000-8000-000000000001",
+      "alias": "browser-estin-mfa",
+      "description": "Connexion navigateur ESTIN avec double authentification pour les rôles sensibles (A1-08)",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-spnego",
+          "authenticatorFlow": false,
+          "requirement": "DISABLED",
+          "priority": 20,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "identity-provider-redirector",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 25,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "ALTERNATIVE",
+          "priority": 30,
+          "autheticatorFlow": true,
+          "flowAlias": "browser-estin-mfa forms",
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0007-4000-8000-000000000002",
+      "alias": "browser-estin-mfa forms",
+      "description": "Identification puis double authentification conditionnelle par rôle (A1-08)",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "autheticatorFlow": true,
+          "flowAlias": "browser-estin-mfa Browser - Conditional 2FA",
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 30,
+          "autheticatorFlow": true,
+          "flowAlias": "browser-estin-mfa MFA administration",
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 40,
+          "autheticatorFlow": true,
+          "flowAlias": "browser-estin-mfa MFA department-head",
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0007-4000-8000-000000000003",
+      "alias": "browser-estin-mfa Browser - Conditional 2FA",
+      "description": "OTP pour les utilisateurs qui ont déjà configuré un facteur",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-configured",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0007-4000-8000-000000000004",
+      "alias": "browser-estin-mfa MFA administration",
+      "description": "2FA obligatoire pour le rôle administration (enrôlement TOTP si nécessaire)",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorConfig": "estin-mfa-role-administration",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "conditional-sub-flow-executed",
+          "authenticatorConfig": "estin-mfa-skip-default-admin",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 30,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0007-4000-8000-000000000005",
+      "alias": "browser-estin-mfa MFA department-head",
+      "description": "2FA obligatoire pour le rôle department-head (enrôlement TOTP si nécessaire)",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorConfig": "estin-mfa-role-department-head",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "conditional-sub-flow-executed",
+          "authenticatorConfig": "estin-mfa-skip-default-head",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "conditional-sub-flow-executed",
+          "authenticatorConfig": "estin-mfa-skip-admin-head",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 30,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 40,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0007-4000-8000-000000000006",
+      "alias": "estin-dev-cli-direct-grant",
+      "description": "Direct grant de développement sans OTP (réservé au client estin-dev-cli)",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "direct-grant-validate-username",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "direct-grant-validate-password",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "id": "00000000-0007-4000-8000-000000000011",
+      "alias": "estin-mfa-role-administration",
+      "config": {
+        "condUserRole": "estin-api.administration",
+        "negate": "false"
+      }
+    },
+    {
+      "id": "00000000-0007-4000-8000-000000000012",
+      "alias": "estin-mfa-role-department-head",
+      "config": {
+        "condUserRole": "estin-api.department-head",
+        "negate": "false"
+      }
+    },
+    {
+      "id": "00000000-0007-4000-8000-000000000013",
+      "alias": "estin-mfa-skip-default-admin",
+      "config": {
+        "flow_to_check": "browser-estin-mfa Browser - Conditional 2FA",
+        "check_result": "not-executed"
+      }
+    },
+    {
+      "id": "00000000-0007-4000-8000-000000000014",
+      "alias": "estin-mfa-skip-default-head",
+      "config": {
+        "flow_to_check": "browser-estin-mfa Browser - Conditional 2FA",
+        "check_result": "not-executed"
+      }
+    },
+    {
+      "id": "00000000-0007-4000-8000-000000000015",
+      "alias": "estin-mfa-skip-admin-head",
+      "config": {
+        "flow_to_check": "browser-estin-mfa MFA administration",
+        "check_result": "not-executed"
       }
     }
   ],
