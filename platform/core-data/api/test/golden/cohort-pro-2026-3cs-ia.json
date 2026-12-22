@@ -1,0 +1,17 @@
+{
+  "id": "pro-2026-3cs-ia",
+  "code": "3CS-IA",
+  "label": "3e année cycle supérieur — Intelligence artificielle et science des données (2026-2027)",
+  "level": "3CS",
+  "cycle": "higher",
+  "departmentId": "dep-0002",
+  "academicYearId": "au-2026-2027",
+  "groups": [
+    {
+      "id": "grp-2026-3cs-ia-g1",
+      "code": "G1",
+      "label": "Groupe 1"
+    }
+  ],
+  "studentCount": 8
+}

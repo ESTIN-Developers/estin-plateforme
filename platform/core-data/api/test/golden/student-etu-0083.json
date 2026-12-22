@@ -1,0 +1,19 @@
+{
+  "id": "etu-0083",
+  "registrationNumber": "2022-0001",
+  "lastName": "Ouali",
+  "firstName": "Karim",
+  "lastNameAr": "والي",
+  "firstNameAr": "كريم",
+  "sex": "M",
+  "birthDate": "2003-07-01",
+  "birthPlace": "Alger",
+  "institutionalEmail": "karim.ouali@etu.estin.test",
+  "cohortId": "pro-2026-3cs-ia",
+  "groupId": "grp-2026-3cs-ia-g1",
+  "level": "3CS",
+  "departmentId": "dep-0002",
+  "academicYearId": "au-2026-2027",
+  "entryYear": 2022,
+  "status": "enrolled"
+}

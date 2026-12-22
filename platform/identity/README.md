@@ -44,8 +44,7 @@ Backlog détaillé, règles, critères d'acceptation, plan de travail et risques
 ## Interfaces
 
 - **Fournit** : format du JWT et rôles (à P2, P3 et toutes les équipes), comptes de test, règles de routage (à P3 pour le gabarit), `@estin/identity-auth`.
-- **Prépare pour le Sprint 1** : API d'administration des comptes (`@estin/identity-admin`) et règles de connexion par adresse `@estin.dz` — voir le [backlog](docs/backlog-sprint1.md).
-- **Attend** : alignement du contrat de P2 sur `department-head` et `person_id` ; branchement du guard par P3 dans l'application hôte ; page de connexion (P3) et montage de l'API d'administration (P3) ; vérification d'existence des personnes (P2).
+- **Attend** : alignement du contrat de P2 sur `department-head` et `person_id` ; branchement du guard par P3 dans l'application hôte.
 - **Sources de vérité** : P2 pour les personnes et départements, P1 pour les rôles et les claims du jeton.
 
 Les accords se notent dans [docs/coordination/interfaces.md](../../docs/coordination/interfaces.md).

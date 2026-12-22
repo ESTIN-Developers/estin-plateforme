@@ -1,6 +1,6 @@
 {
   "name": "@estin/core-data-contracts",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Contrat OpenAPI du référentiel (P2 — Noyau de données) : types TypeScript générés, contrat publié, jeu de données fictives et maquettes.",
   "type": "module",

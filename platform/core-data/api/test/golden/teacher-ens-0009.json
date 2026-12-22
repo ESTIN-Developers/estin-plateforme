@@ -1,0 +1,16 @@
+{
+  "id": "ens-0009",
+  "staffNumber": "ENS-0009",
+  "title": "Pr",
+  "lastName": "Saidi",
+  "firstName": "Idir",
+  "lastNameAr": "سعيدي",
+  "firstNameAr": "إيدير",
+  "sex": "M",
+  "institutionalEmail": "idir.saidi@estin.test",
+  "departmentId": "dep-0002",
+  "grade": "PR",
+  "employmentStatus": "permanent",
+  "domains": ["Apprentissage automatique"],
+  "active": true
+}

@@ -53,12 +53,23 @@ const TITLE_TO_CONTRACT: Record<PrismaTeacherTitle, ContractTeacher['title']> = 
   Mme: 'Mme',
 };
 
+const CONTRACT_TO_TITLE: Record<ContractTeacher['title'], PrismaTeacherTitle> = {
+  Pr: 'Pr',
+  Dr: 'Dr',
+  'M.': 'M',
+  Mme: 'Mme',
+};
+
 export function levelToContract(level: PrismaLevel): ContractStudent['level'] {
   return LEVEL_TO_CONTRACT[level];
 }
 
 export function levelToPrisma(level: ContractStudent['level']): PrismaLevel {
   return CONTRACT_TO_LEVEL[level];
+}
+
+export function titleToPrisma(title: ContractTeacher['title']): PrismaTeacherTitle {
+  return CONTRACT_TO_TITLE[title];
 }
 
 /** `Date` PostgreSQL (`@db.Date`, minuit UTC) → `YYYY-MM-DD` du contrat. */

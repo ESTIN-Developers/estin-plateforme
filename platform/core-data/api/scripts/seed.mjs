@@ -28,6 +28,7 @@ const EXPECTED = {
   students: 106,
   enrollments: 106,
   rooms: 21,
+  import_jobs: 0,
 };
 
 const load = (name) => JSON.parse(readFileSync(join(DATA, `${name}.json`), 'utf8'));
@@ -75,6 +76,7 @@ async function main() {
     // Recharge complète et déterministe du référentiel.
     await client.query(`
       TRUNCATE TABLE
+        core_data.import_jobs,
         core_data.enrollments,
         core_data.groups,
         core_data.students,
@@ -264,7 +266,8 @@ async function main() {
         (SELECT count(*) FROM core_data.teachers)       AS teachers,
         (SELECT count(*) FROM core_data.students)       AS students,
         (SELECT count(*) FROM core_data.enrollments)    AS enrollments,
-        (SELECT count(*) FROM core_data.rooms)          AS rooms
+        (SELECT count(*) FROM core_data.rooms)          AS rooms,
+        (SELECT count(*) FROM core_data.import_jobs)    AS import_jobs
     `);
 
     const actual = Object.fromEntries(
@@ -280,6 +283,33 @@ async function main() {
           .join(' ; ')}`,
       );
     }
+
+    // Les identifiants créés par l'API sortent de séquences (ADR-0008). Après un rechargement,
+    // on les place juste au-dessus du jeu de données pour que la première création soit
+    // `etu-0107` / `ens-0025` : jamais de collision, jamais de réutilisation d'un numéro.
+    await client.query(`
+      SELECT setval(
+        'core_data.student_id_seq',
+        COALESCE(
+          (SELECT MAX(SUBSTRING("id" FROM 5)::INTEGER) FROM core_data.students WHERE "id" ~ '^etu-[0-9]{4}$'),
+          0
+        ) + 1,
+        false
+      )
+    `);
+    await client.query(`
+      SELECT setval(
+        'core_data.teacher_id_seq',
+        COALESCE(
+          (SELECT MAX(SUBSTRING("id" FROM 5)::INTEGER) FROM core_data.teachers WHERE "id" ~ '^ens-[0-9]{4}$'),
+          0
+        ) + 1,
+        false
+      )
+    `);
+    await client.query(`
+      SELECT setval('core_data.import_job_id_seq', 1, false)
+    `);
 
     await client.query('COMMIT');
     console.log('Seed terminé :', actual);

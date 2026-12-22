@@ -1,5 +1,5 @@
 import { ApiException } from '@estin/shell-nest';
-import { ErrorCode, type FieldRule } from '@estin/shell-errors';
+import { ErrorCode, type FieldError, type FieldRule } from '@estin/shell-errors';
 import type { PlatformRole } from '@estin/identity-auth';
 
 /**
@@ -10,6 +10,20 @@ export function invalid(path: string, rule: FieldRule, message: string): never {
   throw ApiException.fromCatalogue(ErrorCode.VALIDATION_FAILED, {
     fields: [{ path, rule, message }],
   });
+}
+
+/** `422 VALIDATION_FAILED` avec plusieurs champs (contrôles croisés). */
+export function invalidFields(fields: readonly FieldError[]): never {
+  throw ApiException.fromCatalogue(ErrorCode.VALIDATION_FAILED, { fields: [...fields] });
+}
+
+/** `409 RESOURCE_CONFLICT` sur une clé unique déjà utilisée. */
+export function conflict(resource: string, field: string, value: string, message: string): never {
+  throw ApiException.fromCatalogue(
+    ErrorCode.RESOURCE_CONFLICT,
+    { resource, field, value },
+    message,
+  );
 }
 
 /** `404 RESOURCE_NOT_FOUND`, avec l'identifiant demandé en détail. */
