@@ -9,7 +9,38 @@
 | [`generate-realm.mjs`](generate-realm.mjs) | Génère l'export (Node.js, sans dépendance) |
 | [`themes/estin/`](themes/estin/login/) | Thème de connexion (messages en français) |
 
-Cible : Keycloak 26.x (version exacte fixée par P3 dans le Docker Compose).
+Cible : Keycloak 26.x (version exacte fixée par P3 dans le Docker Compose ; flux MFA vérifié
+sur 26.8.1).
+
+## Double authentification (A1-08)
+
+Les rôles sensibles `administration` et `department-head` (rôles client `estin-api`) doivent
+utiliser une application d'authentification (TOTP) à chaque connexion navigateur, au prochain
+login sans période de grâce ([ADR-0007](../../../docs/adr/0007-double-authentification.md),
+Proposé). Le détail du parcours et la vérification manuelle sont dans
+[docs/A1-auth.md §10](../docs/A1-auth.md#10-double-authentification-totp-a1-08).
+
+- **Flux navigateur** : `browser-estin-mfa` est lié au realm (`browserFlow`). Après
+  `Username Password Form`, il garde la 2FA par défaut pour les comptes déjà enrôlés puis ajoute
+  deux sous-flux conditionnels par rôle (`Condition - user role` sur
+  `estin-api.administration` et `estin-api.department-head`), avec `Condition - sub-flow executed`
+  (`not-executed`) pour ne pas demander deux fois l'OTP. `OTP Form` en `REQUIRED` déclenche
+  l'enrôlement `CONFIGURE_TOTP` si le compte n'a pas de facteur.
+- **Aucune action requise par utilisateur** : l'obligation dépend du rôle ; un compte créé ou
+  promu plus tard est soumis automatiquement au prochain login.
+- **Politique OTP** : TOTP, 6 chiffres, SHA-1 (`HmacSHA1`), période 30 s, fenêtre 1, code non
+  réutilisable (`otpPolicyCodeReusable: false`).
+- **Développement** : le client `estin-dev-cli` utilise le flux `estin-dev-cli-direct-grant`
+  (mot de passe seul, sans OTP) via `authenticationFlowBindingOverrides.direct_grant` ; le flux
+  `direct grant` du realm reste intact. `estin-dev-cli` est réservé au développement et au
+  staging (jamais en production).
+- **Récupération** : dans la console Keycloak (`admin`/`admin` en local), supprimer le credential
+  OTP du compte (Users → compte → Credentials → OTP → Delete) ; le login navigateur suivant
+  réimpose l'enrôlement.
+- **Thème** : les écrans OTP natifs (`login-otp.ftl`, `login-config-totp.ftl`) sont traduits
+  dans [`themes/estin/login/messages/messages_fr.properties`](themes/estin/login/messages/messages_fr.properties).
+- Un realm déjà importé (staging) ne prend pas ces changements sans réimport ; en local, le
+  conteneur réimporte le realm à chaque démarrage.
 
 ## Contenu
 
@@ -23,6 +54,9 @@ Cible : Keycloak 26.x (version exacte fixée par P3 dans le Docker Compose).
     `http://localhost:3000/*` et `http://localhost/*` ;
   - `estin-dev-cli` : client public à mot de passe direct, pour `curl` et les tests automatisés.
 - 12 comptes de test (dont un désactivé), mot de passe `estin-dev` : voir [docs/comptes-de-test.md](../docs/comptes-de-test.md).
+- Double authentification TOTP (A1-08) : flux navigateur `browser-estin-mfa` (obligatoire pour
+  `administration` et `department-head`) et flux `estin-dev-cli-direct-grant` sans OTP pour le
+  client de développement — détail dans « Double authentification (A1-08) » ci-dessus.
 - Jeton d'accès : 5 min (un compte désactivé perd l'accès aux API en 5 min au plus).
 - Adresses : uniquement `@estin.dz` (validateur du profil utilisateur) ; seul un administrateur
   change l'adresse d'un compte. Comptes de test : `<identifiant>@estin.dz`.
@@ -65,6 +99,12 @@ Puis obtenir un jeton : voir [docs/comptes-de-test.md](../docs/comptes-de-test.m
 
 ## Modifier
 
-1. Modifier `comptes-de-test.json` ou `generate-realm.mjs`.
+1. Modifier `comptes-de-test.json`, `generate-realm.mjs` ou les messages du thème.
 2. `node platform/identity/keycloak/generate-realm.mjs`
-3. Commiter les deux fichiers ensemble.
+3. Commiter les deux fichiers ensemble (`generate-realm.mjs` et
+   `import/realm-estin-dev.json`), et le thème s'il a changé.
+
+Les flux d'authentification et leurs configurations (`authenticationFlows`,
+`authenticatorConfig`) sont générés par `generate-realm.mjs` ; ne pas éditer
+`import/realm-estin-dev.json` à la main. Le test `generate-realm.mjs --check` échoue si l'export
+n'est pas à jour.

@@ -1,9 +1,11 @@
 # A1 — Authentification et comptes
 
 - **Propriétaire** : P1 — Identité et accès
-- **Stories** : A1-01 (connexion avec une adresse @estin.dz) — A1-02 (gestion des comptes par un administrateur)
-- **Décisions** : [ADR-0005](../../../docs/adr/0005-connexion-coque-oidc.md) (connexion) et
-  [ADR-0006](../../../docs/adr/0006-gestion-des-comptes.md) (comptes), Proposés, sur la base
+- **Stories** : A1-01 (connexion avec une adresse @estin.dz) — A1-02 (gestion des comptes par
+  un administrateur) — A1-08 (double authentification TOTP des rôles sensibles)
+- **Décisions** : [ADR-0005](../../../docs/adr/0005-connexion-coque-oidc.md) (connexion),
+  [ADR-0006](../../../docs/adr/0006-gestion-des-comptes.md) (comptes) et
+  [ADR-0007](../../../docs/adr/0007-double-authentification.md) (2FA), Proposés, sur la base
   d'ADR-0002 (Keycloak) et d'ADR-0003 (claims du jeton)
 
 ## 1. Vue d'ensemble
@@ -44,6 +46,8 @@ Personne d'autre que Keycloak ne stocke de mot de passe (principe « une seule s
    puis du jeton d'accès (contrat P1 : signature, `iss`, `aud`, `person_id`…). La session
    (jetons + utilisateur) est chiffrée dans les cookies `estin_session.0`, `.1`… (`HttpOnly`,
    `SameSite=Lax`, `Secure` en HTTPS). Redirection vers la page demandée, sinon `/espace`.
+   Pour les rôles sensibles (`administration`, `department-head`), une étape OTP s'intercale
+   entre le mot de passe et cette redirection ; voir §10.
 6. `/espace` affiche le nom, l'adresse, l'identifiant et les rôles (`AccountHome`).
 
 **Déconnexion** : `POST /deconnexion` (bouton `LogoutButton`). Révoque le jeton de
@@ -314,6 +318,14 @@ d'identité, le renouvellement et la révocation, comme en production.
 | Pas d'auto-désactivation | `accounts.api.spec` (409) ; `admin.spec` (bouton désactivé) |
 | Journal qui / quoi / quand | `accounts.api.spec` : action, auteur, cible, avant/après, `requestId`, jamais le mot de passe |
 
+| Critère A1-08 | Vérifié par |
+|---|---|
+| TOTP obligatoire au prochain login pour `administration` et `department-head` | `mfa-realm.spec` (flux et conditions) ; vérification manuelle sur Keycloak 26.8.1 §10 |
+| Enrôlement automatique d'un compte créé ou promu plus tard | flux conditionné par rôle, sans `requiredActions` par utilisateur ; §10 scénario 4 |
+| 2FA par défaut conservée, pas de double demande pour deux rôles | `mfa-realm.spec` (conditions `not-executed`) |
+| Non-régression des autres rôles et de `estin-dev-cli` | `mfa-realm.spec` ; vérification manuelle §10 scénarios 3 et 6 |
+| Écrans et erreurs en français | `mfa-realm.spec` (clés du thème) ; vérification manuelle §10 scénario 2 |
+
 ## 9. Vérification manuelle avec Keycloak
 
 Les comportements portés par Keycloak lui-même (mot de passe, blocage, messages du thème) ne
@@ -336,7 +348,78 @@ curl -s -H "Authorization: Bearer $ADMIN" 'http://localhost:3333/api/v1/identity
 curl -s -X PATCH -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' -d '{"enabled":false}' http://localhost:3333/api/v1/identity/accounts/etu-0083
 ```
 
-## 10. Limites connues
+## 10. Double authentification TOTP (A1-08)
+
+Les rôles sensibles `administration` et `department-head` doivent utiliser une application
+d'authentification (TOTP) à chaque connexion navigateur. La décision et ses limites sont dans
+[ADR-0007](../../../docs/adr/0007-double-authentification.md) (Proposé) ; le contenu du realm est
+décrit dans [keycloak/README.md](../keycloak/README.md).
+
+**Politique** :
+
+- facteur unique : TOTP natif Keycloak (application d'authentification) ; 6 chiffres, SHA-1,
+  30 s, fenêtre de tolérance 1, code non réutilisable ;
+- rôles concernés : `administration` et `department-head` (rôles client `estin-api`) ;
+- obligatoire **au prochain login navigateur**, sans période de grâce : un compte sans facteur
+  est enrôlé avant d'atteindre la coque ; les autres rôles ne voient aucune étape
+  supplémentaire (l'OTP reste optionnel s'ils l'ont déjà configuré) ;
+- aucune action requise stockée par utilisateur : l'obligation est **portée par le rôle** dans
+  le flux `browser-estin-mfa`. Un compte créé avec un rôle sensible (A1-02) ou promu plus tard
+  (A1-03) est donc soumis automatiquement au prochain login ;
+- récupération : un administrateur supprime le credential OTP du compte dans la console
+  Keycloak (Users → compte → Credentials → OTP → Delete) ; le login navigateur suivant réimpose
+  l'enrôlement. Pas de code de secours ni de récupération par courriel dans cette version.
+
+**Fonctionnement** (realm généré par `keycloak/generate-realm.mjs`) :
+
+- flux navigateur `browser-estin-mfa` lié au realm (`browserFlow`), composé de `Cookie`,
+  `Identity Provider Redirector` et du sous-flux `browser-estin-mfa forms` ;
+- dans `forms`, après `Username Password Form` :
+  1. `browser-estin-mfa Browser - Conditional 2FA` : `Condition - user configured` +
+     `OTP Form` pour les utilisateurs qui ont déjà un facteur (comportement Keycloak par
+     défaut) ;
+  2. `browser-estin-mfa MFA administration` : `Condition - user role`
+     (`condUserRole = estin-api.administration`) + `Condition - sub-flow executed` (2FA par
+     défaut `not-executed`) + `OTP Form` en `REQUIRED` ;
+  3. `browser-estin-mfa MFA department-head` : même montage pour
+     `estin-api.department-head`, avec en plus `not-executed` sur le sous-flux administration
+     pour ne demander qu'une fois l'OTP à un compte qui cumule les deux rôles ;
+- quand `OTP Form` est `REQUIRED` et que le compte n'a pas encore de credential OTP, Keycloak
+  déclenche l'action requise `CONFIGURE_TOTP` (page `login-config-totp.ftl` du thème `estin`),
+  puis termine la connexion ;
+- le flux `direct grant` du realm reste inchangé ; seul le client de développement
+  `estin-dev-cli` reçoit un flux dédié `estin-dev-cli-direct-grant`
+  (`authenticationFlowBindingOverrides.direct_grant`) sans OTP, pour que les scripts et tests
+  `curl` gardent le mot de passe seul. Ce client n'existe qu'en développement et staging.
+
+**Thème** : `keycloak/themes/estin/login/messages/messages_fr.properties` traduit les pages
+OTP natives (saisie et configuration : titres, étapes, libellés, `Code de vérification invalide.`).
+Aucun template FTL n'est modifié.
+
+**Vérification manuelle sur Keycloak réel 26.8.1** (Docker Compose de P3 ou conteneur de
+[keycloak/README.md](../keycloak/README.md)) :
+
+1. Se connecter par la coque (`http://localhost:3000/connexion`) avec `adm-0001@estin.dz` ou
+   `ens-0009@estin.dz` / `estin-dev` : la page française de configuration d'application
+   d'authentification apparaît (QR code ou clé manuelle) ; saisir le code affiché par
+   l'application → `/espace`.
+2. Se déconnecter puis se reconnecter avec le même compte : la page demande le code à
+   6 chiffres ; un mauvais code affiche « Code de vérification invalide. ».
+3. `etu-0083@estin.dz` ou `ens-0010@estin.dz` / `estin-dev` : connexion directe sans OTP.
+4. Créer un compte via l'API des comptes (ou promouvoir un compte via A1-03) avec un rôle
+   sensible : le prochain login navigateur impose l'enrôlement sans configuration
+   supplémentaire.
+5. Récupération : dans la console Keycloak (`admin`/`admin`), supprimer le credential OTP du
+   compte ; le login navigateur suivant réimpose l'enrôlement.
+6. `estin-dev-cli` : le `curl` de §9 avec `adm-0001@estin.dz` ou `ens-0009@estin.dz` continue de
+   renvoyer un `access_token` sans OTP (développement/staging uniquement).
+7. Un code TOTP déjà utilisé pour l'enrôlement n'est pas réutilisable dans la même fenêtre de
+   30 s (`otpPolicyCodeReusable: false`) : attendre la fenêtre suivante pour un test manuel.
+
+Le test `platform/identity/auth/src/testing/mfa-realm.spec.ts` vérifie automatiquement la
+structure du flux, les rôles, la politique OTP et les messages français.
+
+## 11. Limites connues
 
 - Sur la page de Keycloak, l'identifiant interne (`etu-0083`) est encore accepté à la place de
   l'adresse : seul un authentificateur Keycloak en Java le fermerait (ADR-0005, option 4).
@@ -346,7 +429,14 @@ curl -s -X PATCH -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application
 - Les droits du compte de service n'ont pas encore été vérifiés sur un Keycloak réel.
 - La liste interroge les rôles compte par compte (au plus 100 appels à Keycloak par page) ;
   suffisant pour quelques milliers de comptes, à revoir si nécessaire.
+- Double authentification (A1-08) : les sessions SSO ouvertes avant l'activation restent valides
+  jusqu'à leur expiration (1 h d'inactivité, 10 h au maximum) ; en développement, le realm est
+  réimporté à chaque démarrage. Pas de code de secours ni de récupération par courriel :
+  récupération par un administrateur uniquement. Le contournement `estin-dev-cli` est réservé au
+  développement/staging. La réinitialisation de mot de passe (A1-04) est désactivée
+  (`resetPasswordAllowed: false`) ; quand elle sera activée, elle devra aussi imposer la 2FA aux
+  rôles sensibles.
 
 Hors périmètre, prévus sans réécriture : réinitialisation par courriel (A1-04, SMTP du realm),
 matrice des permissions (A1-03), journal d'audit complet (A1-06), SSO entre modules (A1-07,
-même realm), double authentification (A1-08, flux Keycloak).
+même realm).
