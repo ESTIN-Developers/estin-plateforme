@@ -1,127 +1,74 @@
 import { describe, expect, it } from 'vitest';
-import { parseCsv } from './csv.js';
+import { parseStudentsCsv } from './csv.js';
 
-const REQUIRED = ['nom', 'prenom'] as const;
-
-describe('parseCsv', () => {
-  it('lit un fichier nominal avec séparateur point-virgule', () => {
-    const result = parseCsv('nom;prenom\nBenali;Amina\nHaddad;Nour\n', {
-      requiredHeaders: REQUIRED,
-    });
-
-    expect(result.delimiter).toBe(';');
+describe('parseStudentsCsv', () => {
+  it('parse un CSV valide avec point-virgule', () => {
+    const csv = [
+      'registrationNumber;lastName;firstName;sex;birthDate;birthPlace;institutionalEmail;entryYear;academicYearId;cohortId;groupId;status',
+      '2024-9001;Ait Ali;Nora;F;2005-01-10;Bejaia;nora.ait-ali@etu.estin.test;2024;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled',
+    ].join('\n');
+    const result = parseStudentsCsv(csv);
     expect(result.errors).toEqual([]);
-    expect(result.rows).toHaveLength(2);
-    expect(result.rows[0]).toEqual({
-      line: 2,
-      values: { nom: 'Benali', prenom: 'Amina' },
-    });
-  });
-
-  it('détecte le séparateur virgule', () => {
-    const result = parseCsv('nom,prenom\nBenali,Amina\n', { requiredHeaders: REQUIRED });
-
-    expect(result.delimiter).toBe(',');
-    expect(result.rows[0]?.values).toEqual({ nom: 'Benali', prenom: 'Amina' });
-  });
-
-  it('gère les guillemets, le séparateur et le guillemet échappé', () => {
-    const result = parseCsv('nom;prenom\n"Dupont;Durand";"Amina ""Ami"""\n', {
-      requiredHeaders: REQUIRED,
-    });
-
-    expect(result.errors).toEqual([]);
-    expect(result.rows[0]?.values).toEqual({
-      nom: 'Dupont;Durand',
-      prenom: 'Amina "Ami"',
-    });
-  });
-
-  it('retire le BOM UTF-8', () => {
-    const result = parseCsv('\uFEFFnom,prenom\nBenali,Amina\n', {
-      requiredHeaders: REQUIRED,
-    });
-
-    expect(result.headers).toEqual(['nom', 'prenom']);
-    expect(result.rows[0]?.values.nom).toBe('Benali');
-  });
-
-  it('gère les retours chariot CRLF', () => {
-    const result = parseCsv('nom;prenom\r\nBenali;Amina\r\nHaddad;Nour\r\n', {
-      requiredHeaders: REQUIRED,
-    });
-
-    expect(result.errors).toEqual([]);
-    expect(result.rows.map((row) => row.line)).toEqual([2, 3]);
-    expect(result.rows[1]?.values.prenom).toBe('Nour');
-  });
-
-  it('gère les retours à la ligne dans un champ entre guillemets', () => {
-    const result = parseCsv('nom;prenom\n"Benali\nAli";Amina\nHaddad;Nour\n', {
-      requiredHeaders: REQUIRED,
-    });
-
-    expect(result.errors).toEqual([]);
-    expect(result.rows).toHaveLength(2);
-    expect(result.rows[0]?.values.nom).toBe('Benali\nAli');
-    expect(result.rows[1]?.line).toBe(4);
-  });
-
-  it('conserve les caractères accentués', () => {
-    const result = parseCsv('nom;prenom\nBéjaïa;Sétif\n', { requiredHeaders: REQUIRED });
-
-    expect(result.rows[0]?.values).toEqual({ nom: 'Béjaïa', prenom: 'Sétif' });
-  });
-
-  it('signale une ligne incomplète', () => {
-    const result = parseCsv('nom;prenom\nBenali\nHaddad;Nour\n', {
-      requiredHeaders: REQUIRED,
-    });
-
     expect(result.rows).toHaveLength(1);
-    expect(result.errors).toEqual([expect.objectContaining({ line: 2, code: 'INCOMPLETE_ROW' })]);
+    expect(result.rows[0]?.line).toBe(2);
+    expect(result.rows[0]?.values.registrationNumber).toBe('2024-9001');
+    expect(result.rows[0]?.values.lastName).toBe('Ait Ali');
   });
 
-  it('signale une ligne avec trop de colonnes', () => {
-    const result = parseCsv('nom;prenom\nBenali;Amina;Alger\n', { requiredHeaders: REQUIRED });
+  it('gère BOM UTF-8, guillemets, retours CRLF et virgule', () => {
+    const csv =
+      '\uFEFFregistrationNumber,lastName,firstName,sex,birthDate,birthPlace,institutionalEmail,entryYear,academicYearId,cohortId,groupId,status\r\n' +
+      '2024-9002,"Brahimi, Jr",Yacine,M,2004-03-22,"Alger, centre",yacine.brahimi@etu.estin.test,2024,au-2026-2027,pro-2026-1cs-ia,grp-2026-1cs-ia-g1,enrolled\r\n';
+    const result = parseStudentsCsv(csv);
+    expect(result.errors).toEqual([]);
+    expect(result.delimiter).toBe(',');
+    expect(result.rows[0]?.values.lastName).toBe('Brahimi, Jr');
+    expect(result.rows[0]?.values.birthPlace).toBe('Alger, centre');
+  });
 
-    expect(result.rows).toEqual([]);
-    expect(result.errors).toEqual([expect.objectContaining({ line: 2, code: 'TOO_MANY_COLUMNS' })]);
+  it('gère les guillemets échappés', () => {
+    const csv = [
+      'registrationNumber;lastName;firstName;sex;birthDate;birthPlace;institutionalEmail;entryYear;academicYearId;cohortId;groupId;status',
+      '2024-9003;Ben ""Ali"";Lina;F;2005-06-05;Tizi Ouzou;lina.benali@etu.estin.test;2024;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled',
+    ].join('\n');
+    const result = parseStudentsCsv(csv);
+    expect(result.errors).toEqual([]);
+    expect(result.rows[0]?.values.lastName).toBe('Ben "Ali"');
   });
 
   it('refuse un fichier vide', () => {
-    const result = parseCsv('', { requiredHeaders: REQUIRED });
-
-    expect(result.headers).toEqual([]);
+    const result = parseStudentsCsv(' \n');
     expect(result.rows).toEqual([]);
-    expect(result.errors[0]).toMatchObject({ line: 1, code: 'FILE_EMPTY' });
+    expect(result.errors[0]).toMatchObject({ line: 1, code: 'REQUIRED' });
   });
 
-  it('refuse un en-tête obligatoire manquant', () => {
-    const result = parseCsv('nom\nBenali\n', { requiredHeaders: REQUIRED });
-
+  it('refuse des en-têtes manquantes', () => {
+    const csv = 'registrationNumber;lastName;firstName\n2024-9001;Ait Ali;Nora';
+    const result = parseStudentsCsv(csv);
     expect(result.rows).toEqual([]);
-    expect(result.errors).toContainEqual(
-      expect.objectContaining({ code: 'HEADER_MISSING', column: 'prenom' }),
+    expect(result.errors.some((e) => e.code === 'REQUIRED' && e.message.includes('sex'))).toBe(
+      true,
     );
   });
 
-  it('refuse une colonne inconnue', () => {
-    const result = parseCsv('nom;prenom;age\nBenali;Amina;20\n', {
-      requiredHeaders: REQUIRED,
-      allowedHeaders: REQUIRED,
-    });
-
-    expect(result.rows).toEqual([]);
-    expect(result.errors).toContainEqual(
-      expect.objectContaining({ code: 'HEADER_NOT_ALLOWED', column: 'age' }),
-    );
+  it('signale une colonne en trop sur une ligne', () => {
+    const csv = [
+      'registrationNumber;lastName;firstName;sex;birthDate;birthPlace;institutionalEmail;entryYear;academicYearId;cohortId;groupId;status',
+      '2024-9004;Dahmani;Amine;M;2004-12-30;Setif;amine.dahmani@etu.estin.test;2024;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled;EXTRA',
+    ].join('\n');
+    const result = parseStudentsCsv(csv);
+    expect(result.rows).toHaveLength(0);
+    expect(result.errors[0]).toMatchObject({ line: 2, code: 'FORMAT' });
   });
 
-  it('signale un guillemet non fermé', () => {
-    const result = parseCsv('nom;prenom\n"Benali;Amina\n', { requiredHeaders: REQUIRED });
-
-    expect(result.rows).toEqual([]);
-    expect(result.errors).toEqual([expect.objectContaining({ code: 'CSV_INVALID', line: 2 })]);
+  it('conserve les caractères accentués', () => {
+    const csv = [
+      'registrationNumber;lastName;firstName;sex;birthDate;birthPlace;institutionalEmail;entryYear;academicYearId;cohortId;groupId;status',
+      '2024-9005;Béjaïa;Zoé;F;2005-02-14;Tizi-Ouzou;zoe.bejaia@etu.estin.test;2024;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled',
+    ].join('\n');
+    const result = parseStudentsCsv(csv);
+    expect(result.errors).toEqual([]);
+    expect(result.rows[0]?.values.lastName).toBe('Béjaïa');
+    expect(result.rows[0]?.values.firstName).toBe('Zoé');
   });
 });

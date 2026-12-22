@@ -26,9 +26,10 @@ export async function createTestApp(): Promise<TestApp> {
     imports: [AppModule.forRoot(tokens.moduleOptions)],
   }).compile();
 
-  const app = moduleRef.createNestApplication<NestExpressApplication>({ rawBody: true });
-  app.useBodyParser('text', { type: ['text/csv', 'text/plain'], limit: '6mb' });
+  const app = moduleRef.createNestApplication<NestExpressApplication>();
   configureApp(app);
+  // Import CSV (Lot 2) : corps texte brut.
+  app.useBodyParser('text', { type: ['text/csv', 'text/plain'], limit: '5mb' });
   app.setGlobalPrefix(PREFIX.replace(/^\//, ''));
   await app.init();
   return { app, tokens };

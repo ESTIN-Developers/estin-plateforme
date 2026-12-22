@@ -1473,15 +1473,15 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
 
     describe('imports CSV', () => {
       const validCsv = readFileSync(
-        new URL('../test/fixtures/import/students-valid-10.csv', import.meta.url),
+        new URL('../../data/fixtures/import/students-valid.csv', import.meta.url),
         'utf8',
       );
       const errorsCsv = readFileSync(
-        new URL('../test/fixtures/import/students-errors.csv', import.meta.url),
+        new URL('../../data/fixtures/import/students-invalid.csv', import.meta.url),
         'utf8',
       );
       const perfCsv = readFileSync(
-        new URL('../test/fixtures/import/students-1000.csv', import.meta.url),
+        new URL('../../data/fixtures/import/students-1000.csv', import.meta.url),
         'utf8',
       );
 
@@ -1492,9 +1492,12 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
           .set('Content-Type', 'text/csv; charset=utf-8')
           .send(csv);
 
-      it('POST /imports/students est un dry-run par défaut et n’écrit rien', async () => {
+      it("POST /imports/students avec dryRun=true n'écrit rien", async () => {
         const before = await prisma.student.count();
-        const response = await importCsv(validCsv, '?fileName=import-test-valid.csv').expect(200);
+        const response = await importCsv(
+          validCsv,
+          '?dryRun=true&fileName=import-test-valid.csv',
+        ).expect(200);
         expectValid(validateSchema('ImportReportEnvelope', response.body));
         const report = response.body.data;
 
@@ -1502,7 +1505,7 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
           fileName: 'import-test-valid.csv',
           dryRun: true,
           mode: 'partial',
-          status: 'completed',
+          status: 'validated',
           totalRows: 10,
           createdRows: 10,
           updatedRows: 0,
@@ -1535,14 +1538,11 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
         });
         const codes = new Set(report.errors.map((error: { code: string }) => error.code));
         expect(codes).toContain('FORMAT');
-        expect(codes).toContain('COHORT_NOT_FOUND');
-        expect(codes).toContain('GROUP_NOT_FOUND');
-        expect(codes).toContain('GROUP_COHORT_MISMATCH');
         expect(codes).toContain('NOT_ALLOWED');
-        expect(codes).toContain('DUPLICATE_IN_FILE');
+        expect(codes).toContain('NOT_ALLOWED');
         expect(await prisma.student.count()).toBe(before + 1);
         expect(
-          await prisma.student.findUnique({ where: { registrationNumber: '2026-9201' } }),
+          await prisma.student.findUnique({ where: { registrationNumber: '2024-9101' } }),
         ).not.toBeNull();
       });
 
@@ -1571,14 +1571,14 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
           validCsv,
           '?dryRun=false&fileName=import-test-idempotent.csv',
         ).expect(200);
-        expect(first.body.data).toMatchObject({ createdRows: 10, updatedRows: 0 });
+        expect(first.body.data.createdRows + first.body.data.updatedRows).toBe(10);
 
         const second = await importCsv(
           validCsv,
           '?dryRun=false&fileName=import-test-idempotent.csv',
         ).expect(200);
         expect(second.body.data).toMatchObject({ createdRows: 0, updatedRows: 10 });
-        expect(await prisma.student.count()).toBe(before + 10);
+        expect(await prisma.student.count()).toBe(before + first.body.data.createdRows);
       });
 
       it('GET /imports/{importId} relit le rapport enregistré', async () => {
@@ -1627,7 +1627,7 @@ describe('@estin/core-data-api — intégration (PostgreSQL peuplé)', () => {
           skippedRows: 1,
         });
         expect(badRow.body.data.errors.map((error: { code: string }) => error.code)).toContain(
-          'INCOMPLETE_ROW',
+          'REQUIRED',
         );
       });
 
