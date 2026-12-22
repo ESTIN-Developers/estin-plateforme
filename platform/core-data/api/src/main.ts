@@ -9,12 +9,11 @@ import { APP_CONFIG } from './config/config.module.js';
 import type { AppConfig } from './config/env.js';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(), {
-    rawBody: true,
-  });
-  app.useBodyParser('text', { type: ['text/csv', 'text/plain'], limit: '6mb' });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot());
   // Préfixe commun de la plateforme (`api/v1`), X-Request-Id et filtre d'erreurs `{ code, message, detail }`.
   configureApp(app);
+  // Import CSV (Lot 2) : corps texte brut, limite 5 Mo.
+  app.useBodyParser('text', { type: ['text/csv', 'text/plain'], limit: '5mb' });
   // Le service expose ses routes sous `/api/v1/core-data`.
   app.setGlobalPrefix(CORE_DATA_API_PREFIX.replace(/^\//, ''));
   app.enableShutdownHooks();

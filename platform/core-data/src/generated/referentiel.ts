@@ -272,11 +272,10 @@ export interface paths {
     put?: never;
     /**
      * Importer des étudiants depuis un fichier CSV
-     * @description Importe une liste d'étudiants au format CSV (5 000 lignes et 5 Mo au plus).
-     *     `dryRun=true` (défaut) valide et compte sans écrire dans les tables métier.
-     *     `mode=partial` (défaut) applique les lignes valides et ignore les autres ;
-     *     `mode=atomic` n'applique rien si une ligne est invalide. Le matricule est la clé
-     *     d'idempotence : rejouer le même fichier met à jour sans créer de doublon.
+     * @description Importe une liste d'étudiants au format CSV (5 000 lignes et 5 Mo au plus), séparateur `;` ou `,`.
+     *     `dryRun=true` valide et compte sans écrire dans les tables métier. `dryRun=false` (défaut) applique l'import.
+     *     `mode=partial` (défaut) applique les lignes valides et ignore les autres ; `mode=atomic` n'applique rien si une ligne est invalide.
+     *     Le matricule est la clé d'idempotence : rejouer le même fichier met à jour sans créer de doublon.
      */
     post: operations['importStudentsCsv'];
     delete?: never;
@@ -292,7 +291,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Relire le rapport d'un import */
+    /** Consulter le rapport d'un import */
     get: operations['getImportReport'];
     put?: never;
     post?: never;
@@ -787,65 +786,40 @@ export interface components {
       accessible?: boolean;
       active?: boolean;
     };
-    /** @example imp-0001 */
-    ImportJobId: string;
-    /**
-     * @description `partial` : appliquer les lignes valides ; `atomic` : tout ou rien.
-     * @default partial
-     * @enum {string}
-     */
-    ImportMode: 'partial' | 'atomic';
-    /**
-     * @description `pending` : en cours ; `completed` : terminé ; `failed` : échec atomique.
-     * @enum {string}
-     */
-    ImportJobStatus: 'pending' | 'completed' | 'failed';
-    /** @description Erreur rattachée à une ligne du fichier source. */
-    ImportRowError: {
-      /** @description Numéro de ligne du fichier (l'en-tête est la ligne 1). */
-      line: number;
-      /** @description Nom de colonne concerné, ou chaîne vide pour une erreur de ligne. */
-      column: string;
-      /**
-       * @description Code stable documenté dans `docs/import-etudiants.md`.
-       * @enum {string}
-       */
-      code:
-        | 'REQUIRED'
-        | 'FORMAT'
-        | 'NOT_ALLOWED'
-        | 'INCOMPLETE_ROW'
-        | 'TOO_MANY_COLUMNS'
-        | 'REGISTRATION_YEAR_MISMATCH'
-        | 'DUPLICATE_IN_FILE'
-        | 'ACADEMIC_YEAR_NOT_FOUND'
-        | 'COHORT_NOT_FOUND'
-        | 'COHORT_YEAR_MISMATCH'
-        | 'GROUP_NOT_FOUND'
-        | 'GROUP_COHORT_MISMATCH'
-        | 'EMAIL_CONFLICT'
-        | 'UNEXPECTED';
-      message: string;
-    };
     ImportReport: {
-      id: components['schemas']['ImportJobId'];
-      fileName: string;
+      /** @example imp-0001 */
+      id: string;
       dryRun: boolean;
-      mode: components['schemas']['ImportMode'];
-      status: components['schemas']['ImportJobStatus'];
+      /** @enum {string} */
+      mode: 'partial' | 'atomic';
+      /** @enum {string} */
+      status: 'validated' | 'completed' | 'failed';
+      fileName?: string | null;
       totalRows: number;
       createdRows: number;
       updatedRows: number;
       skippedRows: number;
       errorCount: number;
       errors: components['schemas']['ImportRowError'][];
-      /** Format: date-time */
-      createdAt: string;
-      /** Format: date-time */
-      finishedAt: string | null;
     };
     ImportReportEnvelope: {
       data: components['schemas']['ImportReport'];
+    };
+    ImportRowError: {
+      /** @description Numéro de ligne du fichier (l'en-tête est la ligne 1). */
+      line: number;
+      column?: string;
+      /** @enum {string} */
+      code:
+        | 'REQUIRED'
+        | 'TYPE'
+        | 'FORMAT'
+        | 'MIN_LENGTH'
+        | 'MAX_LENGTH'
+        | 'MINIMUM'
+        | 'MAXIMUM'
+        | 'NOT_ALLOWED';
+      message: string;
     };
     Notification: {
       id: components['schemas']['NotificationId'];
@@ -1016,12 +990,6 @@ export interface components {
     Query: string;
     /** @description Lecture groupée par identifiants, séparés par des virgules (100 au plus). Les identifiants inconnus sont ignorés. */
     Ids: string[];
-    /** @description `true` (défaut) : valider et compter sans écrire dans les tables métier. */
-    ImportDryRun: boolean;
-    /** @description `partial` (défaut) : lignes valides appliquées ; `atomic` : tout ou rien. */
-    ImportMode: components['schemas']['ImportMode'];
-    /** @description Nom de fichier conservé pour l'audit. */
-    ImportFileName: string;
   };
   requestBodies: never;
   headers: never;
@@ -1600,12 +1568,12 @@ export interface operations {
   importStudentsCsv: {
     parameters: {
       query?: {
-        /** @description `true` (défaut) : valider et compter sans écrire dans les tables métier. */
-        dryRun?: components['parameters']['ImportDryRun'];
-        /** @description `partial` (défaut) : lignes valides appliquées ; `atomic` : tout ou rien. */
-        mode?: components['parameters']['ImportMode'];
+        /** @description `true` valide sans écrire ; `false` (défaut) applique. */
+        dryRun?: boolean;
+        /** @description `partial` (défaut) ou `atomic` (tout ou rien). */
+        mode?: 'partial' | 'atomic';
         /** @description Nom de fichier conservé pour l'audit. */
-        fileName?: components['parameters']['ImportFileName'];
+        fileName?: string;
       };
       header?: never;
       path?: never;
@@ -1614,22 +1582,24 @@ export interface operations {
     requestBody: {
       content: {
         'text/csv': string;
+        'text/plain': string;
       };
     };
     responses: {
-      /** @description Rapport d'import (dry-run, application partielle ou échec atomique). */
+      /** @description Rapport d'import. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ImportReportEnvelope'];
+          'application/json': {
+            data: components['schemas']['ImportReport'];
+          };
         };
       };
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       422: components['responses']['ValidationFailed'];
-      500: components['responses']['InternalError'];
     };
   };
   getImportReport: {
@@ -1637,26 +1607,26 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        importId: components['schemas']['ImportJobId'];
+        importId: string;
       };
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description Rapport d'import enregistré. */
+      /** @description Rapport d'import. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ImportReportEnvelope'];
+          'application/json': {
+            data: components['schemas']['ImportReport'];
+          };
         };
       };
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
-      422: components['responses']['ValidationFailed'];
-      500: components['responses']['InternalError'];
     };
   };
   listNotifications: {

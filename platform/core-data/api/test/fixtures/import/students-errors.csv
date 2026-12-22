@@ -1,8 +1,0 @@
-registrationNumber;lastName;firstName;sex;birthDate;birthPlace;institutionalEmail;entryYear;academicYearId;cohortId;groupId;status
-2026-9201;Valide;Un;M;2004-01-10;Alger;valide.un@import.estin.test;2026;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled
-2026-92;Matricule;Court;F;2004-02-10;Oran;matricule.court@import.estin.test;2026;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled
-2026-9203;Date;Invalide;M;2005-02-30;Constantine;date.invalide@import.estin.test;2026;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled
-2026-9204;Promotion;Inconnue;F;2004-04-10;Annaba;promotion.inconnue@import.estin.test;2026;au-2026-2027;pro-2026-9cs-ia;grp-2026-9cs-ia-g1;enrolled
-2026-9205;Groupe;Incoherent;M;2004-05-10;Blida;groupe.incoherent@import.estin.test;2026;au-2026-2027;pro-2026-1cs-ia;grp-2026-2cs-ia-g1;enrolled
-2026-9206;Sexe;Invalide;X;2004-06-10;Sétif;sexe.invalide@import.estin.test;2026;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled
-2026-9201;Doublon;Matricule;F;2004-07-10;Béjaïa;doublon.matricule@import.estin.test;2026;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled

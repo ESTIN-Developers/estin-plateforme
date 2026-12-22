@@ -1,0 +1,8 @@
+registrationNumber;lastName;firstName;lastNameAr;firstNameAr;sex;birthDate;birthPlace;institutionalEmail;entryYear;academicYearId;cohortId;groupId;status
+2024-9101;Mansour;Hana;; ;F;2005-05-05;Alger;hana.mansour@etu.estin.test;2024;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled
+BAD-MATRICULE;Zerrouki;Nadir;; ;M;2005-01-01;Alger;nadir.zerrouki@etu.estin.test;2024;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled
+2024-9103;Amrani;Salma;; ;F;2005-02-30;Alger;salma.amrani@etu.estin.test;2024;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled
+2024-9104;Belkacem;Omar;; ;M;2005-04-04;Alger;omar.belkacem@etu.estin.test;2024;au-2026-2027;pro-9999-1cs-ia;grp-2026-1cs-ia-g1;enrolled
+2024-9105;Saadi;Meriem;; ;F;2005-06-06;Alger;meriem.saadi@etu.estin.test;2024;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-cyb-g1;enrolled
+2024-9101;Doublon;Test;; ;M;2005-07-07;Alger;doublon.test@etu.estin.test;2024;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled
+2024-9106;Email;Mauvais;; ;M;2005-08-08;Alger;pas-un-email;2024;au-2026-2027;pro-2026-1cs-ia;grp-2026-1cs-ia-g1;enrolled
