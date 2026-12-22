@@ -2,6 +2,52 @@
 
 Charte de l'équipe. L'équipe la tient à jour elle-même.
 
+## Équipe
+
+Équipe 15 — module Master Scrum (2026-2027). Six membres :
+
+| Membre | Rôle |
+|---|---|
+| Boudiaf Soufyane | Scrum Master |
+| Athmani Amine | Product Owner |
+| Taleb Mehdi | Développeur |
+| Takouche Abderrahmane | Développeur |
+| Aithammouda Rabia | Développeur |
+| Bekkar Djalel | Développeur |
+
+Répartition : un Product Owner, un Scrum Master et quatre développeurs (backend, données/Prisma,
+qualité/contrat).
+
+**Objectif du Sprint 1 (prolongé)** : remplacer la maquette par un service NestJS lisant
+PostgreSQL via Prisma, **derrière le même contrat** (`/api/v1/core-data/…`), pour la revue du
+14 décembre 2026.
+
+## Livrables du Sprint 1 — service réel
+
+Le Sprint 1 porte sur le remplacement de la maquette, à contrat inchangé (v0.2.0).
+
+- [x] Paquet `@estin/core-data-api` (NestJS 12, port 3333, préfixe `/api/v1/core-data`)
+- [x] Six ressources en lecture : départements, années, promotions, salles, enseignants, étudiants
+- [x] Client Prisma, migration initiale `core_data` et *seed* déterministe depuis `data/*.json`
+- [x] Authentification `@estin/identity-auth`, rôles P1 et filtrage des champs sensibles (loi 18-07)
+- [x] Pagination, filtres, tris, `?ids=`, recherche `q`, erreurs au format P3
+- [x] 70 tests, conformité OpenAPI et non-régression face aux 13 réponses de la maquette 4011
+- [x] Documentation : `api/README.md`, `NOTES-DE-VERSION.md` 0.3.0, ADR-0007 (`Proposé`)
+- [ ] Branchement dans l'API hôte et le Docker Compose — **P3** (P2-S2-11)
+- [ ] PostgreSQL de test dans la CI — **P3** (demande dans `interfaces.md`)
+- [ ] Validation du modèle et des ADR par le comité — **comité**
+
+Détail d'exploitation : [api/README.md](api/README.md).
+
+## Livrables du Sprint 2 — lot 1 (2026-12-14)
+
+- [x] Contrat **v1.0.0** additif : `POST`/`PATCH` étudiants, enseignants et salles (les 12 opérations de lecture restent inchangées)
+- [x] Écriture réservée à `administration` : validation accumulée `422`, doublons `409`, transaction étudiant + inscription, identifiants par séquences PostgreSQL
+- [x] Service **0.4.0** : **114 tests** (70 existants + 44 nouveaux), 13 réponses golden inchangées
+- [x] Documentation : `api/README.md`, `NOTES-DE-VERSION.md` 0.4.0, ADR-0008 (`Proposé`), lignes P2 d'`interfaces.md`
+- [x] Démonstration rejouable : `platform/core-data/scripts/demo-sprint2.ps1` (répétée deux fois)
+- [ ] Lots 2 et 3 (import CSV, notifications, fichiers) — équipiers A et B
+
 ## Mission
 
 Être **l'unique source de vérité** des données de référence. Étudiants, enseignants et promotions
@@ -38,15 +84,26 @@ Suite du Sprint 0 :
 |---|---|
 | `contracts/source/` | Contrat OpenAPI **source** (à éditer) |
 | `contracts/referentiel.openapi.yaml` | Contrat publié, **généré**, autonome (chemin stable, monté par le Docker Compose de P3) |
+| `api/` | Service NestJS `@estin/core-data-api` (lecture et écriture PostgreSQL, tests, golden, script de démonstration) |
 | `src/` | Point d'entrée du paquet ; `src/generated/` : types **générés** ; `src/__tests__/` : tests |
-| `prisma/` | Schéma Prisma préliminaire (`core_data`) ; configuration dans `prisma.config.ts` |
+| `prisma/` | Schéma Prisma (`core_data`), migrations versionnées ; configuration dans `prisma.config.ts` |
+| `prisma/migrations/` | Migration initiale appliquée par `pnpm --filter @estin/core-data-api db:setup` |
 | `data/` | Jeu de données fictives (JSON), **généré** : ne pas éditer à la main |
 | `mock/` | Maquettes (Prism, serveur alimenté par les données) et jetons de test |
 | `scripts/` | Génération du contrat publié et des types, linter du contrat, génération et vérification des données |
 | `docs/` | Modèle de données, convention d'identifiants |
 | `NOTES-DE-VERSION.md` | Notes de version et exemples d'utilisation pour les équipes métier |
 
-Démarrage rapide : `node platform/core-data/mock/server.mjs`, puis
+Démarrage rapide du service (PostgreSQL requis) :
+
+```powershell
+pnpm --filter @estin/core-data-api db:generate
+pnpm --filter @estin/core-data-api db:setup
+pnpm --filter @estin/core-data-api build
+pnpm --filter @estin/core-data-api start   # http://localhost:3333/api/v1/core-data/health
+```
+
+Sans base, la maquette reste disponible : `node platform/core-data/mock/server.mjs`, puis
 `curl -H "Authorization: Bearer dev" http://localhost:4011/api/v1/core-data/students`.
 
 Commandes du paquet (depuis la racine, `pnpm --filter @estin/core-data-contracts <commande>`) :
@@ -60,7 +117,11 @@ Commandes du paquet (depuis la racine, `pnpm --filter @estin/core-data-contracts
 | `data:generate` | Régénère le jeu de données (déterministe) |
 | `mock`, `mock:data` | Maquettes Prism (4010) et « données » (4011) |
 
-Décision structurante proposée : [ADR-0004 — Identifiants et forme de l'API du référentiel](../../docs/adr/0004-identifiants-referentiel.md) (`Proposé`).
+Commandes du service : `pnpm --filter @estin/core-data-api <build|lint|test|db:setup|db:seed|start>`.
+
+Décisions structurantes proposées : [ADR-0004 — Identifiants et forme de l'API du référentiel](../../docs/adr/0004-identifiants-referentiel.md),
+[ADR-0007 — Service du référentiel adossé à PostgreSQL](../../docs/adr/0007-service-referentiel.md) et
+[ADR-0008 — API d'écriture du référentiel](../../docs/adr/0008-api-ecriture-referentiel.md) (`Proposé`).
 
 ## Interfaces
 
@@ -68,7 +129,9 @@ Décision structurante proposée : [ADR-0004 — Identifiants et forme de l'API 
 - **Utilise** : format du JWT et rôles de P1 (`platform/identity/docs/format-jwt.md`), format d'erreur
   commun de P3 (`platform/shell/errors/`), espace de travail pnpm + Nx de P3.
 - **Attend** : que P1 refasse ses comptes de test à partir du jeu de données (proposition dans
-  [docs/conventions-identifiants.md](docs/conventions-identifiants.md)) ; validation du modèle par le comité.
+  [docs/conventions-identifiants.md](docs/conventions-identifiants.md)) et réaligne le realm sur
+  `dep-0001`…`dep-0003` ; que P3 branche le service dans l'API hôte/le Compose et fournisse
+  PostgreSQL en CI ; la validation du modèle et des ADR par le comité.
 
 Les accords se notent dans [docs/coordination/interfaces.md](../../docs/coordination/interfaces.md).
 

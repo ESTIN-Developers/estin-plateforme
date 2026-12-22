@@ -10,3 +10,5 @@ packages:
   - '!**/.next/**'
 allowBuilds:
   nx: true
+  prisma: true
+  '@prisma/engines': true
