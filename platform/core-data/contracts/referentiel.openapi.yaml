@@ -67,6 +67,12 @@ tags:
     description: Salles et capacités (emploi du temps, examens, soutenances).
   - name: Structure
     description: Départements et années universitaires.
+  - name: Import
+    description: Import en masse des étudiants depuis un fichier CSV (scolarité).
+  - name: Notifications
+    description: Notifications in-app des comptes de la plateforme.
+  - name: Fichiers
+    description: Dépôt, consultation et suppression logique de fichiers (loi 18-07, données fictives).
 paths:
   /api/v1/core-data/students:
     get:
@@ -911,6 +917,339 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/v1/core-data/imports/students:
+    post:
+      operationId: importStudentsCsv
+      tags:
+        - Étudiants
+      summary: Importer des étudiants depuis un fichier CSV
+      description: |
+        Importe une liste d'étudiants au format CSV (5 000 lignes et 5 Mo au plus).
+        `dryRun=true` (défaut) valide et compte sans écrire dans les tables métier.
+        `mode=partial` (défaut) applique les lignes valides et ignore les autres ;
+        `mode=atomic` n'applique rien si une ligne est invalide. Le matricule est la clé
+        d'idempotence : rejouer le même fichier met à jour sans créer de doublon.
+      x-estin-roles:
+        - administration
+      parameters:
+        - $ref: '#/components/parameters/ImportDryRun'
+        - $ref: '#/components/parameters/ImportMode'
+        - $ref: '#/components/parameters/ImportFileName'
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+              description: |
+                CSV UTF-8, BOM toléré, séparateur `;` ou `,`, en-tête sur la première ligne.
+                Colonnes : `registrationNumber`, `lastName`, `firstName`, `lastNameAr`,
+                `firstNameAr`, `sex`, `birthDate`, `birthPlace`, `institutionalEmail`,
+                `entryYear`, `academicYearId`, `cohortId`, `groupId`, `status`.
+              maxLength: 5242880
+      responses:
+        '200':
+          description: Rapport d'import (dry-run, application partielle ou échec atomique).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportReportEnvelope'
+              examples:
+                dryRun:
+                  value:
+                    data:
+                      id: imp-0001
+                      fileName: rentree-2026.csv
+                      dryRun: true
+                      mode: partial
+                      status: completed
+                      totalRows: 10
+                      createdRows: 8
+                      updatedRows: 1
+                      skippedRows: 1
+                      errorCount: 1
+                      errors:
+                        - line: 4
+                          column: cohortId
+                          code: COHORT_NOT_FOUND
+                          message: Promotion inconnue.
+                      createdAt: '2026-12-15T09:00:00.000Z'
+                      finishedAt: '2026-12-15T09:00:01.000Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/core-data/imports/{importId}:
+    get:
+      operationId: getImportReport
+      tags:
+        - Étudiants
+      summary: Relire le rapport d'un import
+      x-estin-roles:
+        - administration
+      parameters:
+        - name: importId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ImportJobId'
+      responses:
+        '200':
+          description: Rapport d'import enregistré.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportReportEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/core-data/notifications:
+    get:
+      operationId: listNotifications
+      tags:
+        - Notifications
+      summary: Lister les notifications de l'appelant
+      description: Un appelant ne voit que les notifications dont il est le destinataire.
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Page de notifications de l'appelant.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createNotification
+      tags:
+        - Notifications
+      summary: Envoyer une notification in-app
+      description: |
+        `administration` peut notifier tout destinataire ; `teacher` et `department-head` peuvent
+        notifier les destinataires de leur département. L'expéditeur est déduit du jeton.
+      x-estin-roles:
+        - teacher
+        - department-head
+        - administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationCreate'
+      responses:
+        '201':
+          description: Notification créée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/core-data/notifications/{notificationId}/read:
+    patch:
+      operationId: markNotificationRead
+      tags:
+        - Notifications
+      summary: Marquer une notification comme lue
+      description: |
+        Marque comme lue la notification dont l'appelant est le destinataire. L'opération est
+        idempotente ; une notification inconnue ou destinée à un autre compte renvoie `404`.
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          description: Identifiant de la notification (`not-XXXX`).
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+      responses:
+        '200':
+          description: Notification marquée comme lue.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/core-data/files:
+    post:
+      operationId: uploadFile
+      tags:
+        - Fichiers
+      summary: Déposer un fichier
+      description: |
+        Dépose un fichier encodé en base64 (5 Mo au plus une fois décodé ; types pdf, png, jpeg,
+        docx ou txt). Le nom est nettoyé pour empêcher toute traversée de chemin.
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FileCreate'
+      responses:
+        '201':
+          description: Fichier déposé.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileObject'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/core-data/files/{fileId}:
+    get:
+      operationId: getFileMetadata
+      tags:
+        - Fichiers
+      summary: Lire les métadonnées d'un fichier
+      description: Accessible au propriétaire du fichier et à `administration`.
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          description: Identifiant du fichier (`fil-XXXX`).
+          schema:
+            $ref: '#/components/schemas/FileId'
+      responses:
+        '200':
+          description: Métadonnées du fichier.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileObject'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: deleteFile
+      tags:
+        - Fichiers
+      summary: Supprimer logiquement un fichier
+      description: |
+        Suppression logique (`deletedAt`) : le fichier n'est plus lisible ensuite (`404`). Accessible
+        au propriétaire et à `administration`.
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          description: Identifiant du fichier (`fil-XXXX`).
+          schema:
+            $ref: '#/components/schemas/FileId'
+      responses:
+        '204':
+          description: Fichier supprimé logiquement.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/core-data/files/{fileId}/content:
+    get:
+      operationId: getFileContent
+      tags:
+        - Fichiers
+      summary: Télécharger le contenu d'un fichier
+      description: Accessible au propriétaire du fichier et à `administration`.
+      x-estin-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          description: Identifiant du fichier (`fil-XXXX`).
+          schema:
+            $ref: '#/components/schemas/FileId'
+      responses:
+        '200':
+          description: Contenu binaire du fichier.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   securitySchemes:
     bearerAuth:
@@ -958,6 +1297,27 @@ components:
         items:
           type: string
           maxLength: 40
+    ImportDryRun:
+      name: dryRun
+      in: query
+      description: '`true` (défaut) : valider et compter sans écrire dans les tables métier.'
+      schema:
+        type: boolean
+        default: true
+    ImportMode:
+      name: mode
+      in: query
+      description: '`partial` (défaut) : lignes valides appliquées ; `atomic` : tout ou rien.'
+      schema:
+        $ref: '#/components/schemas/ImportMode'
+    ImportFileName:
+      name: fileName
+      in: query
+      description: Nom de fichier conservé pour l'audit.
+      schema:
+        type: string
+        maxLength: 255
+        default: students.csv
   responses:
     ValidationFailed:
       description: Paramètre de requête ou de chemin invalide.
@@ -1187,6 +1547,16 @@ components:
       pattern: ^sal-[a-z0-9-]{2,20}$
       examples:
         - sal-c101
+    NotificationId:
+      type: string
+      description: Identifiant d'une notification in-app (`not-XXXX`).
+      examples:
+        - not-0001
+    FileId:
+      type: string
+      description: Identifiant d'un fichier déposé (`fil-XXXX`).
+      examples:
+        - fil-0001
     Level:
       type: string
       description: Niveau d'études (1re/2e année du cycle préparatoire, 1re à 3e année du cycle supérieur).
@@ -1891,6 +2261,269 @@ components:
           type: boolean
         active:
           type: boolean
+    ImportJobId:
+      type: string
+      pattern: ^imp-[0-9]{4}$
+      examples:
+        - imp-0001
+    ImportMode:
+      type: string
+      description: '`partial` : appliquer les lignes valides ; `atomic` : tout ou rien.'
+      enum:
+        - partial
+        - atomic
+      default: partial
+    ImportJobStatus:
+      type: string
+      description: '`pending` : en cours ; `completed` : terminé ; `failed` : échec atomique.'
+      enum:
+        - pending
+        - completed
+        - failed
+    ImportRowError:
+      type: object
+      description: Erreur rattachée à une ligne du fichier source.
+      additionalProperties: false
+      required:
+        - line
+        - column
+        - code
+        - message
+      properties:
+        line:
+          type: integer
+          minimum: 1
+          description: Numéro de ligne du fichier (l'en-tête est la ligne 1).
+        column:
+          type: string
+          description: Nom de colonne concerné, ou chaîne vide pour une erreur de ligne.
+        code:
+          type: string
+          description: Code stable documenté dans `docs/import-etudiants.md`.
+          enum:
+            - REQUIRED
+            - FORMAT
+            - NOT_ALLOWED
+            - INCOMPLETE_ROW
+            - TOO_MANY_COLUMNS
+            - REGISTRATION_YEAR_MISMATCH
+            - DUPLICATE_IN_FILE
+            - ACADEMIC_YEAR_NOT_FOUND
+            - COHORT_NOT_FOUND
+            - COHORT_YEAR_MISMATCH
+            - GROUP_NOT_FOUND
+            - GROUP_COHORT_MISMATCH
+            - EMAIL_CONFLICT
+            - UNEXPECTED
+        message:
+          type: string
+    ImportReport:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - fileName
+        - dryRun
+        - mode
+        - status
+        - totalRows
+        - createdRows
+        - updatedRows
+        - skippedRows
+        - errorCount
+        - errors
+        - createdAt
+        - finishedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/ImportJobId'
+        fileName:
+          type: string
+          maxLength: 255
+        dryRun:
+          type: boolean
+        mode:
+          $ref: '#/components/schemas/ImportMode'
+        status:
+          $ref: '#/components/schemas/ImportJobStatus'
+        totalRows:
+          type: integer
+          minimum: 0
+        createdRows:
+          type: integer
+          minimum: 0
+        updatedRows:
+          type: integer
+          minimum: 0
+        skippedRows:
+          type: integer
+          minimum: 0
+        errorCount:
+          type: integer
+          minimum: 0
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportRowError'
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    ImportReportEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+      properties:
+        data:
+          $ref: '#/components/schemas/ImportReport'
+    Notification:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - recipientId
+        - senderId
+        - type
+        - title
+        - body
+        - readAt
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/NotificationId'
+        recipientId:
+          type: string
+          description: Identifiant de la personne destinataire.
+        senderId:
+          type: string
+          description: Identifiant de la personne expéditrice.
+        type:
+          type: string
+          description: Type fonctionnel de la notification.
+        title:
+          type: string
+        body:
+          type: string
+        metadata:
+          description: Données structurées optionnelles.
+          oneOf:
+            - type: object
+              additionalProperties: true
+            - type: 'null'
+        readAt:
+          description: Date de lecture, ou `null` si non lue.
+          oneOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+    NotificationCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - recipientId
+        - type
+        - title
+        - body
+      properties:
+        recipientId:
+          type: string
+          minLength: 1
+          description: Identifiant de la personne destinataire.
+        type:
+          type: string
+          minLength: 1
+          maxLength: 50
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        metadata:
+          type: object
+          additionalProperties: true
+          description: Données structurées optionnelles.
+    NotificationPage:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+    FileMimeType:
+      type: string
+      enum:
+        - application/pdf
+        - image/png
+        - image/jpeg
+        - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+        - text/plain
+    FileCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - fileName
+        - mimeType
+        - contentBase64
+      properties:
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Nom du fichier (nettoyé, sans chemin).
+        mimeType:
+          $ref: '#/components/schemas/FileMimeType'
+        contentBase64:
+          type: string
+          minLength: 1
+          description: Contenu encodé en base64 (5 Mo au plus une fois décodé).
+    FileObject:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - ownerId
+        - fileName
+        - mimeType
+        - size
+        - sha256
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/FileId'
+        ownerId:
+          type: string
+          description: Identifiant du déposant.
+        fileName:
+          type: string
+        mimeType:
+          type: string
+        size:
+          type: integer
+          minimum: 0
+          description: Taille en octets.
+        sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          description: Empreinte SHA-256 du contenu.
+        createdAt:
+          type: string
+          format: date-time
     Pagination:
       type: object
       required:

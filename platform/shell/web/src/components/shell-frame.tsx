@@ -14,9 +14,12 @@ const NextLink: LinkComponent = ({ href, children, ...props }) => (
 /** Partie interactive de la mise en page : entrée de menu active, navigation sans rechargement. */
 export function ShellFrame({
   navigation,
+  headerActions,
   children,
 }: {
   navigation: NavItem[];
+  /** Zone utilisateur de l'en-tête (nom, déconnexion), rendue par le serveur. */
+  headerActions?: ReactNode;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -26,7 +29,7 @@ export function ShellFrame({
       navigation={navigation}
       currentPath={pathname}
       linkComponent={NextLink}
-      headerActions={<span>Connexion : bientôt (P1)</span>}
+      headerActions={headerActions}
     >
       {children}
     </AppShell>

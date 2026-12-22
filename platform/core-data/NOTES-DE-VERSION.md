@@ -74,6 +74,94 @@ bash platform/core-data/ops/backup/test-restore.sh
   « déployé sur staging »).
 - La politique (RPO, RTO, chiffrement obligatoire, rétention, emplacement hors site, canal
   d'alerte) reste à valider par la **DSI** (ADR-0010 `Proposé`).
+## 0.5.0 — Sprint 2, lot 2 (2026-12-15) — import CSV et performance
+
+L'`administration` peut importer une liste d'étudiants en CSV : dry-run, application partielle ou
+atomique, rapport d'erreurs ligne par ligne, idempotence et audit. Le contrat reste **v1.0.0** :
+le fragment `docs/openapi-import.fragment.yaml` est transmis au lot 1, seul éditeur du contrat.
+Décision : `docs/adr/0009-import-csv-etudiants.md` (`Proposé`).
+
+### Nouveautés
+
+- `POST /imports/students` (`200`) : corps `text/csv`, `dryRun=true` par défaut, `mode=partial`
+  par défaut, `fileName` pour l'audit ; 5 000 lignes et 5 Mo au plus. Le job est toujours enregistré.
+- `GET /imports/{importId}` (`200`) : relit le rapport d'un import passé.
+- Parseur CSV sans dépendance : BOM UTF-8, séparateurs `;`/`,`, guillemets et `""`, retours
+  `\r\n`/`\n`, accents, lignes vides finales, numéros de ligne.
+- Validation par ligne : mêmes règles que `POST /students`, plus les contrôles de références
+  (année, promotion, groupe) et de doublons dans le fichier ou en base. `EMAIL_CONFLICT` reste une
+  erreur de ligne, jamais une réaffectation silencieuse.
+- Idempotence par `registrationNumber` : création si absent, mise à jour de l'identité et upsert de
+  l'inscription `(studentId, academicYearId)` si présent.
+- `mode=atomic` : une transaction pour tout le fichier, rollback complet et statut `failed` ;
+  `mode=partial` : lots de 100 lignes, fallback ligne par ligne en cas d'échec d'un lot.
+- Migration additive `20261215090000_import_jobs` (table `import_jobs`, enums `partial`/`atomic`,
+  `pending`/`completed`/`failed`, séquence `imp-NNNN`) ; *seed* remis à `import_jobs: 0`.
+- Migration additive `20261215100000_perf_indexes` : `students(entry_year)`,
+  `enrollments(academic_year_id, status)`, `teachers(active)`, `rooms(active)`.
+- Service **0.5.0** : **143 tests** (13 tests unitaires du parseur, 12 tests d'intégration de
+  l'import, 13 réponses golden inchangées). Import de 1 000 lignes mesuré à **6 039 ms**.
+- Conformité AJV du rapport d'import vérifiée localement à partir du fragment, en attendant son
+  intégration au contrat régénéré par le lot 1.
+
+### Compatibilité
+
+Aucune opération existante ne change : les 12 lectures v0.2.0 et les 6 écritures du lot 1 sont
+inchangées. Les migrations sont additives. Le contrat publié reste v1.0.0 tant que le lot 1 n'a pas
+intégré le fragment ; le service expose en avance les deux routes d'import.
+
+### Exemples copiables
+
+Prérequis : le service tourne sur `3333` et `TOKEN` est un jeton `administration`.
+
+```bash
+export BASE=http://localhost:3333/api/v1/core-data
+export TOKEN='…'
+
+# Dry-run (défaut) : compteurs et erreurs, aucune écriture métier
+curl -X POST "$BASE/imports/students?fileName=rentree-2026.csv" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: text/csv; charset=utf-8" \
+  --data-binary @students.csv
+
+# Application partielle puis relecture du rapport
+curl -X POST "$BASE/imports/students?dryRun=false&mode=partial" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: text/csv; charset=utf-8" \
+  --data-binary @students.csv
+curl -H "Authorization: Bearer $TOKEN" "$BASE/imports/imp-0001"
+```
+
+```ts
+const response = await fetch(`${BASE}/imports/students?dryRun=false`, {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'text/csv; charset=utf-8' },
+  body: csv,
+});
+if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
+const { data: report } = await response.json();
+// report.id, report.createdRows, report.updatedRows, report.errors[]
+```
+
+Format CSV, codes d'erreur, limites et preuves de performance :
+`platform/core-data/docs/import-etudiants.md`.
+
+### Erreurs courantes
+
+Les erreurs de fichier restent au format commun (`422 VALIDATION_FAILED`, `detail.fields[]`) :
+`FILE_EMPTY`, `FILE_TOO_LARGE`, `TOO_MANY_ROWS`, `HEADER_MISSING`, `HEADER_NOT_ALLOWED`,
+`CONTENT_TYPE`, `CSV_INVALID`. Les erreurs de ligne sont dans le rapport `200` : `REQUIRED`,
+`FORMAT`, `NOT_ALLOWED`, `INCOMPLETE_ROW`, `TOO_MANY_COLUMNS`, `REGISTRATION_YEAR_MISMATCH`,
+`DUPLICATE_IN_FILE`, `ACADEMIC_YEAR_NOT_FOUND`, `COHORT_NOT_FOUND`, `COHORT_YEAR_MISMATCH`,
+`GROUP_NOT_FOUND`, `GROUP_COHORT_MISMATCH`, `EMAIL_CONFLICT`, `UNEXPECTED`.
+
+### Comportements et limites connues
+
+- L'import ne supprime personne : une absence doit être explicite (`suspended`/`withdrawn`).
+- Pas de fichier Excel natif ; la scolarité exporte en CSV UTF-8.
+- `q` reste normalisé en mémoire : `unaccent` est disponible dans PostgreSQL mais non installé sur
+  la base de développement ; le passage SQL est documenté comme évolution ultérieure.
+- `db:setup` recharge le jeu de données et efface les imports de développement (`import_jobs: 0`).
 
 ## 0.4.0 — Sprint 2, lot 1 (2026-12-14) — API d'écriture et contrat v1.0.0
 
@@ -231,10 +319,9 @@ curl -X PATCH "$BASE/rooms/sal-zz-101" \
 #### Import CSV (lot 2)
 
 L'import des étudiants en CSV (`dry-run` par défaut, application par upsert sur le matricule) est
-livré par le lot 2 du Sprint 2 ; il réutilise la validation et la transaction de `POST /students`.
-Sa documentation et ses exemples seront ajoutés dans `platform/core-data/docs/import-etudiants.md`
-et compléteront cette section avant le gel du sprint. Les notifications in-app (lot 3) sont
-documentées de la même façon dans leur note dédiée.
+livré par le lot 2 du Sprint 2 et documenté dans la section **0.5.0** ci-dessus, ainsi que dans
+`platform/core-data/docs/import-etudiants.md`. Les notifications in-app (lot 3) seront documentées
+dans leur note dédiée.
 
 ### Erreurs courantes
 

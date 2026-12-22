@@ -27,7 +27,7 @@ Forme : **`/api/v<majeure>/<module>/<ressource>[/<id>[/<sous-ressource>[/<id>]]]
 | Ressources : noms au **pluriel**, anglais, `kebab-case` | `/defense-sessions` | `/getDefenseSession` |
 | Pas de verbe dans le chemin ; l'action = méthode HTTP | `POST /internships` | `POST /internships/create` |
 | Identifiant dans le chemin, tel quel | `/students/etu-0001` | `/students?id=etu-0001` |
-| Filtres, tri, pagination en paramètres de requête `camelCase` | `?departmentId=dep-ia&page=2&pageSize=20` | `/students/department/dep-ia` |
+| Filtres, tri, pagination en paramètres de requête `camelCase` | `?departmentId=dep-0002&page=2&pageSize=20` | `/students/department/dep-0002` |
 | Imbrication limitée à deux niveaux | `/internships/12/reports` | `/departments/x/promotions/y/students/z/grades` |
 | Action métier non CRUD : sous-ressource nominale | `POST /internships/12/validation` | `POST /internships/12/validate` |
 | « Ma » ressource : alias `me` | `GET /api/v1/identity/me` | `GET /api/v1/identity/current-user` |
