@@ -24,11 +24,7 @@ import { paginate, QueryReader, toSearchParams } from '../common/query.js';
 import { PayloadReader } from '../common/validation.js';
 import { Prisma, type Notification as NotificationRow } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import {
-  ConsoleEmailTransport,
-  EMAIL_TRANSPORT,
-  type EmailTransport,
-} from './email-transport.js';
+import { ConsoleEmailTransport, EMAIL_TRANSPORT, type EmailTransport } from './email-transport.js';
 
 const NOTIFICATION_ID_PATTERN = /^not-[0-9]{4}$/;
 const NOTIFICATION_FIELDS = ['recipientId', 'type', 'title', 'body', 'metadata'] as const;
@@ -214,7 +210,10 @@ export class NotificationsController {
 
   @Roles(...SENDER_ROLES)
   @Post()
-  create(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser): Promise<ContractNotification> {
+  create(
+    @Body() body: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ContractNotification> {
     return this.service.create(body, user);
   }
 
@@ -230,9 +229,6 @@ export class NotificationsController {
 
 @Module({
   controllers: [NotificationsController],
-  providers: [
-    NotificationsService,
-    { provide: EMAIL_TRANSPORT, useClass: ConsoleEmailTransport },
-  ],
+  providers: [NotificationsService, { provide: EMAIL_TRANSPORT, useClass: ConsoleEmailTransport }],
 })
 export class NotificationsModule {}

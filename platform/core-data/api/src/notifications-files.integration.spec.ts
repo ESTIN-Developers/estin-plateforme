@@ -205,7 +205,12 @@ describe('@estin/core-data-api — notifications et fichiers (PostgreSQL peuplé
       }
       const page1 = await get('/notifications?page=1&pageSize=2', student()).expect(200);
       expect(page1.body.data).toHaveLength(2);
-      expect(page1.body.pagination).toMatchObject({ page: 1, pageSize: 2, totalItems: 3, totalPages: 2 });
+      expect(page1.body.pagination).toMatchObject({
+        page: 1,
+        pageSize: 2,
+        totalItems: 3,
+        totalPages: 2,
+      });
 
       const page2 = await get('/notifications?page=2&pageSize=2', student()).expect(200);
       expect(page2.body.data).toHaveLength(1);
@@ -263,7 +268,11 @@ describe('@estin/core-data-api — notifications et fichiers (PostgreSQL peuplé
         .expect(422);
       expect(response.body).toMatchObject({ code: 'VALIDATION_FAILED' });
       expect(response.body.detail.fields).toEqual([
-        { path: 'contentBase64', rule: 'MAX_LENGTH', message: 'Le fichier ne peut pas dépasser 5 Mo.' },
+        {
+          path: 'contentBase64',
+          rule: 'MAX_LENGTH',
+          message: 'Le fichier ne peut pas dépasser 5 Mo.',
+        },
       ]);
     });
 

@@ -101,7 +101,11 @@ export class FilesService {
     }
     if (content.length > MAX_FILE_BYTES) {
       invalidFields([
-        { path: 'contentBase64', rule: 'MAX_LENGTH', message: 'Le fichier ne peut pas dépasser 5 Mo.' },
+        {
+          path: 'contentBase64',
+          rule: 'MAX_LENGTH',
+          message: 'Le fichier ne peut pas dépasser 5 Mo.',
+        },
       ]);
     }
 
@@ -226,10 +230,7 @@ export class FilesController {
   @Roles(...ALL_ROLES)
   @Delete(':fileId')
   @HttpCode(204)
-  remove(
-    @Param('fileId') fileId: string,
-    @CurrentUser() user: AuthenticatedUser,
-  ): Promise<void> {
+  remove(@Param('fileId') fileId: string, @CurrentUser() user: AuthenticatedUser): Promise<void> {
     return this.service.remove(fileId, user);
   }
 }
