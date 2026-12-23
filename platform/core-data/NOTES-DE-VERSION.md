@@ -1,5 +1,95 @@
 # Notes de version — Noyau de données (P2)
 
+## 0.6.0 — Sprint 2, lot 3 (2026-12-23) — notifications in-app, fichiers et conformité
+
+Le noyau gagne deux services transverses : les **notifications in-app** (rappel, décision, résultat)
+et le **dépôt de fichiers** (justificatifs, rapports). Le contrat reste **v1.0.0** : les schémas et
+opérations ont été intégrés par le lot 1, seul éditeur du contrat ; le lot 3 en livre l'implémentation,
+les tests de conformité AJV et de rôle, et le rapport de conformité. Décision :
+`docs/adr/0010-notifications-fichiers.md` (`Proposé`).
+
+### Nouveautés
+
+- `GET /notifications` (`200`) : notifications de l'appelant uniquement, pagination
+  `{ data, pagination }`, de la plus récente à la plus ancienne.
+- `PATCH /notifications/{notificationId}/read` (`200`) : marque comme lue, **idempotent** ; `404`
+  si la notification est inconnue ou destinée à un autre compte.
+- `POST /notifications` (`201`) : `administration` notifie tout destinataire ; `teacher` et
+  `department-head` ne notifient que les destinataires de leur département (`403` sinon).
+  L'expéditeur est déduit du jeton. Destinataire inconnu : `422`.
+- E-mail différé : table `email_outbox` + interface `EmailTransport` avec implémentation **console**
+  (aucune dépendance, SMTP réel hors périmètre).
+- `POST /files` (`201` + en-tête `Location`) : corps JSON `{ fileName, mimeType, contentBase64 }`,
+  **5 Mo** décodés au plus, types `pdf`/`png`/`jpeg`/`docx`/`txt`, nom nettoyé (pas de traversée).
+- `GET /files/{fileId}` (`200`) : métadonnées ; `GET /files/{fileId}/content` (`200`) : contenu
+  binaire ; `DELETE /files/{fileId}` (`204`) : suppression **logique** (`deletedAt`). Accès :
+  propriétaire ou `administration`.
+- Contenu stocké sur disque sous `platform/core-data/storage/` (ajouté au `.gitignore`), métadonnées
+  en base (`files`) ; empreinte `sha256` calculée à la volée.
+- Migration additive `20261222120000_notifications_files` (tables `notifications`, `files`,
+  `email_outbox` ; séquences `not-NNNN`, `fil-NNNN`, `eml-NNNN`).
+- Types exportés par `@estin/core-data-contracts` : `Notification`, `NotificationCreate`,
+  `NotificationPage`, `FileObject`, `FileCreate`, `FileMimeType`.
+- Service **0.6.0** : tests de conformité AJV et de rôle pour chaque opération ; les 143 tests
+  existants et les 13 réponses golden restent verts. Rapport : `docs/rapport-conformite-lot3.md`.
+
+### Compatibilité
+
+Aucune opération existante ne change : les 12 lectures v0.2.0, les 6 écritures du lot 1 et l'import
+du lot 2 sont inchangés. Les migrations sont additives. Le contrat publié reste v1.0.0.
+
+### Exemples copiables
+
+Prérequis : le service tourne sur `3333` et `TOKEN` est un jeton `administration` (compte de test
+`adm-0001`).
+
+```bash
+export BASE=http://localhost:3333/api/v1/core-data
+export TOKEN='…'
+
+# Notifier un étudiant (administration)
+curl -X POST "$BASE/notifications" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"recipientId":"etu-0083","type":"pfe","title":"Sujet validé","body":"Votre sujet est validé."}'
+
+# L'étudiant relit ses notifications puis en marque une comme lue
+curl -H "Authorization: Bearer $TOKEN_STUDENT" "$BASE/notifications"
+curl -X PATCH -H "Authorization: Bearer $TOKEN_STUDENT" "$BASE/notifications/not-0001/read"
+
+# Déposer un fichier (base64)
+curl -X POST "$BASE/files" \
+  -H "Authorization: Bearer $TOKEN_STUDENT" -H "Content-Type: application/json" \
+  -d "{\"fileName\":\"rapport.txt\",\"mimeType\":\"text/plain\",\"contentBase64\":\"$(printf 'Hello' | base64)\"}"
+
+# Relire les métadonnées, le contenu, puis supprimer
+curl -H "Authorization: Bearer $TOKEN_STUDENT" "$BASE/files/fil-0001"
+curl -H "Authorization: Bearer $TOKEN_STUDENT" "$BASE/files/fil-0001/content"
+curl -X DELETE -H "Authorization: Bearer $TOKEN_STUDENT" "$BASE/files/fil-0001"
+```
+
+```ts
+import type { NotificationPage, FileObject } from '@estin/core-data-contracts';
+
+const notifs = await get<NotificationPage>('/notifications'); // get<T>() défini en 0.3.0
+const file = await get<FileObject>('/files/fil-0001');
+```
+
+### Erreurs courantes
+
+| Statut | Code | Cause |
+|---|---|---|
+| `401` | `AUTH_TOKEN_MISSING` | en-tête `Authorization` absent |
+| `403` | `AUTH_FORBIDDEN` | rôle insuffisant (étudiant qui envoie), destinataire hors département, fichier d'un autre compte |
+| `404` | `RESOURCE_NOT_FOUND` | notification/fichier inconnu, non destinataire, ou supprimé |
+| `422` | `VALIDATION_FAILED` | corps invalide (`detail.fields[]`), destinataire inconnu, type MIME non autorisé, fichier > 5 Mo |
+
+### Comportements et limites connues
+
+- Le SMTP réel et le stockage objet (S3) sont hors périmètre du noyau (console et disque local).
+- La suppression d'un fichier est logique : le contenu physique n'est pas effacé dans ce lot.
+- `db:setup` recharge le référentiel mais ne touche ni aux notifications ni aux fichiers.
+- Le rapport de conformité (`docs/rapport-conformite-lot3.md`) détaille la matrice endpoint × rôle.
+
 ## 0.5.0 — Sprint 2, lot 2 (2026-12-15) — import CSV et performance
 
 L'`administration` peut importer une liste d'étudiants en CSV : dry-run, application partielle ou
