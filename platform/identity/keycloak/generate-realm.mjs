@@ -208,7 +208,10 @@ const realm = {
   registrationAllowed: false,
   loginWithEmailAllowed: true,
   duplicateEmailsAllowed: false,
-  resetPasswordAllowed: false,
+  // Réinitialisation du mot de passe par courriel (A1-04) : flux natif Keycloak, page
+  // « Mot de passe oublié ? » du thème estin, lien envoyé par courriel. Aucun mot de passe
+  // ne transite par la coque ni par nos API (ADR-0005, ADR-0006).
+  resetPasswordAllowed: true,
   editUsernameAllowed: false,
   // Anti force brute (A1-01) : après 5 échecs, blocage temporaire de 1 min, doublé à chaque
   // nouvel échec jusqu'à 15 min ; compteur remis à zéro après 12 h sans échec. Jamais définitif.
@@ -232,6 +235,18 @@ const realm = {
   internationalizationEnabled: true,
   supportedLocales: ['fr'],
   defaultLocale: 'fr',
+  // SMTP du realm — DÉVELOPPEMENT UNIQUEMENT : Mailpit (service du Docker Compose de P3, sans
+  // authentification) capture les courriels adressés aux comptes fictifs @estin.dz (loi 18-07).
+  // En staging, le SMTP est reconfiguré dans la console Keycloak avec le relais fourni par
+  // l'infra ESTIN : aucun hôte réel ni identifiant ne doit être commité ici.
+  smtpServer: {
+    host: 'mailpit',
+    port: '1025',
+    from: 'no-reply@estin.dz',
+    ssl: 'false',
+    starttls: 'false',
+    auth: 'false',
+  },
   roles: {
     client: {
       [API_CLIENT]: Object.entries(ROLES).map(([name, description]) => ({

@@ -1,5 +1,477 @@
 # Notes de version — Noyau de données (P2)
 
+## 0.5.0 — Sprint 2, lot 2 (2026-12-15) — import CSV et performance
+
+L'`administration` peut importer une liste d'étudiants en CSV : dry-run, application partielle ou
+atomique, rapport d'erreurs ligne par ligne, idempotence et audit. Le contrat reste **v1.0.0** :
+le fragment `docs/openapi-import.fragment.yaml` est transmis au lot 1, seul éditeur du contrat.
+Décision : `docs/adr/0009-import-csv-etudiants.md` (`Proposé`).
+
+### Nouveautés
+
+- `POST /imports/students` (`200`) : corps `text/csv`, `dryRun=true` par défaut, `mode=partial`
+  par défaut, `fileName` pour l'audit ; 5 000 lignes et 5 Mo au plus. Le job est toujours enregistré.
+- `GET /imports/{importId}` (`200`) : relit le rapport d'un import passé.
+- Parseur CSV sans dépendance : BOM UTF-8, séparateurs `;`/`,`, guillemets et `""`, retours
+  `\r\n`/`\n`, accents, lignes vides finales, numéros de ligne.
+- Validation par ligne : mêmes règles que `POST /students`, plus les contrôles de références
+  (année, promotion, groupe) et de doublons dans le fichier ou en base. `EMAIL_CONFLICT` reste une
+  erreur de ligne, jamais une réaffectation silencieuse.
+- Idempotence par `registrationNumber` : création si absent, mise à jour de l'identité et upsert de
+  l'inscription `(studentId, academicYearId)` si présent.
+- `mode=atomic` : une transaction pour tout le fichier, rollback complet et statut `failed` ;
+  `mode=partial` : lots de 100 lignes, fallback ligne par ligne en cas d'échec d'un lot.
+- Migration additive `20261215090000_import_jobs` (table `import_jobs`, enums `partial`/`atomic`,
+  `pending`/`completed`/`failed`, séquence `imp-NNNN`) ; *seed* remis à `import_jobs: 0`.
+- Migration additive `20261215100000_perf_indexes` : `students(entry_year)`,
+  `enrollments(academic_year_id, status)`, `teachers(active)`, `rooms(active)`.
+- Service **0.5.0** : **143 tests** (13 tests unitaires du parseur, 12 tests d'intégration de
+  l'import, 13 réponses golden inchangées). Import de 1 000 lignes mesuré à **6 039 ms**.
+- Conformité AJV du rapport d'import vérifiée localement à partir du fragment, en attendant son
+  intégration au contrat régénéré par le lot 1.
+
+### Compatibilité
+
+Aucune opération existante ne change : les 12 lectures v0.2.0 et les 6 écritures du lot 1 sont
+inchangées. Les migrations sont additives. Le contrat publié reste v1.0.0 tant que le lot 1 n'a pas
+intégré le fragment ; le service expose en avance les deux routes d'import.
+
+### Exemples copiables
+
+Prérequis : le service tourne sur `3333` et `TOKEN` est un jeton `administration`.
+
+```bash
+export BASE=http://localhost:3333/api/v1/core-data
+export TOKEN='…'
+
+# Dry-run (défaut) : compteurs et erreurs, aucune écriture métier
+curl -X POST "$BASE/imports/students?fileName=rentree-2026.csv" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: text/csv; charset=utf-8" \
+  --data-binary @students.csv
+
+# Application partielle puis relecture du rapport
+curl -X POST "$BASE/imports/students?dryRun=false&mode=partial" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: text/csv; charset=utf-8" \
+  --data-binary @students.csv
+curl -H "Authorization: Bearer $TOKEN" "$BASE/imports/imp-0001"
+```
+
+```ts
+const response = await fetch(`${BASE}/imports/students?dryRun=false`, {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'text/csv; charset=utf-8' },
+  body: csv,
+});
+if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
+const { data: report } = await response.json();
+// report.id, report.createdRows, report.updatedRows, report.errors[]
+```
+
+Format CSV, codes d'erreur, limites et preuves de performance :
+`platform/core-data/docs/import-etudiants.md`.
+
+### Erreurs courantes
+
+Les erreurs de fichier restent au format commun (`422 VALIDATION_FAILED`, `detail.fields[]`) :
+`FILE_EMPTY`, `FILE_TOO_LARGE`, `TOO_MANY_ROWS`, `HEADER_MISSING`, `HEADER_NOT_ALLOWED`,
+`CONTENT_TYPE`, `CSV_INVALID`. Les erreurs de ligne sont dans le rapport `200` : `REQUIRED`,
+`FORMAT`, `NOT_ALLOWED`, `INCOMPLETE_ROW`, `TOO_MANY_COLUMNS`, `REGISTRATION_YEAR_MISMATCH`,
+`DUPLICATE_IN_FILE`, `ACADEMIC_YEAR_NOT_FOUND`, `COHORT_NOT_FOUND`, `COHORT_YEAR_MISMATCH`,
+`GROUP_NOT_FOUND`, `GROUP_COHORT_MISMATCH`, `EMAIL_CONFLICT`, `UNEXPECTED`.
+
+### Comportements et limites connues
+
+- L'import ne supprime personne : une absence doit être explicite (`suspended`/`withdrawn`).
+- Pas de fichier Excel natif ; la scolarité exporte en CSV UTF-8.
+- `q` reste normalisé en mémoire : `unaccent` est disponible dans PostgreSQL mais non installé sur
+  la base de développement ; le passage SQL est documenté comme évolution ultérieure.
+- `db:setup` recharge le jeu de données et efface les imports de développement (`import_jobs: 0`).
+
+## 0.4.0 — Sprint 2, lot 1 (2026-12-14) — API d'écriture et contrat v1.0.0
+
+Le référentiel n'est plus en lecture seule : l'`administration` peut créer et modifier les
+**étudiants** (avec leur inscription annuelle), les **enseignants** et les **salles**.
+Le contrat passe en **v1.0.0**, évolution **additive** : les 12 opérations de lecture de la
+v0.2.0 et leurs réponses sont inchangées ; six opérations `POST`/`PATCH` s'ajoutent.
+Décision : `docs/adr/0008-api-ecriture-referentiel.md` (`Proposé`).
+
+### Nouveautés
+
+- `POST /students` (`201` + en-tête `Location`) : crée l'identité et l'inscription annuelle dans
+  **une seule transaction** ; identifiant `etu-NNNN` attribué par une séquence PostgreSQL
+  (`etu-0107` après un *seed* frais).
+- `PATCH /students/{studentId}` (`200`) : modification partielle ; `enrollment` met à jour
+  l'inscription de l'année ou la crée.
+- `POST /teachers`, `PATCH /teachers/{teacherId}` : identifiant `ens-NNNN` par séquence
+  (`ens-0025` après un *seed* frais), département existant obligatoire, `title` au format du
+  contrat (`M.` stocké `M` en base).
+- `POST /rooms`, `PATCH /rooms/{roomId}` : code unique, identifiant `sal-…` dérivé du code à la
+  création (`ZZ-101` → `sal-zz-101`) puis stable même si le code change ; `0 ≤ examCapacity ≤
+  capacity`.
+- Validation accumulée : `422 VALIDATION_FAILED` avec `detail.fields[] = [{ path, rule, message }]`
+  pour toutes les erreurs d'un corps (champs obligatoires, formats, bornes, énumérations, champ
+  inconnu, corps vide, contrôles croisés). Doublons : `409 RESOURCE_CONFLICT` avec
+  `detail: { resource, field, value }` ; identifiant inconnu : `404 RESOURCE_NOT_FOUND`.
+- Écriture réservée à `administration` : `student`, `teacher` et `department-head` reçoivent
+  `403 AUTH_FORBIDDEN` ; sans jeton, `401 AUTH_TOKEN_MISSING`.
+- Nouveaux types exportés par `@estin/core-data-contracts` (paquet **1.0.0**) :
+  `EnrollmentInput`, `StudentCreate`, `StudentUpdate`, `TeacherCreate`, `TeacherUpdate`,
+  `RoomCreate`, `RoomUpdate`.
+- Migration additive `20261214090000_id_sequences` (séquences `student_id_seq`,
+  `teacher_id_seq`) ; le *seed* replace les séquences au-dessus du jeu de données.
+- Service **0.4.0** : **114 tests** (70 existants + 44 nouveaux) dont les **13 réponses golden**
+  inchangées ; démonstration rejouable : `platform/core-data/scripts/demo-sprint2.ps1`.
+
+### Compatibilité
+
+Les opérations de lecture v0.2.0 ne changent ni de chemin, ni de paramètres, ni de réponse : le
+`git diff` de la source du contrat ne retire que des lignes de titre, de version et de
+description. Aucune suppression physique n'est introduite : désactivation par `active: false`
+(enseignant, salle) ou par le statut d'inscription (`suspended`, `withdrawn`, `graduated`).
+
+### Exemples copiables
+
+Prérequis (bash) : le service tourne sur `3333` et `TOKEN` est un jeton `administration` du realm
+`estin` (compte de test `adm-0001`).
+
+```bash
+export BASE=http://localhost:3333/api/v1/core-data
+export TOKEN='…'   # access_token Keycloak, rôle administration
+```
+
+#### Créer un étudiant et son inscription annuelle
+
+```bash
+curl -i -X POST "$BASE/students" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{
+    "registrationNumber": "2026-9101",
+    "lastName": "Testeur", "firstName": "Amina", "sex": "F",
+    "birthDate": "2005-03-15", "birthPlace": "Alger",
+    "institutionalEmail": "amina.testeur@etu.estin.test",
+    "entryYear": 2026,
+    "enrollment": {
+      "academicYearId": "au-2026-2027",
+      "cohortId": "pro-2026-1cs-ia",
+      "groupId": "grp-2026-1cs-ia-g1",
+      "status": "enrolled"
+    }
+  }'
+# 201 Created, Location: /api/v1/core-data/students/etu-0107
+```
+
+```ts
+import type { Student, StudentCreate } from '@estin/core-data-contracts';
+
+const body: StudentCreate = {
+  registrationNumber: '2026-9101',
+  lastName: 'Testeur', firstName: 'Amina', sex: 'F',
+  birthDate: '2005-03-15', birthPlace: 'Alger',
+  institutionalEmail: 'amina.testeur@etu.estin.test',
+  entryYear: 2026,
+  enrollment: {
+    academicYearId: 'au-2026-2027',
+    cohortId: 'pro-2026-1cs-ia',
+    groupId: 'grp-2026-1cs-ia-g1',
+    status: 'enrolled',
+  },
+};
+const response = await fetch(`${BASE}/students`, {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+});
+if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
+const student = (await response.json()) as Student;
+const location = response.headers.get('Location'); // /api/v1/core-data/students/etu-0107
+```
+
+Modifier une fiche (seuls les champs fournis changent ; `enrollment` met à jour ou crée
+l'inscription de l'année) :
+
+```bash
+curl -X PATCH "$BASE/students/etu-0107" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{ "lastName": "Modifié",
+        "enrollment": { "academicYearId": "au-2026-2027", "cohortId": "pro-2026-1cs-ia",
+                        "groupId": "grp-2026-1cs-ia-g1", "status": "suspended" } }'
+```
+
+#### Créer un enseignant
+
+```bash
+curl -i -X POST "$BASE/teachers" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{
+    "staffNumber": "ENS-9025", "title": "M.",
+    "lastName": "Prof", "firstName": "Karim", "sex": "M",
+    "institutionalEmail": "karim.prof@estin.test",
+    "departmentId": "dep-0002",
+    "grade": "MCB", "employmentStatus": "permanent",
+    "domains": ["IA", "Données"]
+  }'
+# 201 Created, Location: /api/v1/core-data/teachers/ens-0025
+```
+
+```bash
+curl -X PATCH "$BASE/teachers/ens-0025" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{ "grade": "MCA", "domains": ["Cybersécurité"], "active": false }'
+```
+
+#### Créer une salle
+
+```bash
+curl -i -X POST "$BASE/rooms" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{
+    "code": "ZZ-101", "label": "Salle de démonstration",
+    "building": "Bloc Z", "floor": 2, "type": "classroom",
+    "capacity": 30, "examCapacity": 15,
+    "equipment": ["projector", "sound_system"], "accessible": true
+  }'
+# 201 Created, Location: /api/v1/core-data/rooms/sal-zz-101
+```
+
+```bash
+curl -X PATCH "$BASE/rooms/sal-zz-101" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{ "code": "ZZ-102", "capacity": 40, "active": false }'
+# l’identifiant reste sal-zz-101
+```
+
+#### Import CSV (lot 2)
+
+L'import des étudiants en CSV (`dry-run` par défaut, application par upsert sur le matricule) est
+livré par le lot 2 du Sprint 2 et documenté dans la section **0.5.0** ci-dessus, ainsi que dans
+`platform/core-data/docs/import-etudiants.md`. Les notifications in-app (lot 3) seront documentées
+dans leur note dédiée.
+
+### Erreurs courantes
+
+Toutes les erreurs suivent `{ code, message, detail }` (schéma de P3) :
+
+| Statut | Code | Cause | `detail` |
+|---|---|---|---|
+| `401` | `AUTH_TOKEN_MISSING` | en-tête `Authorization` absent | — |
+| `401` | `AUTH_TOKEN_INVALID` / `AUTH_TOKEN_EXPIRED` | jeton illisible, mauvaise signature, émetteur ou expiré | — |
+| `403` | `AUTH_FORBIDDEN` | rôle insuffisant (écriture hors `administration`, étudiant sur la liste) | `{ requiredRoles: [...] }` |
+| `404` | `RESOURCE_NOT_FOUND` | identifiant inconnu, ou étudiant sans inscription | `{ id: "..." }` |
+| `409` | `RESOURCE_CONFLICT` | doublon sur une clé unique (matricule, e-mail, code de salle) | `{ resource, field, value }` |
+| `422` | `VALIDATION_FAILED` | corps ou paramètre invalide, référence d'inscription incohérente | `{ fields: [{ path, rule, message }] }` |
+
+```json
+{ "code": "VALIDATION_FAILED", "message": "…", "detail": { "fields": [
+  { "path": "enrollment.cohortId", "rule": "NOT_ALLOWED", "message": "La promotion n'appartient pas à cette année universitaire." }
+] } }
+```
+
+### Comportements et limites connues
+
+- Les séquences d'identifiants ne réattribuent jamais un numéro : un échec de transaction peut
+  laisser un trou (`etu-0107`, puis `etu-0109`), c'est accepté (ADR-0008).
+- Un *seed* (`db:setup`) recharge les 106 étudiants et 24 enseignants de référence et replace les
+  séquences : il efface donc les fiches saisies par l'API en développement. Le préserver est
+  planifié pour le lot 2.
+- Les départements, années universitaires et promotions restent en lecture seule à ce lot.
+- `q` reste normalisé en mémoire (passage SQL prévu avec le lot 2, index et `unaccent`).
+- L'authentification de démonstration dépend du realm P1, encore à réaligner sur
+  `dep-0001`…`dep-0003` ; le script de démonstration local utilise un émetteur de jetons de test.
+
+## 0.3.0 — Sprint 1 (prolongé) (2026-12-01) — service du référentiel
+
+Le service `@estin/core-data-api` remplace la maquette `4011` derrière un contrat **inchangé**
+(v0.2.0). Il est en lecture seule, adossé à PostgreSQL (schéma `core_data`) et expose les six
+ressources du référentiel sur le port **3333**, sous `/api/v1/core-data`. Les 13 appels de
+référence et les erreurs `401`/`403`/`404`/`422` ont été rejoués sur le service avant publication.
+
+### Nouveautés
+
+- Service NestJS 12 + Prisma 7 : départements, années universitaires, promotions, salles,
+  enseignants et étudiants (liste + fiche).
+- Authentification réelle par `@estin/identity-auth` : guard global fermé par défaut, rôles de P1,
+  `@Public()` réservé à `/health`. Les erreurs `AUTH_*` respectent le catalogue de P3.
+- Schéma Prisma `core_data` avec migration versionnée et *seed* déterministe depuis
+  `platform/core-data/data/` : 106 étudiants, 24 enseignants, 3 départements, 10 promotions,
+  12 groupes, 2 années, 21 salles.
+- Filtres, pagination, tris, `?ids=` et recherche `q` du contrat ; champs sensibles filtrés par rôle
+  (loi 18-07) ; réponses au format exact du contrat.
+- 70 tests, dont une non-régression qui compare 13 réponses du service à celles de la maquette
+  (`api/test/golden/`).
+- Documentation d'exploitation : `platform/core-data/api/README.md` ; décision :
+  `docs/adr/0007-service-referentiel.md` (`Proposé`).
+
+### Compatibilité avec la maquette 4011
+
+Le contrat, les chemins, les identifiants et les formes de réponse ne changent pas. Seuls l'hôte,
+le port et la vérification du jeton changent :
+
+| Besoin | Maquette 4011 | Service 3333 |
+|---|---|---|
+| Santé | `GET http://localhost:4011/api/v1/core-data/health` | `GET http://localhost:3333/api/v1/core-data/health` |
+| Départements | `GET …/departments`, `GET …/departments/{id}` | idem, port 3333 |
+| Années universitaires | `GET …/academic-years`, `GET …/academic-years/{id}` | idem, port 3333 |
+| Promotions | `GET …/cohorts`, `GET …/cohorts/{id}` | idem, port 3333 |
+| Salles | `GET …/rooms`, `GET …/rooms/{id}` | idem, port 3333 |
+| Enseignants | `GET …/teachers`, `GET …/teachers/{id}` | idem, port 3333 |
+| Étudiants | `GET …/students`, `GET …/students/{id}` | idem, port 3333 |
+| Jeton | maquette, claims non vérifiés | JWT Keycloak P1 vérifié (`iss`, `aud`, `exp`, rôles) |
+
+Les modules peuvent donc remplacer `http://localhost:4011` par `http://localhost:3333` sans
+changer leur code, une fois le service démarré et un jeton P1 obtenu.
+
+### Migration d'une équipe métier en 4 étapes
+
+1. **Obtenir un jeton P1** du realm `estin` (compte de test de `platform/identity/docs/comptes-de-test.md`)
+   et le placer dans `TOKEN`.
+2. **Changer la base URL** : `http://localhost:4011/api/v1/core-data` →
+   `http://localhost:3333/api/v1/core-data`. Les chemins, filtres, tris et formes de réponse sont
+   identiques.
+3. **Vérifier les erreurs** : `401` si le jeton manque ou expire, `403` si le rôle ne permet pas
+   l'appel, `404` pour un identifiant inconnu, `422` pour un paramètre invalide. Les corps suivent
+   `{ code, message, detail }`.
+4. **Retirer la dépendance à la maquette** (ne plus démarrer `4011`) et signaler immédiatement à P2
+   toute différence de réponse : le contrat est gelé, une divergence est un incident.
+
+### Exemples par ressource
+
+Prérequis communs (bash) : le service tourne sur `3333` et `TOKEN` contient un jeton du realm
+`estin` de P1.
+
+```bash
+export BASE=http://localhost:3333/api/v1/core-data
+export TOKEN='…'   # access_token Keycloak (realm estin, client estin-dev-cli)
+```
+
+Côté TypeScript, le même utilitaire suffit pour les six ressources :
+
+```ts
+const BASE = process.env.CORE_DATA_URL ?? 'http://localhost:3333/api/v1/core-data';
+
+async function get<T>(path: string): Promise<T> {
+  const response = await fetch(`${BASE}${path}`, {
+    headers: { Authorization: `Bearer ${process.env.TOKEN}` },
+  });
+  if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
+  return (await response.json()) as T;
+}
+```
+
+#### Départements
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" "$BASE/departments"
+curl -H "Authorization: Bearer $TOKEN" "$BASE/departments/dep-0002"
+```
+
+```ts
+import type { Department } from '@estin/core-data-contracts';
+const departments = await get<{ data: Department[] }>('/departments');
+const ia = await get<Department>('/departments/dep-0002');
+```
+
+#### Années universitaires
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" "$BASE/academic-years"
+curl -H "Authorization: Bearer $TOKEN" "$BASE/academic-years/au-2026-2027"
+```
+
+```ts
+import type { AcademicYear } from '@estin/core-data-contracts';
+const years = await get<{ data: AcademicYear[] }>('/academic-years');
+const current = await get<AcademicYear>('/academic-years/au-2026-2027');
+```
+
+#### Promotions
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  "$BASE/cohorts?academicYearId=au-2026-2027&level=3CS&departmentId=dep-0002"
+curl -H "Authorization: Bearer $TOKEN" "$BASE/cohorts/pro-2026-3cs-ia"
+```
+
+```ts
+import type { Cohort, CohortPage } from '@estin/core-data-contracts';
+const page = await get<CohortPage>('/cohorts?academicYearId=au-2026-2027&level=3CS&departmentId=dep-0002');
+const cohort = await get<Cohort>('/cohorts/pro-2026-3cs-ia');
+```
+
+#### Salles
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" "$BASE/rooms?pageSize=100"
+curl -H "Authorization: Bearer $TOKEN" "$BASE/rooms/sal-c101"
+```
+
+```ts
+import type { Room, RoomPage } from '@estin/core-data-contracts';
+const rooms = await get<RoomPage>('/rooms?pageSize=100');
+const room = await get<Room>('/rooms/sal-c101');
+```
+
+#### Enseignants
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" "$BASE/teachers?departmentId=dep-0002"
+curl -H "Authorization: Bearer $TOKEN" "$BASE/teachers/ens-0009"
+```
+
+```ts
+import type { Teacher, TeacherPage } from '@estin/core-data-contracts';
+const teachers = await get<TeacherPage>('/teachers?departmentId=dep-0002');
+const head = await get<Teacher>('/teachers/ens-0009');
+```
+
+#### Étudiants
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  "$BASE/students?level=3CS&departmentId=dep-0002"
+curl -H "Authorization: Bearer $TOKEN" "$BASE/students/etu-0083"
+```
+
+```ts
+import type { Student, StudentPage } from '@estin/core-data-contracts';
+const students = await get<StudentPage>('/students?level=3CS&departmentId=dep-0002');
+const student = await get<Student>('/students/etu-0083'); // sans birthDate pour teacher
+```
+
+### Erreurs courantes
+
+Toutes les erreurs suivent `{ code, message, detail }` (schéma de P3) :
+
+| Statut | Code | Cause | `detail` |
+|---|---|---|---|
+| `401` | `AUTH_TOKEN_MISSING` | en-tête `Authorization` absent | — |
+| `401` | `AUTH_TOKEN_INVALID` / `AUTH_TOKEN_EXPIRED` | jeton illisible, mauvaise signature, émetteur ou expiré | — |
+| `403` | `AUTH_FORBIDDEN` | rôle insuffisant (ex. étudiant sur la liste des étudiants) | `{ requiredRoles: [...] }` |
+| `404` | `RESOURCE_NOT_FOUND` | identifiant inconnu, ou étudiant sans inscription | `{ id: "..." }` |
+| `422` | `VALIDATION_FAILED` | paramètre de liste inconnu, format ou borne invalide | `{ fields: [{ path, rule, message }] }` |
+
+```json
+{ "code": "VALIDATION_FAILED", "message": "…", "detail": { "fields": [
+  { "path": "query.pageSize", "rule": "MAX", "message": "…" }
+] } }
+```
+
+### Comportements et limites connues
+
+- `?ids=` conserve l'ordre demandé ; un `sort` explicite l'emporte.
+- Tri par défaut : `lastName` (étudiants, enseignants), `code` (salles, promotions),
+  `id` (départements, contrat silencieux). Les années sont renvoyées de la plus récente à la plus
+  ancienne.
+- `q` ignore casse et accents mais est normalisé **en mémoire** après une requête par liste.
+  Acceptable au volume actuel ; le passage en SQL (`unaccent`) est prévu au Sprint 3.
+- La fiche étudiant projette l'inscription la plus récente ; sans inscription, `404`.
+- Lecture seule : aucune écriture, aucun historique au Sprint 1.
+- L'authentification de démonstration dépend du realm P1 : il porte encore `dep-cp`/`dep-ia`/`dep-cyb`
+  au lieu de `dep-0001`…`dep-0003` (demande P1 ouverte).
+- Le branchement dans l'API hôte et le Compose de P3 reste à faire ; en attendant, le service
+  s'appelle directement sur `3333`.
+
 ## 0.2.0 — Sprint 0 (2026-10-29) — brouillon publié
 
 Alignement sur P1 (identité) et P3 (erreurs, espace de travail). Le contrat reste un brouillon
