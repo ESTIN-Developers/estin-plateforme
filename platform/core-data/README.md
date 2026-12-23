@@ -48,7 +48,7 @@ Détail d'exploitation : [api/README.md](api/README.md).
 - [x] Notifications et fichiers retir?s du contrat (non livr?s)
 - [ ] Branchement dans l'h?te et Compose - P3 (issue #32) ; snippet, image et bloc Compose dans `docs/integration-p3.md`
 - [ ] Mesure des index sur un volume r?el (le jeu de d?monstration est trop petit)
-- [ ] Fusion de PR #20 ; mise ? jour de la liste de migrations de PR #23 (issue #10)
+- [x] PR #20 et PR #23 fusionn?es dans `main` (22 d?c. 2026) ; liste de migrations ? jour (issue #10)
 
 ## Livrables du Sprint 2 — lot 1 (2026-12-14)
 
