@@ -151,9 +151,8 @@ que pour `administration` (ou l'étudiant lui-même en lecture).
 ### Import CSV des étudiants (lot 2)
 
 `POST /imports/students` reçoit un corps `text/csv` (5 000 lignes / 5 Mo au plus), réservé à
-`administration`. `dryRun=true` (défaut) valide et compte sans écrire dans `students` ni
-`enrollments` ; `dryRun=false` applique les lignes valides (`mode=partial`, défaut) ou tout ou rien
-(`mode=atomic`). Le matricule sert de clé d'idempotence. Le rapport d'erreurs ligne par ligne est
+`administration`. `dryRun=false` (d?faut) applique les lignes valides (`mode=partial`, d?faut) ou tout ou rien
+(`mode=atomic`) ; `dryRun=true` valide et compte sans ?crire dans `students` ni `enrollments`. Le matricule sert de clé d'idempotence. Le rapport d'erreurs ligne par ligne est
 relisible via `GET /imports/{importId}`. Documentation complète, colonnes, codes d'erreur et
 exemples : `platform/core-data/docs/import-etudiants.md`.
 
@@ -186,6 +185,14 @@ par défaut). Les rôles sont `student`, `teacher`, `administration`, `departmen
   uniquement ; `student`, `teacher` et `department-head` reçoivent `403 AUTH_FORBIDDEN` ;
 - `birthDate` / `birthPlace` : `administration` et l'étudiant lui-même ; les clés sont **absentes**
   de la réponse pour les autres rôles (loi 18-07).
+
+## Migrations
+
+- D?ploiement ou base vide : `pnpm --filter @estin/core-data-api db:setup` (applique les migrations versionn?es, puis le seed).
+- Application seule (CI, staging) : `pnpm --filter @estin/core-data-api db:deploy`.
+- Nouvelle migration en d?veloppement : `pnpm --filter @estin/core-data-api db:migrate`.
+- Ne jamais modifier une migration d?j? appliqu?e ; en ajouter une nouvelle.
+- Migrations actuelles : `20261130230558_init`, `20261214090000_id_sequences`, `20261219090000_import_students`.
 
 ## Tests
 
