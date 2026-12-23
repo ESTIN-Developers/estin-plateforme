@@ -30,6 +30,8 @@ export async function createTestApp(): Promise<TestApp> {
   configureApp(app);
   // Import CSV (Lot 2) : corps texte brut.
   app.useBodyParser('text', { type: ['text/csv', 'text/plain'], limit: '5mb' });
+  // Fichiers (Sprint 3) : contenu base64, 5 Mo décodés soit ~7 Mo de JSON.
+  app.useBodyParser('json', { limit: '8mb' });
   app.setGlobalPrefix(PREFIX.replace(/^\//, ''));
   await app.init();
   return { app, tokens };

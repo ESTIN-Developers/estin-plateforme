@@ -30,6 +30,9 @@ export type TeacherCreate = Schemas['TeacherCreate'];
 export type TeacherUpdate = Schemas['TeacherUpdate'];
 export type RoomCreate = Schemas['RoomCreate'];
 export type RoomUpdate = Schemas['RoomUpdate'];
+export type FileObject = Schemas['FileObject'];
+export type FileCreate = Schemas['FileCreate'];
+export type FileMimeType = Schemas['FileMimeType'];
 
 /** Préfixe de toutes les routes du référentiel. */
 export const CORE_DATA_API_PREFIX = '/api/v1/core-data';
@@ -43,4 +46,5 @@ export const CORE_DATA_ID_PATTERNS = {
   cohort: /^pro-[0-9]{4}-[0-9][a-z]{2}(-[a-z]{2,10})?$/,
   group: /^grp-[0-9]{4}-[0-9][a-z]{2}(-[a-z]{2,10})?-g[0-9]{1,2}$/,
   room: /^sal-[a-z0-9-]{2,20}$/,
+  file: /^fil-[0-9]{4}$/,
 } as const;

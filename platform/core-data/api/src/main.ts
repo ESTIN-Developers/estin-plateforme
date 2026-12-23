@@ -14,6 +14,8 @@ async function bootstrap(): Promise<void> {
   configureApp(app);
   // Import CSV (Lot 2) : corps texte brut, limite 5 Mo.
   app.useBodyParser('text', { type: ['text/csv', 'text/plain'], limit: '5mb' });
+  // Fichiers (Sprint 3) : contenu base64, 5 Mo décodés soit ~7 Mo de JSON.
+  app.useBodyParser('json', { limit: '8mb' });
   // Le service expose ses routes sous `/api/v1/core-data`.
   app.setGlobalPrefix(CORE_DATA_API_PREFIX.replace(/^\//, ''));
   app.enableShutdownHooks();

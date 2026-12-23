@@ -111,7 +111,6 @@ enum RoomType {
   @@schema("core_data")
 }
 
-
 enum Equipment {
   projector
   interactive_board
@@ -289,7 +288,6 @@ model Teacher {
   @@schema("core_data")
 }
 
-
 // --- Salles ---
 
 model Room {
@@ -351,5 +349,23 @@ model ImportJob {
 
   @@index([createdAt])
   @@map("import_jobs")
+  @@schema("core_data")
+}
+
+// --- Fichiers (Lot 1 Sprint 3) ---
+
+model StoredFile {
+  id        String    @id @db.VarChar(40) // fil-0001
+  ownerId   String    @map("owner_id") @db.VarChar(40)
+  fileName  String    @map("file_name") @db.VarChar(255)
+  mimeType  String    @map("mime_type") @db.VarChar(120)
+  size      Int
+  sha256    String    @db.VarChar(64)
+  createdAt DateTime  @default(now()) @map("created_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([ownerId])
+  @@index([createdAt])
+  @@map("files")
   @@schema("core_data")
 }

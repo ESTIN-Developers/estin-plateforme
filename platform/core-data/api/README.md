@@ -23,6 +23,7 @@ Copier `platform/core-data/api/.env.example` en `.env`, puis adapter :
 | `PORT` | non | `3333` | Port HTTP du service |
 | `IDENTITY_ISSUER_URL` | non | `http://localhost:8080/realms/estin` | Émetteur Keycloak de P1 (`iss` des jetons) |
 | `LOG_LEVEL` | non | `info` | `debug`, `info`, `warn`, `error` |
+| `CORE_DATA_FILES_DIR` | non | dossier temporaire système | Stockage des contenus de fichiers, hors dépôt |
 
 ## Démarrage
 
@@ -35,7 +36,7 @@ pnpm --filter @estin/core-data-api build
 pnpm --filter @estin/core-data-api start         # http://localhost:3333/api/v1/core-data
 ```
 
-`GET /api/v1/core-data/health` répond `{ "status": "ok", "version": "0.5.0" }` sans jeton.
+`GET /api/v1/core-data/health` répond `{ "status": "ok", "version": "0.6.0" }` sans jeton.
 Une route inconnue répond `{ "code": "ROUTE_NOT_FOUND", … }` (format commun de la coque).
 
 ### Base locale sans Docker
@@ -50,8 +51,9 @@ pnpm --filter @estin/core-data-api db:setup
 `import_jobs` + index de performance) puis recharge le jeu de données de façon déterministe
 (`TRUNCATE` contrôlé + `platform/core-data/data/*.json`). Comptes attendus : 3 départements,
 2 années universitaires, 4 semestres, 10 promotions, 12 groupes, 24 enseignants, 106 étudiants,
-106 inscriptions, 21 salles et 0 import. Le *seed* replace aussi les séquences : la première
-création par l'API donne `etu-0107` et `ens-0025`, le premier import `imp-0001`.
+106 inscriptions, 21 salles, 0 import et 0 fichier. Le *seed* replace aussi les séquences : la
+première création par l'API donne `etu-0107`, `ens-0025`, le premier import `imp-0001` et le
+premier fichier `fil-0001`.
 
 ## Routes
 
@@ -64,6 +66,7 @@ création par l'API donne `etu-0107` et `ens-0025`, le premier import `imp-0001`
 | Enseignants | `GET /teachers` | `GET /teachers/{teacherId}` | `POST /teachers` → `201` + `Location` | `PATCH /teachers/{teacherId}` → `200` |
 | Étudiants | `GET /students` | `GET /students/{studentId}` | `POST /students` → `201` + `Location` | `PATCH /students/{studentId}` → `200` |
 | Imports étudiants (CSV) | — | `GET /imports/{importId}` | `POST /imports/students` (CSV) → `200` rapport | — |
+| Fichiers | — | `GET /files/{fileId}`, `GET /files/{fileId}/content` | `POST /files` → `201` | `DELETE /files/{fileId}` → `204` (logique) |
 
 Les listes paginées renvoient `{ data: [...], pagination: {...} }`. Filtres et tris sont ceux du
 contrat : `page`, `pageSize` (100 au plus), `q`, `ids` (100 au plus), `sort`, puis les filtres
@@ -81,6 +84,19 @@ salles. Tout paramètre de liste inconnu est refusé en `422 VALIDATION_FAILED`.
 - Upsert par `registrationNumber` (idempotent) ; identifiant interne `etu-NNNN` jamais réattribué.
 - Rapport ligne par ligne : `line`, `column`, `code` (`REQUIRED|TYPE|FORMAT|MIN_LENGTH|MAX_LENGTH|MINIMUM|MAXIMUM|NOT_ALLOWED`), `message`.
 - Documentation : `platform/core-data/docs/import-etudiants.md`. Fragment OpenAPI pour Lot 1 : `platform/core-data/docs/import-openapi-fragment.yaml`. Snippet démo : `platform/core-data/docs/import-demo-snippet.md`.
+
+### Fichiers (Sprint 3, lot 1 P2)
+
+- `POST /files` : corps JSON `{ fileName, mimeType, contentBase64 }`, 5 Mo au plus une fois
+  décodé, types `pdf`, `png`, `jpeg`, `docx` ou `txt` ; retourne `201` + `FileObject`.
+- `GET /files/{fileId}` : métadonnées (`fil-NNNN`).
+- `GET /files/{fileId}/content` : contenu binaire (`application/octet-stream`).
+- `DELETE /files/{fileId}` : suppression logique (`204`), le fichier devient illisible (`404`).
+- Tous les rôles authentifiés peuvent déposer ; seul le propriétaire ou `administration` peut
+  lire ou supprimer.
+- Le contenu est stocké hors dépôt dans `CORE_DATA_FILES_DIR` (dossier temporaire par défaut,
+  volume dédié en dev/staging). Aucun chemin fourni par l'utilisateur n'est utilisé.
+- Documentation complète : `platform/core-data/docs/fichiers.md`.
 
 ### Écriture : payloads et règles
 
@@ -194,14 +210,15 @@ pnpm --filter @estin/core-data-api lint
 pnpm --filter @estin/core-data-api test
 ```
 
-La suite compte **143 tests** : unitaires (configuration, requêtes, parseur CSV) et intégration.
+La suite compte **154 tests** : unitaires (configuration, requêtes, parseur CSV) et intégration.
 Les tests d'intégration **ouvrent PostgreSQL** et supposent la base peuplée par `db:setup` (ils
 vérifient les 106 étudiants et 106 inscriptions au démarrage). Ils couvrent l'authentification,
 les rôles, les filtres, la pagination, les champs sensibles, les erreurs, la non-régression face à
 la maquette (13 réponses de référence figées dans `api/test/golden/` et comparées au service),
-les opérations d'écriture et l'import CSV : dry-run sans écriture, application partielle, atomicité,
-idempotence, rapport relisible, erreurs de fichier, rôles, conformité AJV du rapport et import
-chronométré de 1 000 lignes. Les tests d'écriture et d'import suppriment leurs propres données
+les opérations d'écriture, l'import CSV (dry-run, partiel, atomique, idempotence, rapport,
+erreurs de fichier, rôles, AJV, import chronométré de 1 000 lignes) et les fichiers (dépôt,
+métadonnées, contenu, accès propriétaire/admin, suppression logique, traversée de chemin, limites
+et validation). Les tests d'écriture, d'import et de fichiers suppriment leurs propres données
 après chaque test.
 
 ## Démonstration du Sprint 2
@@ -239,6 +256,7 @@ démonstration sera branché dans le script par le lot 1. Les notifications rel�
 - Contrat : `platform/core-data/contracts/source/referentiel.openapi.yaml` (fragment d'import intégré)
 - Modèle et conventions : `platform/core-data/docs/`
 - Import CSV : `platform/core-data/docs/import-etudiants.md`
-- Nouveautés et exemples : `platform/core-data/NOTES-DE-VERSION.md` (§ 0.5.0)
+- Fichiers : `platform/core-data/docs/fichiers.md`
+- Nouveautés et exemples : `platform/core-data/NOTES-DE-VERSION.md` (§ 0.6.0)
 - Décisions d'architecture : `docs/adr/0007-service-referentiel.md`,
   `docs/adr/0008-api-ecriture-referentiel.md`, `docs/adr/0009-import-csv-etudiants.md`

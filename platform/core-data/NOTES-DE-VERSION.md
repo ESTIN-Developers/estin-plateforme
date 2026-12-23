@@ -1,5 +1,62 @@
 # Notes de version — Noyau de données (P2)
 
+## 0.6.0 — Sprint 3, lot 1 (2026-12-23) — service de stockage de fichiers
+
+Le contrat v1.0.0 exposait déjà les opérations `/files` sans implémentation. Le service livre
+maintenant le stockage de fichiers du noyau : dépôt base64, métadonnées, téléchargement, suppression
+logique, contrôle d'accès propriétaire/`administration` et stockage hors dépôt.
+
+### Nouveautés
+
+- `POST /files` (`201`) : `{ fileName, mimeType, contentBase64 }`, 5 Mo au plus une fois décodé,
+  types `application/pdf`, `image/png`, `image/jpeg`, `.docx` ou `text/plain`. Le nom est nettoyé
+  pour retirer tout chemin.
+- `GET /files/{fileId}` (`200`) : métadonnées `FileObject` (`id`, `ownerId`, `fileName`,
+  `mimeType`, `size`, `sha256`, `createdAt`).
+- `GET /files/{fileId}/content` (`200`) : contenu binaire `application/octet-stream`.
+- `DELETE /files/{fileId}` (`204`) : suppression logique (`deletedAt`), le fichier devient
+  illisible (`404`).
+- Tous les rôles P1 peuvent déposer ; la lecture et la suppression sont réservées au propriétaire
+  et à `administration` (`403` sinon).
+- Identifiants `fil-NNNN` par la séquence PostgreSQL `core_data.file_id_seq`.
+- Stockage du contenu hors dépôt dans `CORE_DATA_FILES_DIR` (dossier temporaire système par
+  défaut, volume dédié en dev/staging). Écriture atomique et nettoyage si la création en base
+  échoue.
+- Migration additive `20261223090000_files` : table `core_data.files`, séquence, index
+  `owner_id` et `created_at` ; *seed* remis à `files: 0`.
+- Service **0.6.0** : 7 nouveaux tests d'intégration (dépôt, métadonnées, contenu, accès
+  propriétaire/admin, suppression logique, traversée de chemin, MIME/base64/taille, 401/404/422).
+  Suite complète : **154 tests**.
+- Documentation : `platform/core-data/docs/fichiers.md`.
+
+### Compatibilité
+
+Aucune opération existante ne change. Les migrations sont additives. Aucune dépendance npm
+nouvelle n'est ajoutée : le stockage local utilise `node:fs`, `node:crypto` et `node:path`.
+
+### Exemple
+
+```bash
+export BASE=http://localhost:3333/api/v1/core-data
+export TOKEN='…'
+
+curl -X POST "$BASE/files" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"fileName":"note.txt","mimeType":"text/plain","contentBase64":"Ym9uam91cg=="}'
+
+curl -H "Authorization: Bearer $TOKEN" "$BASE/files/fil-0001"
+curl -H "Authorization: Bearer $TOKEN" "$BASE/files/fil-0001/content" -o note.txt
+curl -X DELETE -H "Authorization: Bearer $TOKEN" "$BASE/files/fil-0001"
+```
+
+### Limites connues
+
+- Le dossier `CORE_DATA_FILES_DIR` doit être monté sur un volume persistant en staging ; P3 porte
+  le branchement Compose/volume.
+- La suppression est logique : le contenu physique reste sur le volume pour l'instant.
+- Aucune analyse antivirus ni contrôle du contenu réel par rapport au MIME déclaré n'est fait à ce
+  lot.
+
 ## 0.5.0 — Sprint 2, lot 2 (2026-12-15) — import CSV et performance
 
 L'`administration` peut importer une liste d'étudiants en CSV : dry-run, application partielle ou
