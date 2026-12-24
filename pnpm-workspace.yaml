@@ -12,3 +12,5 @@ allowBuilds:
   nx: true
   prisma: true
   '@prisma/engines': true
+  # esbuild : dépendance de tsx (db:seed des modules) ; sans lui, `pnpm install --frozen-lockfile` échoue (ERR_PNPM_IGNORED_BUILDS).
+  esbuild: true

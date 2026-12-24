@@ -23,3 +23,4 @@
 # Modules métier : ajouter une ligne par module, par exemple
 # /modules/stages/    @estin-plateforme/stages
 /modules/hello/       @estin-plateforme/p3-coque-devops
+/modules/pfe/    @estin-plateforme/pfe

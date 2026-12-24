@@ -1,0 +1,133 @@
+/* Sceau design tokens — Tailwind CSS v4.
+   Direction: the faculty office. Printed forms, cardboard folders, the notice board.
+   Usage: @import "tailwindcss"; @import "./sceau.css";
+   Fonts: Public Sans (400/500/600) + Courier Prime (references only) — see ../index.html. */
+
+@theme {
+  /* font-sans = interface, font-ref = PFE reference numbers only */
+  --font-sans: 'Public Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-ref: 'Courier Prime', 'Courier New', monospace;
+
+  /* Neutrals — bg-page, bg-surface, bg-raised, border-rule, text-text-2 … */
+  --color-page: #f3f3f1;
+  --color-surface: #ffffff;
+  --color-raised: #ebebe8;
+  --color-rule: #d6d6d2;
+  --color-rule-strong: #6f6f6b;
+  --color-text: #171717;
+  --color-text-2: #4f4f4c;
+  --color-muted: #6b6b67;
+
+  /* The one accent — links, primary button, current item */
+  --color-ink: #1d3f8f;
+  --color-ink-dark: #132b63;
+  --color-ink-tint: #e4e9f5;
+
+  /* Meaning only */
+  --color-ok: #1e6b3a;
+  --color-ok-tint: #e0efe4;
+  --color-warn: #7a4a00;
+  --color-warn-tint: #fbefd5;
+  --color-error: #b3261e;
+  --color-error-tint: #f9e3e1;
+  --color-focus: #ffd32a;
+
+  /* Material — the dossier folder only */
+  --color-kraft: #e3cfa2;
+  --color-kraft-dark: #c9af78;
+
+  /* rounded-xs = 2px (fields, tags), rounded-sm = 4px (buttons, tabs, folder) */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+
+  --ease-sceau: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* text-title / text-section / text-item / text-lead */
+  --text-title: 2.25rem;
+  --text-title--line-height: 1.15;
+  --text-section: 1.5rem;
+  --text-section--line-height: 1.2;
+  --text-item: 1.125rem;
+  --text-item--line-height: 1.35;
+  --text-lead: 1.1875rem;
+  --text-lead--line-height: 1.55;
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-text antialiased tabular-nums;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-semibold;
+  }
+  a {
+    @apply text-ink underline decoration-1 underline-offset-3 hover:text-ink-dark hover:decoration-2;
+  }
+  /* Keyboard focus: yellow highlighter with a black underline */
+  a:focus-visible,
+  button:focus-visible {
+    outline: 3px solid transparent;
+    background-color: var(--color-focus);
+    color: var(--color-text);
+    box-shadow:
+      0 -2px var(--color-focus),
+      0 4px var(--color-text);
+    text-decoration: none;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid var(--color-focus);
+    box-shadow: inset 0 0 0 2px var(--color-text);
+  }
+}
+
+@layer components {
+  /* Buttons press down 2px, like a key */
+  .btn {
+    @apply relative top-0 inline-flex h-10 items-center gap-2 rounded-sm px-4 font-medium whitespace-nowrap transition-colors duration-150 ease-sceau active:top-0.5 active:shadow-none disabled:top-0 disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted disabled:shadow-none;
+  }
+  .btn-sm {
+    @apply h-8 px-3 text-[.9375rem];
+  }
+  .btn-primary {
+    @apply bg-ink text-white shadow-[0_2px_0_var(--color-ink-dark)] hover:bg-ink-dark;
+  }
+  .btn-secondary {
+    @apply bg-raised text-text shadow-[0_2px_0_#B9B9B4] hover:bg-[#DEDEDA];
+  }
+  .btn-danger {
+    @apply bg-error text-white shadow-[0_2px_0_#7D1A15] hover:bg-[#951F18];
+  }
+
+  .input {
+    @apply mt-1 h-10 w-full rounded-xs border border-rule-strong bg-surface px-3 text-text disabled:border-rule disabled:bg-raised disabled:text-text-2 aria-invalid:border-2 aria-invalid:border-error;
+  }
+  .field-error {
+    @apply border-l-4 border-error pl-4;
+  }
+
+  /* Status: an achieved state is plain text — use a tag only when someone must act */
+  .tag {
+    @apply inline-block rounded-xs px-2 py-0.5 text-sm font-medium whitespace-nowrap;
+  }
+  .tag-ink {
+    @apply bg-ink-tint text-ink-dark;
+  } /* soumis, en vérification, programmée */
+  .tag-warn {
+    @apply bg-warn-tint text-warn;
+  } /* à modifier, en attente */
+  .tag-error {
+    @apply bg-error-tint text-error;
+  } /* refusé, manquant, sans sujet */
+  .tag-grey {
+    @apply bg-raised text-text-2;
+  } /* brouillon */
+
+  .ref {
+    @apply font-ref text-[.9375rem];
+  } /* PFE-2026-042, matricules */
+}

@@ -1,0 +1,4 @@
+# Client Prisma généré (pnpm install ou nx run @estin/pfe-backend:prisma:generate), comme platform/core-data
+src/generated/prisma/
+# Pièces déposées (stockage local du module : PFE_STORAGE_DIR, sinon ce dossier)
+/storage/

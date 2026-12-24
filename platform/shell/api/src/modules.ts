@@ -1,5 +1,6 @@
 import type { Type } from '@nestjs/common';
 import { HelloModule } from '@estin/hello-backend';
+import { PfeModule } from '@estin/pfe-backend';
 // estin:module-imports — `pnpm module:creer` ajoute les imports au-dessus de cette ligne.
 
 /**
@@ -8,5 +9,6 @@ import { HelloModule } from '@estin/hello-backend';
  */
 export const BUSINESS_MODULES: Type<unknown>[] = [
   HelloModule,
+  PfeModule,
   // estin:module-list — `pnpm module:creer` ajoute les modules au-dessus de cette ligne.
 ];
