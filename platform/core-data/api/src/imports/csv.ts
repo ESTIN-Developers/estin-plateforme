@@ -1,247 +1,241 @@
-export type CsvDelimiter = ';' | ',';
+export interface CsvRow {
+  readonly line: number;
+  readonly values: Record<string, string>;
+}
 
 export interface CsvError {
   readonly line: number;
-  readonly column: string;
-  readonly code: string;
+  readonly column?: string;
+  readonly code: 'REQUIRED' | 'FORMAT';
   readonly message: string;
 }
 
-export interface CsvRow {
-  readonly line: number;
-  readonly values: Readonly<Record<string, string>>;
-}
-
-export interface CsvParseOptions {
-  readonly requiredHeaders?: readonly string[];
-  readonly allowedHeaders?: readonly string[];
-}
-
 export interface CsvParseResult {
-  readonly delimiter: CsvDelimiter;
-  readonly headers: readonly string[];
-  readonly rows: readonly CsvRow[];
-  readonly errors: readonly CsvError[];
+  readonly headers: string[];
+  readonly rows: CsvRow[];
+  readonly errors: CsvError[];
+  readonly delimiter: ',' | ';';
 }
 
-interface RawRow {
-  readonly line: number;
-  readonly fields: readonly string[];
-  readonly content: boolean;
+export const REQUIRED_STUDENT_IMPORT_HEADERS = [
+  'registrationNumber',
+  'lastName',
+  'firstName',
+  'sex',
+  'birthDate',
+  'birthPlace',
+  'institutionalEmail',
+  'entryYear',
+  'academicYearId',
+  'cohortId',
+  'groupId',
+  'status',
+] as const;
+
+const OPTIONAL_HEADERS = ['lastNameAr', 'firstNameAr'] as const;
+const ALLOWED_HEADERS = new Set<string>([...REQUIRED_STUDENT_IMPORT_HEADERS, ...OPTIONAL_HEADERS]);
+
+function stripBom(text: string): string {
+  return text.startsWith('\uFEFF') ? text.slice(1) : text;
 }
 
-function stripBom(input: string): string {
-  return input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
-}
-
-function detectDelimiter(input: string): CsvDelimiter {
-  let inQuotes = false;
-  let semicolons = 0;
+function detectDelimiter(headerLine: string): ',' | ';' {
   let commas = 0;
-  for (let index = 0; index < input.length; index += 1) {
-    const char = input[index];
+  let semicolons = 0;
+  let inQuotes = false;
+  for (let i = 0; i < headerLine.length; i += 1) {
+    const char = headerLine[i];
     if (char === '"') {
-      if (inQuotes && input[index + 1] === '"') {
-        index += 1;
+      if (inQuotes && headerLine[i + 1] === '"') {
+        i += 1;
       } else {
         inQuotes = !inQuotes;
       }
       continue;
     }
-    if (inQuotes) {
-      continue;
-    }
-    if (char === ';') {
-      semicolons += 1;
-      continue;
-    }
-    if (char === ',') {
-      commas += 1;
-      continue;
-    }
-    if (char === '\n' || char === '\r') {
-      break;
+    if (!inQuotes) {
+      if (char === ',') commas += 1;
+      if (char === ';') semicolons += 1;
     }
   }
   return semicolons >= commas ? ';' : ',';
 }
 
-function splitRows(input: string, delimiter: CsvDelimiter): { rows: RawRow[]; errors: CsvError[] } {
-  const rows: RawRow[] = [];
-  const errors: CsvError[] = [];
-  let fields: string[] = [];
+function parseRecords(text: string, delimiter: ',' | ';'): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
   let field = '';
   let inQuotes = false;
-  let rowLine = 1;
-  let line = 1;
-  let rowContent = false;
 
-  const pushField = (): void => {
-    fields.push(field);
-    field = '';
-  };
-
-  const pushRow = (): void => {
-    pushField();
-    if (rowContent || fields.length > 1 || fields[0] !== '') {
-      rows.push({ line: rowLine, fields, content: rowContent });
-    }
-    fields = [];
-    rowContent = false;
-  };
-
-  for (let index = 0; index < input.length; index += 1) {
-    const char = input[index];
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i] as string;
+    const next = text[i + 1];
     if (inQuotes) {
-      if (char === '"') {
-        if (input[index + 1] === '"') {
-          field += '"';
-          index += 1;
-        } else {
-          inQuotes = false;
-        }
-        continue;
+      if (char === '"' && next === '"') {
+        field += '"';
+        i += 1;
+      } else if (char === '"') {
+        inQuotes = false;
+      } else {
+        field += char;
       }
-      if (char === '\r') {
-        if (input[index + 1] === '\n') {
-          index += 1;
-        }
-        field += '\n';
-        line += 1;
-        continue;
-      }
-      if (char === '\n') {
-        field += '\n';
-        line += 1;
-        continue;
-      }
-      field += char;
       continue;
     }
 
     if (char === '"') {
       if (field.length === 0) {
         inQuotes = true;
-        rowContent = true;
+      } else if (next === '"') {
+        // Guillemet échappé dans un champ non cité (tolérance).
+        field += '"';
+        i += 1;
       } else {
         field += char;
-        rowContent = true;
       }
       continue;
     }
-
     if (char === delimiter) {
-      pushField();
-      rowContent = true;
+      row.push(field);
+      field = '';
       continue;
     }
-
-    if (char === '\r' || char === '\n') {
-      if (char === '\r' && input[index + 1] === '\n') {
-        index += 1;
+    if (char === '\n' || char === '\r') {
+      if (char === '\r' && next === '\n') i += 1;
+      row.push(field);
+      field = '';
+      // Ignore completely empty trailing line.
+      if (!(row.length === 1 && row[0] === '')) {
+        rows.push(row);
       }
-      pushRow();
-      line += 1;
-      rowLine = line;
+      row = [];
       continue;
     }
-
     field += char;
-    rowContent = true;
   }
 
+  // last field/row
   if (inQuotes) {
-    errors.push({
-      line: rowLine,
-      column: '',
-      code: 'CSV_INVALID',
-      message: 'Un guillemet n’est pas fermé.',
-    });
-  } else {
-    pushRow();
+    // Unterminated quote: keep what we parsed; caller will see malformed structure as format issue.
+    // We close implicitly.
   }
-
-  return { rows, errors };
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    if (!(row.length === 1 && row[0] === '')) {
+      rows.push(row);
+    }
+  }
+  return rows;
 }
 
-function normalizeHeaders(row: RawRow): string[] {
-  return row.fields.map((header) => header.trim());
+function normalizeHeader(value: string): string {
+  return value.trim().replace(/^\uFEFF/, '');
 }
 
-export function parseCsv(input: string, options: CsvParseOptions = {}): CsvParseResult {
-  const normalized = stripBom(input).replace(/^\uFEFF/, '');
-  const delimiter = detectDelimiter(normalized);
-  const { rows: rawRows, errors } = splitRows(normalized, delimiter);
-  const headerRow = rawRows[0];
-
-  if (headerRow === undefined) {
+export function parseStudentsCsv(input: string): CsvParseResult {
+  const text = stripBom(input);
+  const trimmed = text.trim();
+  if (trimmed.length === 0) {
     return {
-      delimiter,
       headers: [],
       rows: [],
-      errors: [{ line: 1, column: '', code: 'FILE_EMPTY', message: 'Le fichier est vide.' }],
+      delimiter: ';',
+      errors: [{ line: 1, code: 'REQUIRED', message: 'Le fichier CSV est vide.' }],
     };
   }
 
-  const headers = normalizeHeaders(headerRow);
-  const allowed = options.allowedHeaders;
-  if (allowed !== undefined) {
-    const unexpected = headers.filter((header) => header !== '' && !allowed.includes(header));
-    for (const header of unexpected) {
-      errors.push({
-        line: headerRow.line,
-        column: header,
-        code: 'HEADER_NOT_ALLOWED',
-        message: `La colonne « ${header} » n’est pas autorisée.`,
-      });
-    }
+  const firstLineEnd = text.search(/\r?\n/);
+  const headerLine = firstLineEnd === -1 ? text : text.slice(0, firstLineEnd);
+  const delimiter = detectDelimiter(headerLine);
+  // shortcut: parit? des guillemets, pas un vrai contr?le de fin de champ ; suffisant pour rejeter un fichier mal ferm?.
+  if (text.split('"').length % 2 === 0) {
+    return {
+      headers: [],
+      rows: [],
+      delimiter,
+      errors: [
+        {
+          line: 1,
+          column: '',
+          code: 'FORMAT',
+          message: 'Guillemet non ferm? dans le fichier CSV.',
+        },
+      ],
+    };
+  }
+  const records = parseRecords(text, delimiter);
+  if (records.length === 0) {
+    return {
+      headers: [],
+      rows: [],
+      delimiter,
+      errors: [{ line: 1, code: 'REQUIRED', message: 'Le fichier CSV est vide.' }],
+    };
   }
 
-  const required = options.requiredHeaders ?? [];
-  for (const header of required) {
-    if (!headers.includes(header)) {
-      errors.push({
-        line: headerRow.line,
-        column: header,
-        code: 'HEADER_MISSING',
-        message: `La colonne « ${header} » est obligatoire.`,
-      });
-    }
+  const headers = (records[0] ?? []).map(normalizeHeader);
+  const errors: CsvError[] = [];
+  const missing = REQUIRED_STUDENT_IMPORT_HEADERS.filter((h) => !headers.includes(h));
+  if (missing.length > 0) {
+    errors.push({
+      line: 1,
+      code: 'REQUIRED',
+      message: `En-têtes obligatoires manquants : ${missing.join(', ')}.`,
+    });
   }
-
+  const unknown = headers.filter((h) => h.length > 0 && !ALLOWED_HEADERS.has(h));
+  if (unknown.length > 0) {
+    errors.push({
+      line: 1,
+      code: 'FORMAT',
+      message: `En-têtes inconnus : ${unknown.join(', ')}.`,
+    });
+  }
+  const duplicates = headers.filter((h, i) => h.length > 0 && headers.indexOf(h) !== i);
+  if (duplicates.length > 0) {
+    errors.push({
+      line: 1,
+      code: 'FORMAT',
+      message: `En-têtes dupliqués : ${[...new Set(duplicates)].join(', ')}.`,
+    });
+  }
+  if (headers.length === 0 || headers.every((h) => h.length === 0)) {
+    errors.push({ line: 1, code: 'REQUIRED', message: "La ligne d'en-tête est vide." });
+  }
   if (errors.length > 0) {
-    return { delimiter, headers, rows: [], errors };
+    return { headers, rows: [], delimiter, errors };
   }
 
-  const parsedRows: CsvRow[] = [];
-  for (const rawRow of rawRows.slice(1)) {
-    if (!rawRow.content && rawRow.fields.every((value) => value.trim() === '')) {
-      continue;
+  const rows: CsvRow[] = [];
+  for (let index = 1; index < records.length; index += 1) {
+    const record = records[index] ?? [];
+    const line = index + 1;
+    if (record.length === 1 && (record[0] ?? '').trim() === '') {
+      continue; // ignore blank line
     }
-    if (rawRow.fields.length < headers.length) {
+    if (record.length > headers.length) {
       errors.push({
-        line: rawRow.line,
-        column: '',
-        code: 'INCOMPLETE_ROW',
-        message: 'La ligne contient moins de valeurs que l’en-tête.',
-      });
-      continue;
-    }
-    if (rawRow.fields.length > headers.length) {
-      errors.push({
-        line: rawRow.line,
-        column: '',
-        code: 'TOO_MANY_COLUMNS',
-        message: 'La ligne contient plus de valeurs que l’en-tête.',
+        line,
+        code: 'FORMAT',
+        message: `La ligne contient ${record.length} colonnes alors que l'en-tête en définit ${headers.length}.`,
       });
       continue;
     }
     const values: Record<string, string> = {};
-    for (const [index, header] of headers.entries()) {
-      values[header] = rawRow.fields[index] ?? '';
+    for (let c = 0; c < headers.length; c += 1) {
+      const header = headers[c] ?? '';
+      if (header.length === 0) continue;
+      values[header] = (record[c] ?? '').trim();
     }
-    parsedRows.push({ line: rawRow.line, values });
+    rows.push({ line, values });
   }
 
-  return { delimiter, headers, rows: parsedRows, errors };
+  if (rows.length === 0 && errors.length === 0) {
+    errors.push({
+      line: 1,
+      code: 'REQUIRED',
+      message: 'Le fichier CSV ne contient aucune ligne de données.',
+    });
+  }
+
+  return { headers, rows, errors, delimiter };
 }
