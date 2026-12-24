@@ -1,0 +1,19 @@
+{
+  "id": "au-2026-2027",
+  "label": "2026-2027",
+  "startDate": "2026-09-13",
+  "endDate": "2027-07-01",
+  "status": "current",
+  "semesters": [
+    {
+      "number": 1,
+      "startDate": "2026-09-13",
+      "endDate": "2027-01-28"
+    },
+    {
+      "number": 2,
+      "startDate": "2027-02-07",
+      "endDate": "2027-07-01"
+    }
+  ]
+}

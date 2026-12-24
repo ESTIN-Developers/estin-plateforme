@@ -56,11 +56,13 @@
     "targets": {
       "build": {
         "dependsOn": [
+          "^build",
           "db:generate"
         ]
       },
       "test": {
         "dependsOn": [
+          "^build",
           "db:generate"
         ]
       },
