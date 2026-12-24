@@ -1,5 +1,6 @@
-// Schéma Prisma PRÉLIMINAIRE du référentiel — schéma PostgreSQL `core_data` (P2).
-// Statut : brouillon Sprint 0, aucune migration générée, aucun service NestJS encore.
+// Schéma Prisma du référentiel — schéma PostgreSQL `core_data` (P2).
+// Statut : Sprint 1 (prolongé), migration versionnée appliquée par `pnpm --filter @estin/core-data-api db:setup`
+// et service NestJS `@estin/core-data-api` en lecture (port 3333).
 // Traduit le modèle validé en comité (docs/modele-donnees.md) ; le contrat d'API
 // (contracts/referentiel.openapi.yaml) reste la seule interface pour les modules :
 // aucun autre module ne lit ces tables (principe 4, conventions-monorepo.md §3).
@@ -13,7 +14,8 @@
 
 generator client {
   provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  // Le client appartient au service (platform/core-data/api), pas au paquet de contrats.
+  output   = "../api/src/generated/prisma"
 }
 
 datasource db {
@@ -106,6 +108,23 @@ enum RoomType {
   meeting_room
 
   @@map("room_type")
+  @@schema("core_data")
+}
+
+enum ImportMode {
+  partial
+  atomic
+
+  @@map("import_mode")
+  @@schema("core_data")
+}
+
+enum ImportJobStatus {
+  pending
+  completed
+  failed
+
+  @@map("import_job_status")
   @@schema("core_data")
 }
 
@@ -230,6 +249,7 @@ model Student {
   enrollments Enrollment[]
 
   @@index([lastName, firstName])
+  @@index([entryYear])
   @@map("students")
   @@schema("core_data")
 }
@@ -252,6 +272,7 @@ model Enrollment {
   @@id([studentId, academicYearId])
   @@index([cohortId])
   @@index([groupId])
+  @@index([academicYearId, status])
   @@map("enrollments")
   @@schema("core_data")
 }
@@ -279,7 +300,31 @@ model Teacher {
 
   @@index([departmentId])
   @@index([lastName, firstName])
+  @@index([active])
   @@map("teachers")
+  @@schema("core_data")
+}
+
+// --- Imports ---
+
+model ImportJob {
+  id          String          @id @db.VarChar(40) // imp-0001
+  fileName    String          @map("file_name") @db.VarChar(255)
+  dryRun      Boolean         @map("dry_run")
+  mode        ImportMode
+  status      ImportJobStatus
+  totalRows   Int             @default(0) @map("total_rows")
+  createdRows Int             @default(0) @map("created_rows")
+  updatedRows Int             @default(0) @map("updated_rows")
+  skippedRows Int             @default(0) @map("skipped_rows")
+  errorCount  Int             @default(0) @map("error_count")
+  errors      Json            @default("[]")
+  requestedBy String          @map("requested_by") @db.VarChar(100)
+  createdAt   DateTime        @default(now()) @map("created_at")
+  finishedAt  DateTime?       @map("finished_at")
+
+  @@index([createdAt])
+  @@map("import_jobs")
   @@schema("core_data")
 }
 
@@ -301,6 +346,7 @@ model Room {
   updatedAt    DateTime    @updatedAt @map("updated_at")
 
   @@index([type])
+  @@index([active])
   @@map("rooms")
   @@schema("core_data")
 }

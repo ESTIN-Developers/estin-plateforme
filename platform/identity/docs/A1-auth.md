@@ -1,7 +1,7 @@
 # A1 — Authentification et comptes
 
 - **Propriétaire** : P1 — Identité et accès
-- **Stories** : A1-01 (connexion avec une adresse @estin.dz) — A1-02 (gestion des comptes par un administrateur) — A1-03 ([attribution des rôles](A1-roles.md))
+- **Stories** : A1-01 (connexion avec une adresse @estin.dz) — A1-02 (gestion des comptes par un administrateur) — A1-03 ([attribution des rôles](A1-roles.md)) — A1-04 (réinitialisation du mot de passe par courriel)
 - **Décisions** : [ADR-0005](../../../docs/adr/0005-connexion-coque-oidc.md) (connexion) et
   [ADR-0006](../../../docs/adr/0006-gestion-des-comptes.md) (comptes), Proposés, sur la base
   d'ADR-0002 (Keycloak) et d'ADR-0003 (claims du jeton)
@@ -40,6 +40,8 @@ Personne d'autre que Keycloak ne stocke de mot de passe (principe « une seule s
    - identifiants faux, adresse inconnue, compte bloqué temporairement →
      « Adresse électronique ou mot de passe invalide. » (aucun indice) ;
    - compte désactivé → « Ce compte est désactivé. Contactez l'administration de l'ESTIN. »
+
+   Sur cette même page, « Mot de passe oublié ? » ouvre la réinitialisation par courriel (§7A).
 5. `GET /connexion/retour` : échange du code, vérification du jeton d'identité (`openid-client`)
    puis du jeton d'accès (contrat P1 : signature, `iss`, `aud`, `person_id`…). La session
    (jetons + utilisateur) est chiffrée dans les cookies `estin_session.0`, `.1`… (`HttpOnly`,
@@ -281,6 +283,36 @@ export default async function Page({ params }: { params: Promise<{ personId: str
 Tests d'intégration d'une équipe qui consomme l'API : `InMemoryAccountDirectory` de
 `@estin/identity-accounts/testing` remplace Keycloak (`IdentityAccountsModule.forRoot({ directory })`).
 
+## 7A. Réinitialisation du mot de passe (A1-04)
+
+Flux **natif Keycloak** : aucun endpoint P1, aucun mot de passe ne transite par la coque ni par nos
+API (ADR-0005, ADR-0006). Le realm `estin` est généré avec `resetPasswordAllowed: true` ; le lien
+« Mot de passe oublié ? » apparaît alors sur la page de connexion Keycloak (thème `estin`).
+
+1. L'utilisateur a oublié son mot de passe : il saisit son adresse sur `/connexion`, puis choisit
+   « Mot de passe oublié ? » sur la page Keycloak.
+2. Il saisit son adresse `@estin.dz` (page du thème : « si un compte existe, vous recevrez un
+   courriel… »). La confirmation affichée est **la même** si l'adresse est inconnue.
+3. Keycloak envoie le courriel « Réinitialiser le mot de passe » (depuis `no-reply@estin.dz`)
+   avec un lien à usage unique, valable jusqu'à expiration indiquée dans le message.
+4. Le lien ouvre « Choisissez un nouveau mot de passe » : la politique du realm s'applique
+   (8 caractères minimum, différent de l'identifiant et de l'adresse). La case
+   « Se déconnecter des autres appareils » ferme les autres sessions si elle est cochée.
+5. L'utilisateur se connecte avec le nouveau mot de passe ; l'ancien est refusé.
+
+**SMTP du realm.** Le JSON généré contient une configuration **de développement uniquement** :
+hôte `mailpit`, port `1025`, sans authentification ni TLS. Mailpit (service du Docker Compose de
+P3, demandé dans `interfaces.md`) capture les courriels des adresses fictives `@estin.dz`
+(loi 18-07 : aucun envoi réel en développement). En staging, reconfigurer le SMTP dans la console
+Keycloak (Realm settings → SMTP) avec le relais fourni par l'infra ESTIN — identifiants jamais
+commités. Attention : `--import-realm` n'importe le realm que s'il n'existe pas déjà ; un realm de
+staging existant doit donc être mis à jour dans la console (activer *Reset password allowed* +
+SMTP), le JSON commité ne suffit pas.
+
+**Sécurité vérifiée sur Keycloak réel (§9)** : adresse inconnue → aucun courriel, même page de
+confirmation (pas d'énumération) ; compte désactivé (`tst-0002`) → aucun courriel ; lien expiré ou
+réutilisé → refusé par Keycloak.
+
 ## 8. Tests
 
 ```bash
@@ -317,6 +349,13 @@ d'identité, le renouvellement et la révocation, comme en production.
 | Pas d'auto-désactivation | `accounts.api.spec` (409) ; `admin.spec` (bouton désactivé) |
 | Journal qui / quoi / quand | `accounts.api.spec` : action, auteur, cible, avant/après, `requestId`, jamais le mot de passe |
 
+| Critère A1-04 | Vérifié par |
+|---|---|
+| « Mot de passe oublié ? » sur la page Keycloak, parcours complet jusqu'à la connexion | vérification manuelle sur Keycloak réel + Mailpit, §9 (le flux est interne à Keycloak : ni le faux Keycloak ni la CI ne le simulent) |
+| Adresse inconnue → aucun courriel, même confirmation (anti-énumération) | vérification manuelle, §9 |
+| Compte désactivé → aucun courriel de réinitialisation | vérification manuelle (`tst-0002`), §9 |
+| Realm généré : `resetPasswordAllowed`, SMTP dev sans secret | `generate-realm.mjs` relu + régénération sans diff parasite ; `auth` : TEST_ACCOUNTS ↔ realm |
+
 ## 9. Vérification manuelle avec Keycloak
 
 Les comportements portés par Keycloak lui-même (mot de passe, blocage, messages du thème) ne
@@ -339,6 +378,15 @@ curl -s -H "Authorization: Bearer $ADMIN" 'http://localhost:3333/api/v1/identity
 curl -s -X PATCH -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' -d '{"enabled":false}' http://localhost:3333/api/v1/identity/accounts/etu-0083
 ```
 
+**A1-04 (réinitialisation par courriel)** — prérequis : Mailpit joignable par Keycloak sous le nom
+`mailpit` (service Compose de P3 ; sans lui, l'envoi du courriel échoue mais les pages du flux
+s'affichent). Dans le navigateur : `/connexion` → saisir une adresse `@estin.dz` → sur la page
+Keycloak, « Mot de passe oublié ? » → saisir l'adresse → lire le courriel dans l'interface Mailpit
+(`http://localhost:8025`) → cliquer le lien → choisir un nouveau mot de passe → se connecter.
+Contrôles : adresse inconnue et compte désactivé `tst-0002` → même page de confirmation, **aucun**
+courriel dans Mailpit ; ancien mot de passe refusé au `curl` ci-dessus, nouveau accepté ; rejeu du
+même lien → refusé. En staging, mêmes contrôles après configuration du SMTP réel (§7A).
+
 ## 10. Limites connues
 
 - Sur la page de Keycloak, l'identifiant interne (`etu-0083`) est encore accepté à la place de
@@ -349,8 +397,9 @@ curl -s -X PATCH -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application
 - Les droits du compte de service n'ont pas encore été vérifiés sur un Keycloak réel.
 - La liste interroge les rôles compte par compte (au plus 100 appels à Keycloak par page) ;
   suffisant pour quelques milliers de comptes, à revoir si nécessaire.
+- A1-04 : tant que P3 n'ajoute pas Mailpit au Compose de dev et que l'infra n'a pas configuré le
+  SMTP de staging (§7A), le courriel de réinitialisation ne peut pas être reçu — les pages du flux
+  fonctionnent, la réception dépend de ces deux livrables externes.
 
-Hors périmètre, prévus sans réécriture : réinitialisation par courriel (A1-04, SMTP du realm),
-journal d'audit complet (A1-06), SSO entre modules (A1-07, même realm), double authentification
-(A1-08, flux Keycloak). L'attribution des rôles (A1-03) est décrite dans
-[A1-roles.md](A1-roles.md).
+Hors périmètre, prévus sans réécriture : journal d'audit complet (A1-06), SSO entre modules
+(A1-07, même realm), double authentification (A1-08, flux Keycloak).

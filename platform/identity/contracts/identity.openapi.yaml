@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API Identité ESTIN (P1)
-  version: 0.5.0
+  version: 0.6.0
   description: |
     Routes propres à P1 sous `/api/v1/identity/…`, servies par l'application NestJS hôte
     (`IdentityApiModule` de `@estin/identity-auth`).

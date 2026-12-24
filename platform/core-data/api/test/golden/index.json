@@ -1,0 +1,54 @@
+[
+  {
+    "name": "departments",
+    "path": "/departments"
+  },
+  {
+    "name": "department-dep-0002",
+    "path": "/departments/dep-0002"
+  },
+  {
+    "name": "academic-years",
+    "path": "/academic-years"
+  },
+  {
+    "name": "academic-year-au-2026-2027",
+    "path": "/academic-years/au-2026-2027"
+  },
+  {
+    "name": "cohorts-3cs-ia",
+    "path": "/cohorts?academicYearId=au-2026-2027&level=3CS&departmentId=dep-0002"
+  },
+  {
+    "name": "cohort-pro-2026-3cs-ia",
+    "path": "/cohorts/pro-2026-3cs-ia"
+  },
+  {
+    "name": "rooms",
+    "path": "/rooms?pageSize=100"
+  },
+  {
+    "name": "room-sal-c101",
+    "path": "/rooms/sal-c101"
+  },
+  {
+    "name": "teachers",
+    "path": "/teachers?pageSize=100"
+  },
+  {
+    "name": "teacher-ens-0009",
+    "path": "/teachers/ens-0009"
+  },
+  {
+    "name": "students-3cs-ia",
+    "path": "/students?level=3CS&departmentId=dep-0002"
+  },
+  {
+    "name": "student-etu-0083",
+    "path": "/students/etu-0083"
+  },
+  {
+    "name": "students-graduated-2025",
+    "path": "/students?status=graduated&academicYearId=au-2025-2026"
+  }
+]
