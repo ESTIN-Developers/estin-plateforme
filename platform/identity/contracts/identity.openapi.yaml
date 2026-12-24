@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API Identité ESTIN (P1)
-  version: 0.4.0
+  version: 0.5.0
   description: |
     Routes propres à P1 sous `/api/v1/identity/…`, servies par l'application NestJS hôte
     (`IdentityApiModule` de `@estin/identity-auth`).
@@ -26,7 +26,15 @@ tags:
       Gestion des comptes par un administrateur (A1-02). Réservé au rôle `administration`
       (`ACCOUNT_MANAGER_ROLES`) : tout autre utilisateur reçoit 403 `AUTH_FORBIDDEN`.
       Pas de suppression : un compte se désactive. Chaque création ou modification est journalisée
-      (auteur, compte, champs avant/après, date, `X-Request-Id`).
+      (auteur, compte, champs avant/après, date, `X-Request-Id`), de façon persistante et
+      consultable via l'API d'audit (A1-06) — jamais de mot de passe dans le journal.
+  - name: audit
+    description: |
+      Consultation du journal d'audit des comptes (A1-06). Réservé au rôle `administration`
+      (`ACCOUNT_MANAGER_ROLES`) : tout autre utilisateur reçoit 403 `AUTH_FORBIDDEN`.
+      Lecture seule, plus récent d'abord. Une entrée par action sensible réussie
+      (création, modification, désactivation, réactivation) ; aucun secret n'y figure.
+      Sans magasin persistant branché, le service répond 503 `SERVICE_UNAVAILABLE`.
 paths:
   /identity/health:
     get:
@@ -177,6 +185,64 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /identity/audit-events:
+    get:
+      tags: [audit]
+      operationId: listAuditEvents
+      summary: Consulter le journal d'audit des comptes
+      description: |
+        Entrées les plus récentes d'abord, paginées comme la liste des comptes.
+        Filtres : `actor` et `target` (identifiants `etu-…`, `ens-…`, `adm-…`, `tst-…`),
+        `action`, et bornes incluses `from`/`to` en ISO 8601 sur l'horodatage de l'action.
+        Aucune entrée pour une opération refusée ou sans effet.
+      parameters:
+        - name: actor
+          in: query
+          description: Administrateur auteur des actions.
+          schema: { type: string, pattern: '^(etu|ens|adm|tst)-[0-9]{4}$' }
+        - name: target
+          in: query
+          description: Compte concerné par les actions.
+          schema: { type: string, pattern: '^(etu|ens|adm|tst)-[0-9]{4}$' }
+        - name: action
+          in: query
+          schema: { $ref: '#/components/schemas/AccountAuditAction' }
+        - name: from
+          in: query
+          description: Borne basse incluse (ISO 8601).
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          description: Borne haute incluse (ISO 8601).
+          schema: { type: string, format: date-time }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Page d'entrées du journal, plus récent d'abord
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditEventPage' }
+              example:
+                items:
+                  - id: 550e8400-e29b-41d4-a716-446655440000
+                    action: account.deactivated
+                    actor: adm-0001
+                    target: etu-0083
+                    changes: { enabled: { from: true, to: false } }
+                    occurredAt: '2026-11-29T10:12:03.120Z'
+                    requestId: 9f1c…
+                page: 1
+                pageSize: 20
+                total: 1
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 components:
   securitySchemes:
     bearer:
@@ -270,6 +336,48 @@ components:
         items:
           type: array
           items: { $ref: '#/components/schemas/Account' }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }
+    AccountAuditAction:
+      type: string
+      enum: [account.created, account.updated, account.deactivated, account.reactivated]
+    AuditChange:
+      type: object
+      required: [from, to]
+      properties:
+        from: {}
+        to: {}
+    AuditEvent:
+      description: |
+        Une entrée du journal d'audit (A1-06) : qui a fait quoi, sur quel compte, quand.
+        `changes` ne contient que des champs avant → après en liste blanche — jamais de
+        mot de passe, de mot de passe provisoire ni de jeton.
+      type: object
+      required: [id, action, actor, target, changes, occurredAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        action: { $ref: '#/components/schemas/AccountAuditAction' }
+        actor:
+          type: string
+          pattern: '^(etu|ens|adm|tst)-[0-9]{4}$'
+        target:
+          type: string
+          pattern: '^(etu|ens|adm|tst)-[0-9]{4}$'
+        changes:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/AuditChange' }
+        occurredAt: { type: string, format: date-time }
+        requestId: { type: string }
+    AuditEventPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AuditEvent' }
         page: { type: integer, minimum: 1 }
         pageSize: { type: integer, minimum: 1, maximum: 100 }
         total: { type: integer, minimum: 0 }

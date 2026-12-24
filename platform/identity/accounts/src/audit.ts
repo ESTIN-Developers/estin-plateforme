@@ -1,7 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-export type AccountAuditAction =
-  'account.created' | 'account.updated' | 'account.deactivated' | 'account.reactivated';
+export const ACCOUNT_AUDIT_ACTIONS = [
+  'account.created',
+  'account.updated',
+  'account.deactivated',
+  'account.reactivated',
+] as const;
+
+export type AccountAuditAction = (typeof ACCOUNT_AUDIT_ACTIONS)[number];
+
+export function isAccountAuditAction(value: unknown): value is AccountAuditAction {
+  return typeof value === 'string' && (ACCOUNT_AUDIT_ACTIONS as readonly string[]).includes(value);
+}
 
 /** Une action d'administration sur un compte : qui, quoi, quand (A1-02). */
 export interface AccountAuditEvent {
@@ -19,9 +29,10 @@ export interface AccountAuditEvent {
 }
 
 /**
- * Destination du journal. Implémentation actuelle : une ligne JSON par action dans les journaux
- * de l'application. Le journal d'audit complet (A1-06) fournira une autre implémentation
- * (table dédiée) sans toucher au service.
+ * Destination du journal. Par défaut : une ligne JSON par action dans les journaux de
+ * l'application. A1-06 ajoute une persistance interrogeable (`AuditEventStore`, table dédiée
+ * du schéma `identity_audit`) sans toucher au service : brancher un magasin suffit
+ * (voir `IdentityAccountsModule.forRoot({ auditStore })`).
  */
 export interface AccountAuditSink {
   record(event: AccountAuditEvent): Promise<void>;

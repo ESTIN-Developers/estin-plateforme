@@ -239,7 +239,10 @@ passe » par courriel relève d'A1-04.
 [IdentityAccountsAudit] {"action":"account.deactivated","actor":"adm-0001","target":"etu-0083","changes":{"enabled":{"from":true,"to":false}},"at":"2026-11-29T10:12:03.120Z","requestId":"9f1c…"}
 ```
 
-L'interface `AccountAuditSink` permettra à A1-06 d'écrire dans une table d'audit sans toucher au service.
+Depuis A1-06, le journal est aussi persisté dans la table dédiée du schéma `identity_audit`
+et consultable via `GET /api/v1/identity/audit-events` (`administration` seulement) :
+voir [A1-audit.md](A1-audit.md). Sans magasin branché, seule la ligne de journal ci-dessus
+est écrite et la consultation répond 503.
 
 **Keycloak** : l'API utilise le compte de service du client confidentiel `estin-identity-admin`
 (droits `view-users`, `query-users`, `manage-users` seulement). Le realm ne contient pas son

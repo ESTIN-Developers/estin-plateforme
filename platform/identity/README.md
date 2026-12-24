@@ -29,6 +29,13 @@ Backlog détaillé, règles, critères d'acceptation, plan de travail et risques
 - [x] **A1-01** Connexion avec une adresse @estin.dz → [docs/A1-auth.md](docs/A1-auth.md), [ADR-0005](../../docs/adr/0005-connexion-coque-oidc.md) (Proposé) — branchement dans la coque et montage du thème : P3
 - [x] **A1-02** Gestion des comptes par un administrateur → [docs/A1-auth.md §7](docs/A1-auth.md#7-gestion-des-comptes-par-un-administrateur-a1-02), [ADR-0006](../../docs/adr/0006-gestion-des-comptes.md) (Proposé) — branchement : P3
 
+## Sprint 3
+
+- [x] **A1-06** Journal d'audit des comptes : entrées persistées (schéma `identity_audit`) et
+  consultation réservée à `administration` → [docs/A1-audit.md](docs/A1-audit.md),
+  [accounts/README.md](accounts/README.md), contrat OpenAPI 0.5.0 — branchement et
+  `IDENTITY_AUDIT_DATABASE_URL` en staging : P3 (demande dans `interfaces.md`)
+
 ## Organisation du dossier
 
 | Chemin | Contenu |

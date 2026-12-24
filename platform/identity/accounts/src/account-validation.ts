@@ -38,7 +38,7 @@ const DEPARTMENT_ID_PATTERN = /^dep-[a-z0-9]+$/;
 // Lettres (accents compris), espaces, apostrophes, traits d'union, points.
 const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M} '’.-]*$/u;
 
-class FieldErrors {
+export class FieldErrors {
   readonly list: FieldError[] = [];
 
   add(path: string, rule: string, message: string): void {
@@ -61,7 +61,7 @@ function asObject(body: unknown): Record<string, unknown> {
   return body as Record<string, unknown>;
 }
 
-function rejectUnknown(
+export function rejectUnknown(
   body: Record<string, unknown>,
   allowed: readonly string[],
   errors: FieldErrors,
@@ -197,7 +197,7 @@ export function validateUpdateAccount(body: unknown): UpdateAccountInput {
   return result;
 }
 
-function integer(
+export function integer(
   raw: unknown,
   path: string,
   fallback: number,
