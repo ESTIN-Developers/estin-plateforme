@@ -57,6 +57,81 @@ curl -X DELETE -H "Authorization: Bearer $TOKEN" "$BASE/files/fil-0001"
 - Aucune analyse antivirus ni contrôle du contenu réel par rapport au MIME déclaré n'est fait à ce
   lot.
 
+
+## Exploitation — Sauvegardes PostgreSQL (A2-06, issue #13) (2026-12-22)
+
+Sauvegardes automatiques et restaurations testées du référentiel (schéma `core_data`, extensible
+aux futurs schémas modules) pour la reprise après incident. **Aucun changement de service ni de
+contrat** : `@estin/core-data-api` reste en **0.4.0**, le contrat en **v1.0.0**, les **114 tests**
+et les **13 réponses golden** restent verts. Décision : `docs/adr/0010-politique-sauvegarde-postgresql.md`
+(`Proposé`).
+
+### Nouveautés
+
+- **ADR-0010 « Politique de sauvegarde PostgreSQL »** (`Proposé`) : outil `pg_dump` format custom,
+  un dump par schéma avec liste configurable (`BACKUP_SCHEMAS`, défaut `core_data`), checksum
+  SHA-256, chiffrement OpenSSL optionnel avec passphrase dans un fichier hors dépôt
+  (`BACKUP_PASSPHRASE_FILE`), destination hors dépôt (`BACKUP_DIR`), alerte, limites. La
+  fréquence (quotidienne + avant chaque migration), la rétention (7 quotidiennes + 4
+  hebdomadaires), le chiffrement obligatoire, le RPO (24 h / 0 avant migration) et le RTO (1 h)
+  sont des **propositions à valider par la DSI**.
+- **Scripts** dans `platform/core-data/ops/backup/` :
+  - `backup.sh` — `pg_dump -Fc -n <schéma>` par schéma, nom horodaté UTC, `.sha256`, chiffrement
+    AES-256-CBC + PBKDF2 via OpenSSL (aucune passphrase affichée ni journalisée), rotation
+    quotidienne/hebdomadaire (`weekly/`), journal, code de sortie non nul et alerte en cas
+    d'échec ;
+  - `restore.sh` — vérifie le checksum `.sha256`, déchiffre si nécessaire, `pg_restore` vers une
+    base cible ; **refuse** une base cible non vide ou la base de développement
+    `localhost:5432/estin` sans `--force` ;
+  - `notify.sh` — message sur `stderr` + `alerts.log`, POST JSON vers `BACKUP_ALERT_WEBHOOK_URL`
+    uniquement si la variable est définie (aucune URL réelle dans le dépôt) ;
+  - `backup.ps1` — wrapper PowerShell pour Windows via un conteneur éphémère `postgres:18.6`,
+    sans dépendance supplémentaire ;
+  - `test-restore.sh` — test de bout en bout sur un conteneur jetable `estin-backup-test`
+    (`postgres:18.6`, port libre) ;
+  - `.env.example` (valeurs fictives), `.gitignore` local, `.gitattributes` (`*.sh text eol=lf`).
+- **Test de restauration validé** (exécuté avec Docker) : migrations + *seed*, sauvegarde chiffrée,
+  restauration dans une base vide, comptes identiques sur les **9 tables** (`academic_years` 2,
+  `semesters` 4, `departments` 3, `cohorts` 10, `groups` 12, `students` 106, `enrollments` 106,
+  `teachers` 24, `rooms` 21) et séquences alignées (`student_id_seq`, `teacher_id_seq`),
+  démarrage de `@estin/core-data-api` sur la base restaurée avec
+  `GET /api/v1/core-data/health` → `{"status":"ok","version":"0.4.0"}`, échec sur dump corrompu
+  avec alerte `notify.sh` (journal + POST webhook), refus base non vide, refus base de dev,
+  rotation de rétention (3/2) sans empreinte orpheline.
+- **Documentation** : `platform/core-data/docs/sauvegardes.md` (politique, variables, exemples,
+  restauration pas à pas pour la DSI, procédure de test, conduite à tenir en cas d'alerte) et
+  `platform/core-data/docs/backup-cron-proposition.md` (exemple en texte pour P3 : cron et/ou
+  workflow GitHub Actions + alerte).
+- **Interface** : une ligne ajoutée dans `docs/coordination/interfaces.md` demandant à P3
+  d'intégrer la planification et l'alerte sur staging.
+
+### Exemple d'utilisation
+
+```bash
+# Sauvegarde chiffrée (configuration hors dépôt, voir .env.example)
+export DATABASE_URL='postgresql://estin:estin-dev@localhost:5432/estin?schema=core_data'
+export BACKUP_DIR='/var/backups/estin-exemple'
+export BACKUP_PASSPHRASE_FILE='/run/secrets/estin_backup_passphrase_exemple'
+bash platform/core-data/ops/backup/backup.sh
+
+# Restauration dans une base vide (checksum vérifié, refus si base non vide)
+bash platform/core-data/ops/backup/restore.sh \
+  /var/backups/estin-exemple/core_data/core_data_20261222-020000.dump.enc \
+  'postgresql://estin:<mot_de_passe_cible>@pg-reprise.exemple.invalid:5432/estin_reprise?schema=core_data'
+
+# Test complet de restauration (conteneur jetable estin-backup-test uniquement)
+bash platform/core-data/ops/backup/test-restore.sh
+```
+
+### Limites et suites
+
+- Pas de PITR/WAL : le RPO dépend de la fréquence retenue ; le dump pré-migration couvre le RPO 0
+  avant migration.
+- La planification (cron ou workflow GitHub Actions) et l'alerte sur **staging** restent à la
+  charge de **P3** (demande dans `docs/coordination/interfaces.md`, dépend de l'issue #27
+  « déployé sur staging »).
+- La politique (RPO, RTO, chiffrement obligatoire, rétention, emplacement hors site, canal
+  d'alerte) reste à valider par la **DSI** (ADR-0010 `Proposé`).
 ## 0.5.0 — Sprint 2, lot 2 (2026-12-15) — import CSV et performance
 
 L'`administration` peut importer une liste d'étudiants en CSV : dry-run, application partielle ou

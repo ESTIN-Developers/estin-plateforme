@@ -1,0 +1,13 @@
+# Contexte de build : racine du dépôt (voir Dockerfile).
+.git
+.nx
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/*.log
+**/Dockerfile
+**/Dockerfile.dockerignore
+.env
+.env.*
+platform/core-data/api/src/generated
