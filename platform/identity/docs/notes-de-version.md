@@ -1,5 +1,37 @@
 # Notes de version — P1 Identité et accès
 
+## 0.7.0 — Sprint 3, A1-06 Journal d'audit des comptes (2026-12-24) — brouillon publié
+
+**Ajouté**
+
+- `@estin/identity-accounts` 0.2.0 : persistance du journal d'audit dans le schéma
+  PostgreSQL dédié `identity_audit` (Prisma ; migration `20261224000000_init_audit_events`,
+  applicable sur base vide) via le nouveau port `AuditEventStore` — l'interface
+  `AccountAuditSink` d'A1-02 devient le point d'écriture du magasin branché, sans changement
+  du service des comptes. `forRoot({ auditStore })` ou `{ auditDatabaseUrl }` (variable
+  `IDENTITY_AUDIT_DATABASE_URL` lue à défaut) ; sans magasin, journal applicatif inchangé et
+  consultation en 503. `InMemoryAuditStore` pour les tests (`@estin/identity-accounts/testing`).
+- `GET /api/v1/identity/audit-events` : consultation lecture seule réservée à
+  `administration`, filtres `actor`/`target`/`action`/`from`/`to`, pagination (plus récent
+  d'abord). Une entrée par action sensible réussie, aucune pour un refus ou un sans-effet,
+  aucun secret — vérifié par tests d'intégration.
+- Contrat OpenAPI 0.7.0 (tag `audit`, schémas `AuditEvent`/`AuditEventPage`) ; guides
+  [A1-audit.md](A1-audit.md), [README du paquet](../accounts/README.md) ; matrice des rôles
+  complétée (`identity:audit-events:read`).
+
+**Exemple d'utilisation pour une équipe métier** — rien ne change dans votre code : les
+actions d'administration des comptes que vous déclenchez en développement ou en staging sont
+désormais traçables. En tant qu'administrateur de test :
+
+```bash
+curl -X PATCH …/api/v1/identity/accounts/etu-0083 \
+  -H "Authorization: Bearer $JETON_ADMIN" -H 'Content-Type: application/json' \
+  -d '{"enabled": false}'
+curl '…/api/v1/identity/audit-events?target=etu-0083&action=account.deactivated' \
+  -H "Authorization: Bearer $JETON_ADMIN"
+# → une seule entrée : actor adm-0001, changes { enabled: { from: true, to: false } }
+```
+
 ## 0.6.0 — Sprint 2, A1-03 Attribution des rôles et permissions (2026-12-15) — brouillon publié
 
 **Ajouté**

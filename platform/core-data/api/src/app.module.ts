@@ -11,7 +11,7 @@ import { RoomsModule } from './rooms/rooms.module.js';
 import { StudentsModule } from './students/students.module.js';
 import { TeachersModule } from './teachers/teachers.module.js';
 
-const RESOURCE_MODULES = [
+export const RESOURCE_MODULES = [
   AcademicYearsModule,
   CohortsModule,
   DepartmentsModule,

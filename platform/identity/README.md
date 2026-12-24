@@ -33,6 +33,14 @@ Backlog détaillé, règles, critères d'acceptation, plan de travail et risques
 
 - [x] **A1-03** Attribution des rôles et permissions → [docs/A1-roles.md](docs/A1-roles.md), catalogue [contracts/roles.json](contracts/roles.json) — branchement P2/P3 : voir `docs/coordination/interfaces.md`
 
+## Sprint 3
+
+- [x] **A1-06** Journal d'audit des comptes : entrées persistées (schéma `identity_audit`) et
+  consultation réservée à `administration` (y compris `account.roles_replaced` d'A1-03) →
+  [docs/A1-audit.md](docs/A1-audit.md), [accounts/README.md](accounts/README.md), contrat
+  OpenAPI 0.7.0 — branchement et `IDENTITY_AUDIT_DATABASE_URL` en staging : P3 (demande dans
+  `interfaces.md`)
+
 ## Organisation du dossier
 
 | Chemin | Contenu |

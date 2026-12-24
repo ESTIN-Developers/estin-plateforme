@@ -60,6 +60,7 @@ Légende : ✅ Tout · 🏢 Département · 👤 Soi · — refusé.
 | `identity:me:read` — lire son profil de jeton | 👤 | 👤 | 👤 | 👤 |
 | `identity:role-assignments:read` | — | — | 🏢 | ✅ |
 | `identity:role-assignments:write` | — | — | — | ✅ |
+| `identity:audit-events:read` — journal d'audit des comptes (A1-06) | — | — | — | ✅ |
 
 ### Référentiel (P2 — données de référence)
 
