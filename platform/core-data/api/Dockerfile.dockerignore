@@ -1,0 +1,4 @@
+**/node_modules
+**/dist
+platform/core-data/api/src/generated
+.git
