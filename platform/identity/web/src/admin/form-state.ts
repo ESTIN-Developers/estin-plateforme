@@ -1,3 +1,4 @@
+import type { PlatformRole } from '@estin/identity-core';
 import { AccountsApiError, type AccountView } from './accounts-api';
 
 /** État renvoyé par une action de formulaire d'administration des comptes. */
@@ -10,6 +11,8 @@ export interface AccountFormState {
   /** Valeurs saisies, réaffichées après une erreur. */
   values?: Record<string, string>;
   account?: AccountView;
+  /** Rôles effectifs après un remplacement réussi (A1-03). */
+  roles?: PlatformRole[];
   /** Mot de passe provisoire : affiché une seule fois, jamais stocké ni mis dans l'adresse. */
   temporaryPassword?: string;
 }

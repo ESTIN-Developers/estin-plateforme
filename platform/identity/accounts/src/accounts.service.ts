@@ -1,8 +1,14 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { AuthenticatedUser } from '@estin/identity-core';
-import { ErrorCode, moduleErrorCode } from '@estin/shell-errors';
+import { canonicalRoles, type PlatformRole } from '@estin/identity-core';
+import { ErrorCode } from '@estin/shell-errors';
 import { ApiException } from '@estin/shell-nest';
-import { ACCOUNT_MANAGER_ROLES, type Account, type AccountPage } from './account.js';
+import {
+  ACCOUNT_MANAGER_ROLES,
+  ASSIGNABLE_ROLES,
+  type Account,
+  type AccountPage,
+} from './account.js';
+import type { ActionContext } from './action-context.js';
 import {
   ACCOUNT_DIRECTORY,
   AccountConflictError,
@@ -11,30 +17,24 @@ import {
   type AccountChanges,
   type AccountDirectory,
 } from './account-directory.js';
+import { AccountMutationLock } from './account-mutation-lock.js';
 import type {
   CreateAccountInput,
   ListAccountsQuery,
   UpdateAccountInput,
 } from './account-validation.js';
 import { ACCOUNT_AUDIT_SINK, type AccountAuditAction, type AccountAuditSink } from './audit.js';
+import { AccountErrorCode } from './error-codes.js';
+import { ROLE_MUTATION_LOCK_KEY, RoleAssignmentsService } from './role-assignments.service.js';
 import { generateTemporaryPassword } from './temporary-password.js';
 
-/** Codes d'erreur propres aux comptes (préfixe du périmètre `identity`). */
-export const AccountErrorCode = {
-  SELF_DEACTIVATION: moduleErrorCode('identity', 'ACCOUNT_SELF_DEACTIVATION'),
-  SELF_DEMOTION: moduleErrorCode('identity', 'ACCOUNT_SELF_DEMOTION'),
-} as const;
+export { AccountErrorCode } from './error-codes.js';
+export type { ActionContext } from './action-context.js';
 
 export interface CreatedAccount {
   account: Account;
   /** Affiché une seule fois à l'administrateur ; à changer à la première connexion. */
   temporaryPassword: string;
-}
-
-/** Contexte d'une action : l'administrateur et l'identifiant de requête. */
-export interface ActionContext {
-  actor: AuthenticatedUser;
-  requestId?: string;
 }
 
 const AUDITED_FIELDS = ['firstName', 'lastName', 'email', 'role', 'enabled'] as const;
@@ -50,6 +50,8 @@ export class AccountsService {
   constructor(
     @Inject(ACCOUNT_DIRECTORY) private readonly directory: AccountDirectory,
     @Inject(ACCOUNT_AUDIT_SINK) private readonly audit: AccountAuditSink,
+    @Inject(RoleAssignmentsService) private readonly roles: RoleAssignmentsService,
+    @Inject(AccountMutationLock) private readonly lock: AccountMutationLock,
   ) {}
 
   async list(query: ListAccountsQuery): Promise<AccountPage> {
@@ -95,6 +97,19 @@ export class AccountsService {
     input: UpdateAccountInput,
     context: ActionContext,
   ): Promise<Account> {
+    if (input.role !== undefined || input.enabled === false) {
+      return this.lock.runExclusive(ROLE_MUTATION_LOCK_KEY, () =>
+        this.updateLocked(personId, input, context),
+      );
+    }
+    return this.updateLocked(personId, input, context);
+  }
+
+  private async updateLocked(
+    personId: string,
+    input: UpdateAccountInput,
+    context: ActionContext,
+  ): Promise<Account> {
     const current = await this.get(personId);
     const self = personId === context.actor.personId;
     if (self && input.enabled === false) {
@@ -115,15 +130,36 @@ export class AccountsService {
         "Vous ne pouvez pas retirer votre propre rôle d'administration.",
       );
     }
+    if (input.enabled === false) {
+      await this.roles.assertCanDeactivateLocked(personId, current.roles);
+    }
+
+    let desiredRoles: PlatformRole[] | undefined;
+    if (input.role !== undefined) {
+      desiredRoles = canonicalRoles([
+        ...current.roles.filter((role) => !(ASSIGNABLE_ROLES as readonly string[]).includes(role)),
+        input.role,
+        // Un chef de département reste enseignant : on conserve l'invariant lors de la
+        // modification historique du rôle principal.
+        ...(current.roles.includes('department-head') && input.role !== 'teacher'
+          ? (['teacher'] as const)
+          : []),
+      ]);
+    }
+    const roleChanged = desiredRoles !== undefined && !sameRoleSet(current.roles, desiredRoles);
 
     const changes: AccountChanges = {};
     const diff: Record<string, { from: unknown; to: unknown }> = {};
     for (const field of AUDITED_FIELDS) {
+      if (field === 'role') continue;
       const next = input[field];
       if (next !== undefined && next !== current[field]) {
         Object.assign(changes, { [field]: next });
         diff[field] = { from: current[field], to: next };
       }
+    }
+    if (roleChanged) {
+      diff['role'] = { from: current.role, to: input.role };
     }
     if (Object.keys(diff).length === 0) {
       return current;
@@ -135,8 +171,14 @@ export class AccountsService {
       }
     }
 
-    const updated = await this.call(() => this.directory.update(personId, changes));
-    if (changes.enabled === false) {
+    if (roleChanged && desiredRoles) {
+      await this.roles.replaceRolesLocked(personId, desiredRoles, context, { audit: false });
+    }
+    const updated =
+      Object.keys(changes).length > 0
+        ? await this.call(() => this.directory.update(personId, changes))
+        : await this.get(personId);
+    if (changes.enabled === false && !roleChanged) {
       // Sessions coupées tout de suite ; le jeton d'accès déjà émis expire en 5 min au plus.
       await this.call(() => this.directory.endSessions(personId));
     }
@@ -200,4 +242,10 @@ export class AccountsService {
 
 function conflict(field: 'personId' | 'email', message: string): ApiException {
   return ApiException.fromCatalogue(ErrorCode.RESOURCE_CONFLICT, { field }, message);
+}
+
+function sameRoleSet(a: readonly PlatformRole[], b: readonly PlatformRole[]): boolean {
+  const left = canonicalRoles(a);
+  const right = canonicalRoles(b);
+  return left.length === right.length && left.every((role, index) => role === right[index]);
 }

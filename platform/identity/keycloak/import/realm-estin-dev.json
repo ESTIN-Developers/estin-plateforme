@@ -583,7 +583,9 @@
         "realm-management": [
           "view-users",
           "query-users",
-          "manage-users"
+          "manage-users",
+          "view-clients",
+          "query-clients"
         ]
       }
     }
