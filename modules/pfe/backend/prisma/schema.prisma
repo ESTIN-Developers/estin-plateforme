@@ -1,0 +1,365 @@
+// Schéma Prisma du module PFE — schéma PostgreSQL `pfe` (un schéma par module, ADR-0002).
+// Reprend les tables métier de l'ancienne application (branche `code`, apps/api/prisma/schema.prisma).
+//
+// Règles :
+// - aucune table de personnes ni de salles : étudiants, enseignants, administratifs, promotions et
+//   salles sont désignés par les identifiants texte du référentiel (P2, ADR-0004) — `etu-0083`,
+//   `ens-0009`, `adm-0001`, `pro-2026-3cs-ia`, `sal-c101` — et lus via l'API du noyau ;
+//   jamais de nom, d'e-mail ni d'autre donnée personnelle copiés ici (loi 18-07) ;
+// - noms de modèles en français (vocabulaire du domaine), tables et colonnes en snake_case ;
+// - le module ne lit ni n'écrit aucun autre schéma PostgreSQL.
+// Validation : pnpm --filter @estin/pfe-backend prisma:validate
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["pfe"]
+}
+
+// ---------- Campagne et paramètres ----------
+
+model Campagne {
+  id                     Int      @id @default(autoincrement())
+  annee                  String   @unique
+  active                 Boolean  @default(false)
+  finPropositions        DateTime @map("fin_propositions") @db.Date
+  publicationSujets      DateTime @map("publication_sujets") @db.Date
+  ouvertureCandidatures  DateTime @map("ouverture_candidatures") @db.Date
+  clotureCandidatures    DateTime @map("cloture_candidatures") @db.Date
+  maxCandidatures        Int      @default(3) @map("max_candidatures")
+  minSujetsParEnseignant Int      @default(2) @map("min_sujets_par_enseignant")
+  maxSujetsParEnseignant Int      @default(3) @map("max_sujets_par_enseignant")
+  maxEtudiantsParSujet   Int      @default(2) @map("max_etudiants_par_sujet")
+  dureeSoutenanceMin     Int      @default(60) @map("duree_soutenance_min")
+  tailleMaxMemoireMo     Int      @default(20) @map("taille_max_memoire_mo")
+  tailleMaxDocumentMo    Int      @default(10) @map("taille_max_document_mo")
+  remplacementAutorise   Boolean  @default(true) @map("remplacement_autorise")
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sujets Sujet[]
+
+  @@map("campagnes")
+  @@schema("pfe")
+}
+
+// Plage horaire ouverte aux soutenances, en heure locale de l'établissement
+model PlageSoutenance {
+  id    Int      @id @default(autoincrement())
+  date  DateTime @db.Date
+  debut String   @db.VarChar(5)
+  fin   String   @db.VarChar(5)
+
+  @@unique([date, debut])
+  @@map("plages_soutenance")
+  @@schema("pfe")
+}
+
+// ---------- Sujets ----------
+
+enum StatutSujet {
+  BROUILLON
+  SOUMIS
+  EN_VERIFICATION
+  A_MODIFIER
+  VALIDE
+  REFUSE
+  CLOTURE
+
+  @@map("statut_sujet")
+  @@schema("pfe")
+}
+
+model Sujet {
+  id            Int         @id @default(autoincrement())
+  ref           String      @unique
+  campagneId    Int         @map("campagne_id")
+  // Enseignant qui propose et encadre le sujet (`ens-…`, référentiel P2)
+  teacherId     String      @map("teacher_id") @db.VarChar(40)
+  titre         String      @db.VarChar(120)
+  domaine       String
+  description   String
+  problematique String
+  objectifs     String[]
+  technologies  String[]
+  competences   String
+  conditions    String?
+  capacite      Int
+  statut        StatutSujet @default(BROUILLON)
+  // Texte normalisé (minuscules, sans accents) pour la recherche du catalogue
+  recherche     String      @default("")
+  soumisLe      DateTime?   @map("soumis_le") @db.Timestamptz(3)
+  decideLe      DateTime?   @map("decide_le") @db.Timestamptz(3)
+  motifRefus    String?     @map("motif_refus")
+  remarque      String?
+  modifierAvant DateTime?   @map("modifier_avant") @db.Date
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  campagne     Campagne      @relation(fields: [campagneId], references: [id], onDelete: Restrict)
+  candidatures Candidature[]
+  affectations Affectation[]
+
+  @@index([campagneId, statut])
+  @@index([teacherId])
+  @@map("sujets")
+  @@schema("pfe")
+}
+
+// ---------- Candidatures et affectations ----------
+
+enum StatutCandidature {
+  EN_ATTENTE
+  ACCEPTEE
+  REFUSEE
+  RETIREE
+
+  @@map("statut_candidature")
+  @@schema("pfe")
+}
+
+model Candidature {
+  id          Int               @id @default(autoincrement())
+  sujetId     Int               @map("sujet_id")
+  // Étudiant candidat (`etu-…`, référentiel P2)
+  studentId   String            @map("student_id") @db.VarChar(40)
+  // Promotion de l'étudiant (`pro-…`), relevée dans le référentiel au moment de la candidature
+  promotionId String?           @map("promotion_id") @db.VarChar(40)
+  message     String?           @db.VarChar(800)
+  statut      StatutCandidature @default(EN_ATTENTE)
+  // Raison d'un refus ou d'un retrait automatique, lisible par l'étudiant
+  motif       String?
+  envoyeeLe   DateTime          @default(now()) @map("envoyee_le") @db.Timestamptz(3)
+  decideeLe   DateTime?         @map("decidee_le") @db.Timestamptz(3)
+
+  sujet       Sujet        @relation(fields: [sujetId], references: [id], onDelete: Restrict)
+  affectation Affectation?
+
+  @@unique([sujetId, studentId])
+  @@index([studentId, statut])
+  @@index([sujetId, statut])
+  @@index([promotionId])
+  @@map("candidatures")
+  @@schema("pfe")
+}
+
+// Une affectation définitive par étudiant : la contrainte unique l'impose en base.
+// L'affectation porte le dossier du PFE (pièces, soutenance, archivage).
+model Affectation {
+  id            Int       @id @default(autoincrement())
+  // Étudiant affecté (`etu-…`, référentiel P2)
+  studentId     String    @unique @map("student_id") @db.VarChar(40)
+  // Promotion de l'étudiant (`pro-…`), relevée dans le référentiel au moment de l'affectation
+  promotionId   String?   @map("promotion_id") @db.VarChar(40)
+  sujetId       Int       @map("sujet_id")
+  candidatureId Int?      @unique @map("candidature_id")
+  // Personne qui a prononcé l'affectation (`ens-…` ou `adm-…`)
+  affecteParId  String    @map("affecte_par_id") @db.VarChar(40)
+  affecteLe     DateTime  @default(now()) @map("affecte_le") @db.Timestamptz(3)
+  archiveLe     DateTime? @map("archive_le") @db.Timestamptz(3)
+
+  sujet       Sujet        @relation(fields: [sujetId], references: [id], onDelete: Restrict)
+  candidature Candidature? @relation(fields: [candidatureId], references: [id], onDelete: SetNull)
+  documents   Document[]
+  soutenance  Soutenance?
+
+  @@index([sujetId])
+  @@index([promotionId])
+  @@map("affectations")
+  @@schema("pfe")
+}
+
+// ---------- Documents du dossier ----------
+
+enum TypeDocument {
+  AUTORISATION
+  MEMOIRE
+  PLAGIAT
+  RAPPORT_SOUTENANCE
+
+  @@map("type_document")
+  @@schema("pfe")
+}
+
+// Chaque dépôt crée une version ; la plus récente est en vigueur.
+model Document {
+  id            Int          @id @default(autoincrement())
+  affectationId Int          @map("affectation_id")
+  type          TypeDocument
+  version       Int
+  nomFichier    String       @map("nom_fichier")
+  cleStockage   String       @unique @map("cle_stockage")
+  taille        Int
+  sha256        String
+  // Personne qui a déposé la pièce (`etu-…`, `ens-…` ou `adm-…`)
+  deposeParId   String       @map("depose_par_id") @db.VarChar(40)
+  deposeLe      DateTime     @default(now()) @map("depose_le") @db.Timestamptz(3)
+
+  affectation Affectation @relation(fields: [affectationId], references: [id], onDelete: Restrict)
+
+  @@unique([affectationId, type, version])
+  @@map("documents")
+  @@schema("pfe")
+}
+
+// ---------- Soutenances ----------
+
+enum StatutSoutenance {
+  PROGRAMMEE
+  RAPPORT_DEPOSE
+
+  @@map("statut_soutenance")
+  @@schema("pfe")
+}
+
+enum DecisionJury {
+  ADMIS
+  ADMIS_AVEC_CORRECTIONS
+  AJOURNE
+
+  @@map("decision_jury")
+  @@schema("pfe")
+}
+
+enum RoleJury {
+  PRESIDENT
+  EXAMINATEUR
+  ENCADRANT
+
+  @@map("role_jury")
+  @@schema("pfe")
+}
+
+model Soutenance {
+  id              Int              @id @default(autoincrement())
+  ref             String           @unique
+  affectationId   Int              @unique @map("affectation_id")
+  // Salle du référentiel (`sal-…`, P2)
+  roomId          String           @map("room_id") @db.VarChar(40)
+  debut           DateTime         @db.Timestamptz(3)
+  fin             DateTime         @db.Timestamptz(3)
+  observations    String?
+  statut          StatutSoutenance @default(PROGRAMMEE)
+  decision        DecisionJury?
+  note            Decimal?         @db.Decimal(4, 2)
+  // Personne qui a programmé la soutenance (`adm-…` en général)
+  programmeeParId String           @map("programmee_par_id") @db.VarChar(40)
+  programmeeLe    DateTime         @default(now()) @map("programmee_le") @db.Timestamptz(3)
+
+  affectation Affectation  @relation(fields: [affectationId], references: [id], onDelete: Restrict)
+  jury        JuryMembre[]
+
+  @@index([roomId, debut])
+  @@index([debut])
+  @@map("soutenances")
+  @@schema("pfe")
+}
+
+model JuryMembre {
+  soutenanceId Int      @map("soutenance_id")
+  // Enseignant membre du jury (`ens-…`, référentiel P2)
+  teacherId    String   @map("teacher_id") @db.VarChar(40)
+  role         RoleJury
+
+  soutenance Soutenance @relation(fields: [soutenanceId], references: [id], onDelete: Cascade)
+
+  @@id([soutenanceId, teacherId])
+  @@unique([soutenanceId, role])
+  @@index([teacherId])
+  @@map("jury_membres")
+  @@schema("pfe")
+}
+
+// Règle propre au PFE (et non donnée de personne) : la scolarité peut retirer un enseignant des
+// jurys. Un enseignant sans ligne est éligible par défaut.
+model JuryEligibilite {
+  teacherId String  @id @map("teacher_id") @db.VarChar(40)
+  autorise  Boolean @default(true)
+
+  @@map("jury_eligibilites")
+  @@schema("pfe")
+}
+
+// Règle propre au PFE : la scolarité ouvre ou ferme une salle du référentiel aux soutenances
+// (libellé et capacité restent dans le référentiel P2). Une salle sans ligne est ouverte par défaut.
+model DisponibiliteSalle {
+  roomId     String  @id @map("room_id") @db.VarChar(40)
+  disponible Boolean @default(true)
+  equipement String?
+  remarque   String?
+
+  @@map("salles_disponibilite")
+  @@schema("pfe")
+}
+
+// ---------- Avis ----------
+
+// Réglages des avis : une seule ligne (id = 1, contrainte CHECK de la migration init). Sans ligne,
+// les valeurs par défaut s'appliquent.
+model ReglagesNotification {
+  id         Int      @id @default(1)
+  // { "SUJET_DECISION": true, ... } ; une clé absente garde sa valeur par défaut
+  evenements Json     @default("{}")
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("reglages_notification")
+  @@schema("pfe")
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  // Destinataire (`etu-…`, `ens-…` ou `adm-…`)
+  personId  String   @map("person_id") @db.VarChar(40)
+  // Événement à l'origine de l'avis, par exemple SUJET_DECISION (voir les réglages des avis)
+  evenement String   @db.VarChar(40)
+  // Texte de l'avis, en français
+  texte     String
+  lien      String?
+  lue       Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([personId, lue])
+  @@index([personId, createdAt])
+  @@map("notifications")
+  @@schema("pfe")
+}
+
+// ---------- Journal ----------
+
+enum CategorieJournal {
+  SUJET
+  AFFECTATION
+  DOCUMENT
+  SOUTENANCE
+  ACCES
+  COMPTE
+  PARAMETRE
+
+  @@map("categorie_journal")
+  @@schema("pfe")
+}
+
+// Journal des opérations : ajout seul. Un déclencheur refuse UPDATE et DELETE (migration init).
+model JournalEntry {
+  id        Int              @id @default(autoincrement())
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  // Auteur de l'opération (`etu-…`, `ens-…` ou `adm-…`) ; vide pour une opération automatique
+  personId  String?          @map("person_id") @db.VarChar(40)
+  categorie CategorieJournal
+  action    String
+  objet     String
+  // Cote du dossier concerné (sujet ou soutenance), pour l'historique d'un objet
+  cote      String?
+  detail    String?
+
+  @@index([createdAt])
+  @@index([categorie, createdAt])
+  @@index([cote])
+  @@map("journal")
+  @@schema("pfe")
+}

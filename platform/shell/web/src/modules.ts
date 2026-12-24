@@ -1,5 +1,6 @@
 import type { ModuleManifest, NavItem } from '@estin/shell-ui';
 import { helloModule } from '@estin/hello-frontend';
+import { pfeModule } from '@estin/pfe-frontend';
 // estin:module-imports — `pnpm module:creer` ajoute les imports au-dessus de cette ligne.
 
 /**
@@ -9,6 +10,7 @@ import { helloModule } from '@estin/hello-frontend';
  */
 export const MODULES: ModuleManifest[] = [
   helloModule,
+  pfeModule,
   // estin:module-list — `pnpm module:creer` ajoute les modules au-dessus de cette ligne.
 ];
 

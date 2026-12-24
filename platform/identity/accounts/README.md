@@ -9,7 +9,7 @@ consultable (A1-06), pour NestJS (P1 — Identité et accès).
   réservé au rôle `administration`. Guide complet : [docs/A1-audit.md](../docs/A1-audit.md).
 - `@estin/identity-accounts/testing` : `InMemoryAccountDirectory`, `InMemoryAuditStore`.
 
-Contrat OpenAPI : [identity.openapi.yaml](../contracts/identity.openapi.yaml) (0.5.0).
+Contrat OpenAPI : [identity.openapi.yaml](../contracts/identity.openapi.yaml) (0.7.0).
 
 ## Application hôte (P3)
 
@@ -26,8 +26,8 @@ applicatifs (`[IdentityAccountsAudit]`, JSON) et `GET /identity/audit-events` r�
 
 ## Le journal d'audit (A1-06)
 
-Chaque création, modification, désactivation ou réactivation réussie écrit **exactement une
-entrée** (`actor`, `target`, `changes` avant → après en liste blanche, `occurredAt`,
+Chaque création, modification, désactivation, réactivation ou remplacement de rôles réussi
+écrit **exactement une entrée** (`actor`, `target`, `changes` avant → après en liste blanche, `occurredAt`,
 `requestId`) dans le schéma PostgreSQL `identity_audit` — jamais de mot de passe. Une
 opération sans effet ou refusée n'écrit rien ; si le journal est indisponible, l'action
 réussit quand même et l'échec est logué (voir A1-audit §1).

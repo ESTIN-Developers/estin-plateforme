@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="724pt" height="899pt"
+ viewBox="0.00 0.00 724.00 899.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 881)">
+<title>cas_ensemble</title>
+<g id="clust1" class="cluster">
+<title>cluster_systeme</title>
+<polygon fill="#ffffff" stroke="#6f6f6b" points="93.75,-8 93.75,-855 540.59,-855 540.59,-8 93.75,-8"/>
+<text xml:space="preserve" text-anchor="start" x="101.75" y="-839.65" font-family="Arial" font-weight="bold" font-size="13.00">Plateforme de gestion des PFE</text>
+</g>
+<g id="node1" class="node">
+<title>etudiant</title>
+<g class="acteur"><circle cx="32.4" cy="-720.7" r="5.5" stroke="#171717" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M32.4,-715.3 V-699.7 M22.3,-709.8 H42.4 M24.2,-687.0 L32.4,-699.7 L40.6,-687.0" stroke="#171717" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>
+<text xml:space="preserve" text-anchor="start" x="10.25" y="-669.73" font-family="Arial" font-size="12.00" fill="#171717">Étudiant</text>
+</g>
+<g id="node6" class="node">
+<title>catalogue</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="199.24" cy="-666" rx="90.96" ry="24.23"/>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-668.85" font-family="Arial" font-size="12.00" fill="#171717">Consulter le catalogue</text>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-654.6" font-family="Arial" font-size="12.00" fill="#171717">des sujets</text>
+</g>
+<g id="edge1" class="edge">
+<title>etudiant&#45;&gt;catalogue</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M56.3,-692.69C73.99,-689.36 99.52,-684.56 124.07,-679.95"/>
+</g>
+<g id="node7" class="node">
+<title>postuler</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="199.24" cy="-608" rx="64.74" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-603.73" font-family="Arial" font-size="12.00" fill="#171717">Postuler à un sujet</text>
+</g>
+<g id="edge2" class="edge">
+<title>etudiant&#45;&gt;postuler</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M56.39,-666.4C66.64,-654.7 79.59,-642.2 93.75,-634 108.06,-625.7 124.97,-620.04 140.96,-616.17"/>
+</g>
+<g id="node8" class="node">
+<title>pieces</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="199.24" cy="-794" rx="91.49" ry="24.23"/>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-796.85" font-family="Arial" font-size="12.00" fill="#171717">Déposer le mémoire et</text>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-782.6" font-family="Arial" font-size="12.00" fill="#171717">le rapport de plagiat</text>
+</g>
+<g id="edge3" class="edge">
+<title>etudiant&#45;&gt;pieces</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M56.45,-728.2C66.71,-740.22 79.65,-753.17 93.75,-762 104.36,-768.65 116.45,-774 128.54,-778.27"/>
+</g>
+<g id="node9" class="node">
+<title>dossier</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="199.24" cy="-730" rx="76.11" ry="24.23"/>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-732.85" font-family="Arial" font-size="12.00" fill="#171717">Suivre son dossier</text>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-718.6" font-family="Arial" font-size="12.00" fill="#171717">et sa soutenance</text>
+</g>
+<g id="edge4" class="edge">
+<title>etudiant&#45;&gt;dossier</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M56.3,-701.59C76.38,-705.61 106.56,-711.65 133.93,-717.13"/>
+</g>
+<g id="node2" class="node">
+<title>enseignant</title>
+<g class="acteur"><circle cx="32.4" cy="-489.7" r="5.5" stroke="#171717" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M32.4,-484.3 V-468.7 M22.3,-478.8 H42.4 M24.2,-456.0 L32.4,-468.7 L40.6,-456.0" stroke="#171717" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>
+<text xml:space="preserve" text-anchor="start" x="2" y="-438.73" font-family="Arial" font-size="12.00" fill="#171717">Enseignant</text>
+</g>
+<g id="node10" class="node">
+<title>proposer</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="199.24" cy="-492" rx="61.58" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-487.73" font-family="Arial" font-size="12.00" fill="#171717">Proposer un sujet</text>
+</g>
+<g id="edge5" class="edge">
+<title>enseignant&#45;&gt;proposer</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M64.39,-470.89C86.87,-474.44 117.84,-479.32 144.33,-483.5"/>
+</g>
+<g id="node11" class="node">
+<title>candidatures</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="199.24" cy="-440" rx="80.08" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-435.73" font-family="Arial" font-size="12.00" fill="#171717">Traiter les candidatures</text>
+</g>
+<g id="edge6" class="edge">
+<title>enseignant&#45;&gt;candidatures</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M64.39,-461.11C83.6,-458.08 109.02,-454.07 132.55,-450.36"/>
+</g>
+<g id="node12" class="node">
+<title>autorisation</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="199.24" cy="-550" rx="88.31" ry="24.23"/>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-552.85" font-family="Arial" font-size="12.00" fill="#171717">Déposer l&#39;autorisation</text>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-538.6" font-family="Arial" font-size="12.00" fill="#171717">de soutenance</text>
+</g>
+<g id="edge7" class="edge">
+<title>enseignant&#45;&gt;autorisation</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M64.74,-497.28C73.58,-504.86 83.58,-512.39 93.75,-518 105.46,-524.46 118.65,-529.79 131.61,-534.12"/>
+</g>
+<g id="node13" class="node">
+<title>rapport</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="199.24" cy="-382" rx="76.11" ry="24.23"/>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-384.85" font-family="Arial" font-size="12.00" fill="#171717">Déposer le rapport</text>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-370.6" font-family="Arial" font-size="12.00" fill="#171717">de soutenance</text>
+</g>
+<g id="edge8" class="edge">
+<title>enseignant&#45;&gt;rapport</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M64.74,-434.72C73.58,-427.14 83.58,-419.61 93.75,-414 107.04,-406.67 122.23,-400.79 136.83,-396.18"/>
+</g>
+<g id="node3" class="node">
+<title>scolarite</title>
+<g class="acteur"><circle cx="32.4" cy="-243.7" r="5.5" stroke="#171717" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M32.4,-238.3 V-222.7 M22.3,-232.8 H42.4 M24.2,-210.0 L32.4,-222.7 L40.6,-210.0" stroke="#171717" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>
+<text xml:space="preserve" text-anchor="start" x="8.75" y="-192.72" font-family="Arial" font-size="12.00" fill="#171717">Scolarité</text>
+</g>
+<g id="edge12" class="edge">
+<title>scolarite&#45;&gt;rapport</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M40.34,-252.06C48.36,-281.53 64.38,-324.42 93.75,-350 104.48,-359.35 117.89,-365.96 131.49,-370.65"/>
+</g>
+<g id="node14" class="node">
+<title>verifier</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="199.24" cy="-220" rx="60.23" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-215.72" font-family="Arial" font-size="12.00" fill="#171717">Vérifier les sujets</text>
+</g>
+<g id="edge9" class="edge">
+<title>scolarite&#45;&gt;verifier</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M57.7,-220C78.93,-220 110.62,-220 138.54,-220"/>
+</g>
+<g id="node15" class="node">
+<title>affectations</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="199.24" cy="-162" rx="88.84" ry="24.23"/>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-164.85" font-family="Arial" font-size="12.00" fill="#171717">Suivre les affectations</text>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-150.6" font-family="Arial" font-size="12.00" fill="#171717">et les dossiers</text>
+</g>
+<g id="edge10" class="edge">
+<title>scolarite&#45;&gt;affectations</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M57.8,-208.76C68.7,-203.93 81.75,-198.41 93.75,-194 107.55,-188.93 122.57,-184 136.81,-179.59"/>
+</g>
+<g id="node16" class="node">
+<title>programmer</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="199.24" cy="-98" rx="66.57" ry="24.23"/>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-100.85" font-family="Arial" font-size="12.00" fill="#171717">Programmer</text>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-86.6" font-family="Arial" font-size="12.00" fill="#171717">une soutenance</text>
+</g>
+<g id="edge11" class="edge">
+<title>scolarite&#45;&gt;programmer</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M47.88,-187.96C58.15,-168.62 73.66,-144.92 93.75,-130 106.93,-120.22 123.13,-113.39 138.81,-108.64"/>
+</g>
+<g id="node17" class="node">
+<title>archiver</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="199.24" cy="-40" rx="67" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-35.73" font-family="Arial" font-size="12.00" fill="#171717">Archiver un dossier</text>
+</g>
+<g id="edge13" class="edge">
+<title>scolarite&#45;&gt;archiver</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M37.23,-187.94C43.18,-152.87 57.93,-97.45 93.75,-66 105.34,-55.82 120.31,-49.51 135.28,-45.62"/>
+</g>
+<g id="node18" class="node">
+<title>parametrer</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="199.24" cy="-324" rx="84.14" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-319.73" font-family="Arial" font-size="12.00" fill="#171717">Paramétrer la plateforme</text>
+</g>
+<g id="edge14" class="edge">
+<title>scolarite&#45;&gt;parametrer</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M51.05,-251.97C61.48,-268.04 76.11,-286.49 93.75,-298 104.4,-304.95 116.76,-310.03 129.18,-313.77"/>
+</g>
+<g id="node19" class="node">
+<title>journal</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="199.24" cy="-272" rx="67.9" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="199.24" y="-267.73" font-family="Arial" font-size="12.00" fill="#171717">Consulter le journal</text>
+</g>
+<g id="edge15" class="edge">
+<title>scolarite&#45;&gt;journal</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M57.99,-231.68C68.8,-236.53 81.75,-241.95 93.75,-246 110.31,-251.59 128.72,-256.56 145.41,-260.62"/>
+</g>
+<g id="node4" class="node">
+<title>antivirus</title>
+<polygon fill="#ebebe8" stroke="#6f6f6b" points="662.99,-571.32 594.71,-571.32 594.71,-528.68 662.99,-528.68 662.99,-571.32"/>
+<text xml:space="preserve" text-anchor="start" x="604.85" y="-558.5" font-family="Arial" font-size="10.00" fill="#4f4f4c">«système»</text>
+<text xml:space="preserve" text-anchor="start" x="605.6" y="-546.6" font-family="Arial" font-size="12.00" fill="#171717">Antivirus</text>
+<text xml:space="preserve" text-anchor="start" x="603.35" y="-534.6" font-family="Arial" font-size="12.00" fill="#171717">(ClamAV)</text>
+</g>
+<g id="node5" class="node">
+<title>courriel</title>
+<polygon fill="#ebebe8" stroke="#6f6f6b" points="688.12,-241.32 569.59,-241.32 569.59,-198.68 688.12,-198.68 688.12,-241.32"/>
+<text xml:space="preserve" text-anchor="start" x="604.85" y="-228.5" font-family="Arial" font-size="10.00" fill="#4f4f4c">«système»</text>
+<text xml:space="preserve" text-anchor="start" x="578.23" y="-216.6" font-family="Arial" font-size="12.00" fill="#171717">Serveur de courriel</text>
+<text xml:space="preserve" text-anchor="start" x="608.23" y="-204.6" font-family="Arial" font-size="12.00" fill="#171717">(SMTP)</text>
+</g>
+<g id="node20" class="node">
+<title>fichier</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="451.54" cy="-550" rx="75.05" ry="24.23"/>
+<text xml:space="preserve" text-anchor="middle" x="451.54" y="-552.85" font-family="Arial" font-size="12.00" fill="#171717">Contrôler le fichier</text>
+<text xml:space="preserve" text-anchor="middle" x="451.54" y="-538.6" font-family="Arial" font-size="12.00" fill="#171717">(PDF, taille, virus)</text>
+</g>
+<g id="edge16" class="edge">
+<title>pieces&#45;&gt;fichier</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" stroke-dasharray="5,2" d="M264.44,-776.64C273.72,-772.64 282.8,-767.81 290.74,-762 357.41,-713.14 409.09,-628.7 434.07,-582.5"/>
+<polygon fill="#4f4f4c" stroke="#4f4f4c" stroke-width="1.1" points="437.79,-575.52 437.2,-584.28 436.58,-577.89 434.07,-582.61 434.02,-582.58 433.98,-582.56 436.49,-577.85 430.85,-580.89 437.79,-575.52"/>
+<text xml:space="preserve" text-anchor="middle" x="333.61" y="-746" font-family="Arial" font-size="10.50" fill="#4f4f4c">«include»</text>
+</g>
+<g id="node21" class="node">
+<title>notifier</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="451.54" cy="-220" rx="64.98" ry="24.23"/>
+<text xml:space="preserve" text-anchor="middle" x="451.54" y="-222.85" font-family="Arial" font-size="12.00" fill="#171717">Notifier par avis</text>
+<text xml:space="preserve" text-anchor="middle" x="451.54" y="-208.6" font-family="Arial" font-size="12.00" fill="#171717">et courriel</text>
+</g>
+<g id="edge19" class="edge">
+<title>candidatures&#45;&gt;notifier</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" stroke-dasharray="5,2" d="M279.12,-437.61C305.87,-433.42 334.52,-424.86 356.49,-408 406.93,-369.3 432.27,-296.2 443.32,-253.45"/>
+<polygon fill="#4f4f4c" stroke="#4f4f4c" stroke-width="1.1" points="445.2,-245.86 446.77,-254.49 444.61,-248.45 443.32,-253.63 443.28,-253.62 443.23,-253.61 444.51,-248.43 439.78,-252.76 445.2,-245.86"/>
+<text xml:space="preserve" text-anchor="middle" x="333.61" y="-431.32" font-family="Arial" font-size="10.50" fill="#4f4f4c">«include»</text>
+</g>
+<g id="edge17" class="edge">
+<title>autorisation&#45;&gt;fichier</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" stroke-dasharray="5,2" d="M287.78,-550C313.52,-550 341.6,-550 367.08,-550"/>
+<polygon fill="#4f4f4c" stroke="#4f4f4c" stroke-width="1.1" points="374.99,-550 366.99,-553.6 372.34,-550.05 366.99,-550.05 366.99,-550 366.99,-549.95 372.34,-549.95 366.99,-546.4 374.99,-550"/>
+<text xml:space="preserve" text-anchor="middle" x="333.61" y="-552.02" font-family="Arial" font-size="10.50" fill="#4f4f4c">«include»</text>
+</g>
+<g id="edge18" class="edge">
+<title>rapport&#45;&gt;fichier</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" stroke-dasharray="5,2" d="M272.66,-375.09C300.67,-375.7 331.85,-380.69 356.49,-396 400.76,-423.51 427.22,-480.32 440.31,-516.72"/>
+<polygon fill="#4f4f4c" stroke="#4f4f4c" stroke-width="1.1" points="442.92,-524.24 436.89,-517.86 442,-521.74 440.25,-516.69 440.3,-516.68 440.34,-516.66 442.09,-521.71 443.7,-515.5 442.92,-524.24"/>
+<text xml:space="preserve" text-anchor="middle" x="333.61" y="-398.02" font-family="Arial" font-size="10.50" fill="#4f4f4c">«include»</text>
+</g>
+<g id="edge20" class="edge">
+<title>verifier&#45;&gt;notifier</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" stroke-dasharray="5,2" d="M259.88,-220C294.93,-220 339.54,-220 376.8,-220"/>
+<polygon fill="#4f4f4c" stroke="#4f4f4c" stroke-width="1.1" points="384.76,-220 376.76,-223.6 382.1,-220.05 376.76,-220.05 376.76,-220 376.76,-219.95 382.1,-219.95 376.76,-216.4 384.76,-220"/>
+<text xml:space="preserve" text-anchor="middle" x="333.61" y="-222.03" font-family="Arial" font-size="10.50" fill="#4f4f4c">«include»</text>
+</g>
+<g id="edge21" class="edge">
+<title>programmer&#45;&gt;notifier</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" stroke-dasharray="5,2" d="M250.17,-113.92C263.53,-118.65 277.84,-124.14 290.74,-130 332.56,-149 378,-175.17 409.69,-194.39"/>
+<polygon fill="#4f4f4c" stroke="#4f4f4c" stroke-width="1.1" points="416.3,-198.42 407.59,-197.33 414,-197.08 409.44,-194.3 409.47,-194.26 409.49,-194.21 414.05,-197 411.34,-191.18 416.3,-198.42"/>
+<text xml:space="preserve" text-anchor="middle" x="333.61" y="-163.92" font-family="Arial" font-size="10.50" fill="#4f4f4c">«include»</text>
+</g>
+<g id="edge22" class="edge">
+<title>fichier&#45;&gt;antivirus</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M526.89,-550C550.41,-550 575.23,-550 594.38,-550"/>
+</g>
+<g id="edge23" class="edge">
+<title>notifier&#45;&gt;courriel</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M516.82,-220C533.93,-220 552.31,-220 569.1,-220"/>
+</g>
+</g>
+</svg>

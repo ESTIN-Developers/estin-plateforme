@@ -2,7 +2,7 @@
 
 Traçabilité des actions sensibles d'administration des comptes (A1-02), consultable par le
 responsable sécurité. Contrat : [`identity.openapi.yaml`](../contracts/identity.openapi.yaml)
-(0.5.0, tag `audit`) ; code : [`@estin/identity-accounts`](../accounts/).
+(0.7.0, tag `audit`) ; code : [`@estin/identity-accounts`](../accounts/).
 
 ## 1. Principe
 
@@ -17,11 +17,11 @@ journalisation — l'action elle-même n'échoue jamais parce que le journal est
 | `account.updated` | `PATCH …/{personId}` avec un changement effectif (nom, adresse, rôle principal) |
 | `account.deactivated` | `PATCH …/{personId}` avec `enabled: false` |
 | `account.reactivated` | `PATCH …/{personId}` avec `enabled: true` |
+| `account.roles_replaced` | `PUT …/{personId}/roles` d'A1-03 avec un changement effectif (avant/après des rôles) |
 
 Une modification sans effet (diff vide), une opération refusée (401/403/404/409/422) ou un
-échec de l'annuaire ne produisent **aucune entrée**. `account.roles_replaced` (A1-03) suivra
-le même contrat dès sa fusion dans `main` : l'union `AccountAuditAction` s'étend d'un membre,
-le magasin n'a pas à changer. La réinitialisation de mot de passe par courriel (A1-04) passe
+échec de l'annuaire ne produisent **aucune entrée**. La réinitialisation de mot de passe par
+courriel (A1-04) passe
 par le flux natif Keycloak : aucun appel P1, donc aucune entrée — elle relèverait d'un
 écouteur d'événements Keycloak, hors périmètre de cette issue.
 
@@ -34,7 +34,7 @@ relèvent de P2, les comptes de Keycloak, seuls leurs identifiants fictifs sont 
 | Colonne | Contenu |
 |---|---|
 | `id` | UUID généré par la base |
-| `action` | `account.created` \| `account.updated` \| `account.deactivated` \| `account.reactivated` |
+| `action` | `account.created` \| `account.updated` \| `account.deactivated` \| `account.reactivated` \| `account.roles_replaced` |
 | `actor` | `person_id` de l'administrateur auteur |
 | `target` | `person_id` du compte concerné |
 | `changes` | JSONB : champs modifiés en `{ "champ": { "from": …, "to": … } }`, **liste blanche** (`firstName`, `lastName`, `email`, `role`, `enabled`, `departmentId`) |

@@ -1,5 +1,6 @@
 import { Module, type DynamicModule, type Provider } from '@nestjs/common';
 import { ACCOUNT_DIRECTORY, type AccountDirectory } from './account-directory.js';
+import { AccountMutationLock } from './account-mutation-lock.js';
 import { AccountsController } from './accounts.controller.js';
 import { AccountsService } from './accounts.service.js';
 import { ACCOUNT_AUDIT_SINK, LoggerAccountAuditSink, type AccountAuditSink } from './audit.js';
@@ -10,9 +11,17 @@ import {
 } from './audit-store.js';
 import { AuditEventsController } from './audit-events.controller.js';
 import { AuditEventsService } from './audit-events.service.js';
+import {
+  CoreDataDepartmentAuthority,
+  DEPARTMENT_AUTHORITY,
+  resolveDepartmentAuthorityOptions,
+  type DepartmentAuthority,
+} from './department-authority.js';
 import { KeycloakAccountDirectory } from './keycloak-account-directory.js';
 import { resolveKeycloakDirectoryOptions } from './options.js';
 import { PrismaAuditStore } from './prisma-audit-store.js';
+import { RoleAssignmentsController } from './role-assignments.controller.js';
+import { RoleAssignmentsService } from './role-assignments.service.js';
 
 export interface IdentityAccountsModuleOptions {
   /** Annuaire ; par défaut Keycloak (variables `IDENTITY_*`). Les tests passent un annuaire en mémoire. */
@@ -31,6 +40,8 @@ export interface IdentityAccountsModuleOptions {
    * Sans magasin ni URL, l'API de consultation répond 503.
    */
   auditDatabaseUrl?: string;
+  /** Autorité des départements (P2) ; par défaut l'API du référentiel (`CORE_DATA_API_URL`). */
+  departmentAuthority?: DepartmentAuthority;
 }
 
 function auditProviders(options: IdentityAccountsModuleOptions): Provider[] {
@@ -65,8 +76,10 @@ function auditProviders(options: IdentityAccountsModuleOptions): Provider[] {
 }
 
 /**
- * API de gestion des comptes : `/api/v1/identity/accounts` (A1-02) et consultation
- * du journal d'audit : `/api/v1/identity/audit-events` (A1-06).
+ * API de gestion des comptes et d'attribution des rôles :
+ * `/api/v1/identity/accounts` (A1-02), `/api/v1/identity/roles`,
+ * `/api/v1/identity/accounts/{personId}/roles` (A1-03) et consultation du journal
+ * d'audit : `/api/v1/identity/audit-events` (A1-06).
  * À importer par l'application hôte, avec `IdentityAuthModule.forRoot()` (le guard global).
  */
 @Module({})
@@ -74,18 +87,26 @@ export class IdentityAccountsModule {
   static forRoot(options: IdentityAccountsModuleOptions = {}): DynamicModule {
     return {
       module: IdentityAccountsModule,
-      controllers: [AccountsController, AuditEventsController],
+      controllers: [AccountsController, RoleAssignmentsController, AuditEventsController],
       providers: [
         AccountsService,
+        RoleAssignmentsService,
         AuditEventsService,
+        AccountMutationLock,
         {
           provide: ACCOUNT_DIRECTORY,
           useFactory: () =>
             options.directory ?? new KeycloakAccountDirectory(resolveKeycloakDirectoryOptions()),
         },
+        {
+          provide: DEPARTMENT_AUTHORITY,
+          useFactory: () =>
+            options.departmentAuthority ??
+            new CoreDataDepartmentAuthority(resolveDepartmentAuthorityOptions()),
+        },
         ...auditProviders(options),
       ],
-      exports: [AccountsService],
+      exports: [AccountsService, RoleAssignmentsService],
     };
   }
 }

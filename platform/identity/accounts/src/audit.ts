@@ -5,6 +5,7 @@ export const ACCOUNT_AUDIT_ACTIONS = [
   'account.updated',
   'account.deactivated',
   'account.reactivated',
+  'account.roles_replaced',
 ] as const;
 
 export type AccountAuditAction = (typeof ACCOUNT_AUDIT_ACTIONS)[number];

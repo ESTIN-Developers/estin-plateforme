@@ -1,6 +1,6 @@
 # Notes de version — P1 Identité et accès
 
-## 0.6.0 — Sprint 3, A1-06 Journal d'audit des comptes (2026-12-24) — brouillon publié
+## 0.7.0 — Sprint 3, A1-06 Journal d'audit des comptes (2026-12-24) — brouillon publié
 
 **Ajouté**
 
@@ -15,7 +15,7 @@
   `administration`, filtres `actor`/`target`/`action`/`from`/`to`, pagination (plus récent
   d'abord). Une entrée par action sensible réussie, aucune pour un refus ou un sans-effet,
   aucun secret — vérifié par tests d'intégration.
-- Contrat OpenAPI 0.5.0 (tag `audit`, schémas `AuditEvent`/`AuditEventPage`) ; guides
+- Contrat OpenAPI 0.7.0 (tag `audit`, schémas `AuditEvent`/`AuditEventPage`) ; guides
   [A1-audit.md](A1-audit.md), [README du paquet](../accounts/README.md) ; matrice des rôles
   complétée (`identity:audit-events:read`).
 
@@ -31,6 +31,49 @@ curl '…/api/v1/identity/audit-events?target=etu-0083&action=account.deactivate
   -H "Authorization: Bearer $JETON_ADMIN"
 # → une seule entrée : actor adm-0001, changes { enabled: { from: true, to: false } }
 ```
+
+## 0.6.0 — Sprint 2, A1-03 Attribution des rôles et permissions (2026-12-15) — brouillon publié
+
+**Ajouté**
+
+- Catalogue unique des rôles et permissions déduites dans `@estin/identity-core`
+  (`ROLE_CATALOG`, `effectivePermissions`) et contrat machine
+  [`contracts/roles.json`](../contracts/roles.json).
+- API d'attribution des rôles dans `@estin/identity-accounts` :
+  - `GET /api/v1/identity/roles` (catalogue, `administration`) ;
+  - `GET /api/v1/identity/accounts/{personId}/roles` (`administration` ou `department-head`
+    limité à son département) ;
+  - `PUT /api/v1/identity/accounts/{personId}/roles` (remplacement complet, `administration`).
+- Règles : `department-head` exige `teacher` et une vérification auprès de P2 (`headTeacherId`) ;
+  protection de l'auto-rétrogradation et du dernier administrateur actif ; fin des sessions et
+  audit `account.roles_replaced` sur changement effectif ; opération idempotente.
+- Adaptateur P2 (`CORE_DATA_API_URL`) pour le rattachement et le chef de département ;
+  verrou de sérialisation des mutations de rôles.
+- Formulaire « Rôles et permissions » dans la page d'édition d'un compte
+  (`@estin/identity-web/admin`).
+- Droits Keycloak du compte de service complétés : `view-clients`, `query-clients`.
+- Contrat OpenAPI 0.6.0 ; documentation [A1-roles.md](A1-roles.md).
+
+**Modifié**
+
+- `PATCH /api/v1/identity/accounts/{personId}` avec `role` passe par le même service : conserve
+  `teacher` avec `department-head` et applique la protection du dernier administrateur actif.
+- Les rôles renvoyés par l'API sont dans l'ordre canonique (`student`, `teacher`, `administration`,
+  `department-head`).
+
+**Exemple d'utilisation pour une équipe métier** — lire les permissions déduites d'un rôle :
+
+```ts
+import { ROLE_CATALOG, effectivePermissions } from '@estin/identity-core';
+
+const permissions = effectivePermissions(['teacher', 'department-head']);
+// ex. { code: 'core-data:students:read', scope: 'all' }
+```
+
+**Exemple pour l'administration** : remplacer les rôles d'un compte via l'API (voir §6 de
+[A1-roles.md](A1-roles.md)) ou via `/administration/comptes/{personId}`. Les jetons déjà émis
+gardent les anciens rôles jusqu'à expiration (5 min au plus) ; les jetons de rafraîchissement sont
+invalides immédiatement.
 
 ## 0.5.0 — Sprint 2, A1-04 Réinitialisation du mot de passe par courriel (2026-12-14) — brouillon publié
 
