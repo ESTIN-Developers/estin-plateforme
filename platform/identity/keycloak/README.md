@@ -16,7 +16,7 @@ sur 26.8.1).
 
 Les rôles sensibles `administration` et `department-head` (rôles client `estin-api`) doivent
 utiliser une application d'authentification (TOTP) à chaque connexion navigateur, au prochain
-login sans période de grâce ([ADR-0007](../../../docs/adr/0007-double-authentification.md),
+login sans période de grâce ([ADR-0010](../../../docs/adr/0010-double-authentification.md),
 Proposé). Le détail du parcours et la vérification manuelle sont dans
 [docs/A1-auth.md §10](../docs/A1-auth.md#10-double-authentification-totp-a1-08).
 
@@ -61,6 +61,12 @@ Proposé). Le détail du parcours et la vérification manuelle sont dans
 - Adresses : uniquement `@estin.dz` (validateur du profil utilisateur) ; seul un administrateur
   change l'adresse d'un compte. Comptes de test : `<identifiant>@estin.dz`.
 - Anti force brute : 5 échecs → blocage de 1 min, doublé jusqu'à 15 min, jamais définitif.
+- Réinitialisation du mot de passe par courriel (A1-04) : `resetPasswordAllowed: true` (flux natif
+  Keycloak, page « Mot de passe oublié ? » du thème). Le SMTP du fichier généré pointe sur
+  **Mailpit en développement uniquement** (`mailpit:1025`, sans authentification) : démarrer aussi
+  un service Mailpit joignable sous le nom `mailpit` (même réseau que Keycloak), sinon l'envoi du
+  courriel échoue. En staging, reconfigurer le SMTP dans la console avec le relais de l'infra —
+  jamais d'identifiant dans ce JSON. `--import-realm` n'importe pas un realm déjà existant.
 - Thème de connexion `estin` ([`themes/estin/`](themes/estin/login/)) : textes en français,
   message générique pour des identifiants invalides, message explicite pour un compte désactivé.
   À monter sur `/opt/keycloak/themes` (sinon : thème par défaut de Keycloak).

@@ -1,6 +1,6 @@
 # Notes de version — P1 Identité et accès
 
-## 0.5.0 — Sprint 3, A1-08 Double authentification TOTP des rôles sensibles (2026-12-22) — brouillon publié
+## 0.6.0 — Sprint 3, A1-08 Double authentification TOTP des rôles sensibles (2026-12-22) — brouillon publié
 
 **Ajouté**
 
@@ -14,7 +14,7 @@
 - Flux `estin-dev-cli-direct-grant` sur le seul client `estin-dev-cli` : les scripts et tests
   `curl` gardent le mot de passe seul (développement et staging uniquement ; le flux
   `direct grant` du realm reste inchangé).
-- [ADR-0007](../../../docs/adr/0007-double-authentification.md) (Proposé) ; documentation
+- [ADR-0010](../../../docs/adr/0010-double-authentification.md) (Proposé) ; documentation
   [A1-auth.md §10](A1-auth.md#10-double-authentification-totp-a1-08) ; vérification sur Keycloak
   26.8.1.
 
@@ -40,6 +40,27 @@ Dans un navigateur, vos pages appellent toujours `/connexion` : pour un compte �
 Keycloak ajoute ses pages OTP natives en français avant de revenir sur `/connexion/retour`. Pour
 un test navigateur automatisé sans étape OTP, utiliser un compte non sensible (`etu-0083`,
 `ens-0010`) ou prévoir l'enrôlement.
+
+## 0.5.0 — Sprint 2, A1-04 Réinitialisation du mot de passe par courriel (2026-12-14) — brouillon publié
+
+**Ajouté**
+
+- Realm Keycloak : `resetPasswordAllowed: true` — le lien « Mot de passe oublié ? » du thème
+  `estin` ouvre le flux natif Keycloak (courriel à lien unique, puis choix du nouveau mot de
+  passe). Aucun nouvel endpoint, aucun changement d'API ni de contrat OpenAPI.
+- Thème `estin` : textes français du flux (demande, confirmation générique sans confirmation
+  d'existence du compte, nouveau mot de passe).
+- SMTP du realm en développement : Mailpit sans authentification (`mailpit:1025`), courriels des
+  comptes fictifs `@estin.dz` capturés localement, aucun secret commité. En staging, le SMTP réel
+  se configure dans la console Keycloak (voir A1-auth §7A).
+- Guide [A1-auth.md](A1-auth.md) §7A ; vérification bout en bout sur Keycloak réel effectuée
+  (adresse inconnue et compte désactivé : aucun courriel ; adresse valide : nouveau mot de passe
+  accepté, ancien refusé).
+
+**Exemple d'utilisation pour une équipe métier** — rien ne change dans votre code : vos
+utilisateurs récupèrent leur accès depuis la page de connexion Keycloak (« Mot de passe
+oublié ? »). En développement, le courriel arrive dans Mailpit (service Compose de P3, demandé
+dans `interfaces.md`) ; en staging, il part par le SMTP ESTIN configuré par l'infra.
 
 ## 0.4.0 — Sprint 1, A1-02 Gestion des comptes par un administrateur (2026-11-29) — brouillon publié
 

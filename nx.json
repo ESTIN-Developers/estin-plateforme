@@ -35,6 +35,5 @@
       "dependsOn": ["^build"],
       "cache": false
     }
-  },
-  "analytics": false
+  }
 }

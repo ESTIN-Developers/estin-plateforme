@@ -23,18 +23,21 @@ vérification des jetons. Clients : toutes les équipes.
 
 ## Sprint 1
 
+Backlog détaillé, règles, critères d'acceptation, plan de travail et risques :
+[docs/backlog-sprint1.md](docs/backlog-sprint1.md).
+
 - [x] **A1-01** Connexion avec une adresse @estin.dz → [docs/A1-auth.md](docs/A1-auth.md), [ADR-0005](../../docs/adr/0005-connexion-coque-oidc.md) (Proposé) — branchement dans la coque et montage du thème : P3
 - [x] **A1-02** Gestion des comptes par un administrateur → [docs/A1-auth.md §7](docs/A1-auth.md#7-gestion-des-comptes-par-un-administrateur-a1-02), [ADR-0006](../../docs/adr/0006-gestion-des-comptes.md) (Proposé) — branchement : P3
 
 ## Sprint 3
 
-- [x] **A1-08** Double authentification TOTP des rôles sensibles → [docs/A1-auth.md §10](docs/A1-auth.md#10-double-authentification-totp-a1-08), [ADR-0007](../../docs/adr/0007-double-authentification.md) (Proposé) — flux `browser-estin-mfa` du realm, vérifié sur Keycloak 26.8.1
+- [x] **A1-08** Double authentification TOTP des rôles sensibles → [docs/A1-auth.md §10](docs/A1-auth.md#10-double-authentification-totp-a1-08), [ADR-0010](../../docs/adr/0010-double-authentification.md) (Proposé) — flux `browser-estin-mfa` du realm, vérifié sur Keycloak 26.8.1
 
 ## Organisation du dossier
 
 | Chemin | Contenu |
 |---|---|
-| `docs/` | Contrats rédigés : rôles, JWT, comptes de test, routes, [notes de version](docs/notes-de-version.md) |
+| `docs/` | Contrats rédigés : rôles, JWT, comptes de test, routes, [backlog du Sprint 1](docs/backlog-sprint1.md), [notes de version](docs/notes-de-version.md) |
 | `contracts/` | Contrats machine : JSON Schema des claims, exemple de jeton, OpenAPI `identity.openapi.yaml` |
 | `keycloak/` | Realm de développement (source, générateur, export importable), thème `estin` |
 | `core/` | Paquet `@estin/identity-core` : jetons, rôles, règle `@estin.dz` (sans framework) |

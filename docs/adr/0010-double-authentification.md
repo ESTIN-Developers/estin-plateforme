@@ -1,4 +1,4 @@
-# ADR-0007 — Double authentification : TOTP natif Keycloak obligatoire pour les rôles sensibles
+# ADR-0010 — Double authentification : TOTP natif Keycloak obligatoire pour les rôles sensibles
 
 - **Statut** : Proposé
 - **Date** : 2026-12-22
@@ -56,7 +56,7 @@ supprime le credential OTP dans la console ; le flux réimpose l'enrôlement.
   maximum) ; en développement, le realm est réimporté à chaque démarrage.
 - P3 doit réimporter le realm sur staging pour appliquer le flux ; le thème `estin` est déjà
   demandé par P1.
-- La réinitialisation de mot de passe (A1-04), aujourd'hui désactivée (`resetPasswordAllowed: false`),
-  devra n'offrir aucun contournement de la 2FA pour les rôles sensibles lorsqu'elle sera activée.
+- La réinitialisation de mot de passe (A1-04) est active (`resetPasswordAllowed: true`) ; le login
+  navigateur suivant réimpose la 2FA aux rôles sensibles, sans contournement par ce flux.
 - Le courriel de secours, les codes de secours et WebAuthn restent hors périmètre ; un facteur
   supplémentaire fera l'objet d'un nouvel ADR s'il est retenu.

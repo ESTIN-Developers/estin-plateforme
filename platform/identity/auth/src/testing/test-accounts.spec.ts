@@ -19,9 +19,18 @@ interface RealmUser {
 describe('comptes de test', () => {
   it('le realm exporté est à jour et aligné sur le référentiel de P2', () => {
     // Échoue si un compte n'existe plus chez P2 ou si l'export n'a pas été régénéré.
-    execFileSync(process.execPath, [`${keycloakDir}generate-realm.mjs`, '--check'], {
-      stdio: 'pipe',
-    });
+    try {
+      execFileSync(process.execPath, [`${keycloakDir}generate-realm.mjs`, '--check'], {
+        stdio: 'pipe',
+      });
+    } catch (error) {
+      // Sans cela, la CI n'affiche que « Command failed » et la cause reste invisible.
+      const stderr = (error as { stderr?: Buffer }).stderr?.toString().trim();
+      throw new Error(
+        `Realm non aligné sur le référentiel P2 : ${stderr || 'générateur en échec'}`,
+        { cause: error },
+      );
+    }
   });
 
   it('TEST_ACCOUNTS correspond exactement aux utilisateurs du realm', () => {

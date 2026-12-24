@@ -1,0 +1,75 @@
+{
+  "name": "@estin/core-data-api",
+  "version": "0.5.0",
+  "private": true,
+  "description": "Service NestJS du noyau de données (P2) : API REST du référentiel sur PostgreSQL, même contrat que la maquette 4011.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@estin/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "node scripts/dev.mjs",
+    "start": "node --env-file-if-exists=.env --enable-source-maps dist/main.js",
+    "lint": "eslint . --ignore-pattern \"src/generated/**\"",
+    "test": "vitest run",
+    "db:generate": "prisma generate --config ../prisma.config.ts",
+    "db:migrate": "prisma migrate dev --config ../prisma.config.ts",
+    "db:deploy": "prisma migrate deploy --config ../prisma.config.ts",
+    "db:seed": "node scripts/seed.mjs",
+    "db:setup": "pnpm db:deploy && pnpm db:seed"
+  },
+  "dependencies": {
+    "@estin/core-data-contracts": "workspace:*",
+    "@estin/identity-auth": "workspace:*",
+    "@estin/shell-errors": "workspace:*",
+    "@estin/shell-nest": "workspace:*",
+    "@nestjs/common": "12.3.2",
+    "@nestjs/core": "12.3.2",
+    "@nestjs/platform-express": "12.3.2",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "supports-color": "7.2.0"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "12.3.2",
+    "@types/pg": "8.23.1",
+    "@types/supertest": "7.2.1",
+    "ajv": "8.20.0",
+    "prisma": "7.10.1",
+    "supertest": "7.3.1",
+    "yaml": "2.9.0"
+  },
+  "nx": {
+    "tags": [
+      "scope:platform",
+      "scope:core-data",
+      "type:backend"
+    ],
+    "targets": {
+      "build": {
+        "dependsOn": [
+          "db:generate",
+          "^build"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "db:generate"
+        ]
+      },
+      "lint": {
+        "dependsOn": [
+          "db:generate"
+        ]
+      }
+    }
+  }
+}
