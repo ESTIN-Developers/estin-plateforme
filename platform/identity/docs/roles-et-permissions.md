@@ -1,7 +1,7 @@
 # Rôles et permissions de base
 
 - **Statut** : brouillon publié — **à valider en comité d'architecture**
-- **Version** : 0.1 (Sprint 0)
+- **Version** : 0.2 (Sprint 2, catalogue machine A1-03)
 - **Propriétaire** : P1 — Identité et accès
 
 Ce document fixe les rôles portés par le jeton et la matrice des permissions de base sur le socle.
@@ -46,8 +46,10 @@ La matrice utilise trois portées, vérifiées par le module à partir du jeton 
 
 ## 3. Matrice des permissions de base (socle)
 
-Une permission s'écrit `<module>:<ressource>:<action>` (ex. `core-data:students:read`). Elle sert à
-documenter et à discuter ; au Sprint 0 le contrôle se fait par rôle (`@Roles`) + portée dans le code.
+Une permission s'écrit `<module>:<ressource>:<action>` (ex. `core-data:students:read`). Elle est
+déduite des rôles et publiée dans le catalogue machine [`contracts/roles.json`](../contracts/roles.json)
+(source : `@estin/identity-core`, `ROLE_CATALOG`) ; le contrôle effectif reste fait par
+`@Roles(...)` + portée dans le code (voir [A1-roles.md](A1-roles.md)).
 
 Légende : ✅ Tout · 🏢 Département · 👤 Soi · — refusé.
 

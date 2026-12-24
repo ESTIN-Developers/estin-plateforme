@@ -132,6 +132,20 @@ bash platform/core-data/ops/backup/test-restore.sh
   « déployé sur staging »).
 - La politique (RPO, RTO, chiffrement obligatoire, rétention, emplacement hors site, canal
   d'alerte) reste à valider par la **DSI** (ADR-0010 `Proposé`).
+
+## Sprint 3, lot 1 (2026-12-22) - contrat v1.0.0 final
+
+- Contrat v1.0.0 : 12 lectures v0.2.0 inchang?es, ?critures du lot 1, import CSV (`POST /imports/students`, `GET /imports/{importId}`). Redocly 0 erreur, 0 avertissement ; 30 tests de contrat verts.
+- Notifications retir?es du contrat : non impl?ment?es, ne pas les exposer. Les op?rations fichiers ont ?t? r?introduites et impl?ment?es par le lot #31 (voir § 0.6.0).
+- Import : `dryRun=false` par d?faut (application) ; `dryRun=true` simule sans ?crire.
+- D?monstration rejou?e deux fois ; 146 tests API verts. Preuves : `docs/preuves-sprint3.md`.
+
+```bash
+# Simuler un import sans rien ?crire
+curl -X POST "$BASE/imports/students?dryRun=true&fileName=rentree-2026.csv" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: text/csv; charset=utf-8" --data-binary @students.csv
+```
+
 ## 0.5.0 — Sprint 2, lot 2 (2026-12-15) — import CSV et performance
 
 L'`administration` peut importer une liste d'étudiants en CSV : dry-run, application partielle ou
@@ -141,7 +155,7 @@ Décision : `docs/adr/0009-import-csv-etudiants.md` (`Proposé`).
 
 ### Nouveautés
 
-- `POST /imports/students` (`200`) : corps `text/csv`, `dryRun=true` par défaut, `mode=partial`
+- `POST /imports/students` (`200`) : corps `text/csv`, `dryRun=false` par d?faut (applique), `dryRun=true` pour simuler, `mode=partial`
   par défaut, `fileName` pour l'audit ; 5 000 lignes et 5 Mo au plus. Le job est toujours enregistré.
 - `GET /imports/{importId}` (`200`) : relit le rapport d'un import passé.
 - Parseur CSV sans dépendance : BOM UTF-8, séparateurs `;`/`,`, guillemets et `""`, retours
@@ -176,8 +190,8 @@ Prérequis : le service tourne sur `3333` et `TOKEN` est un jeton `administratio
 export BASE=http://localhost:3333/api/v1/core-data
 export TOKEN='…'
 
-# Dry-run (défaut) : compteurs et erreurs, aucune écriture métier
-curl -X POST "$BASE/imports/students?fileName=rentree-2026.csv" \
+# Simulation (dryRun=true) : compteurs et erreurs, aucune ?criture m?tier
+curl -X POST "$BASE/imports/students?dryRun=true&fileName=rentree-2026.csv" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: text/csv; charset=utf-8" \
   --data-binary @students.csv
@@ -681,7 +695,7 @@ les noms via `GET /students?ids=…` et `GET /teachers?ids=…`.
 
 ### Nouveautés
 - POST /api/v1/core-data/imports/students : import CSV d'étudiants + inscriptions annuelles (réservé dministration).
-  - dryRun=true|false (défaut alse), mode=partial|atomic (défaut partial), ileName optionnel.
+  - dryRun=true|false (d?faut false), mode=partial|atomic (défaut partial), ileName optionnel.
   - Corps 	ext/csv (UTF-8, BOM toléré, séparateur ; ou ,, guillemets doubles), limites 5 Mo / 5000 lignes.
   - Upsert par egistrationNumber (idempotent) ; identifiant interne etu-NNNN jamais réattribué.
   - Rapport ligne par ligne (line, column, code, message) ; compteurs createdRows/updatedRows/skippedRows/errorCount.
