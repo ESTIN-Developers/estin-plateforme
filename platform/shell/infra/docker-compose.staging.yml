@@ -1,0 +1,224 @@
+# Environnement de staging — propriété de P3.
+#
+#   docker compose -p estin-staging --env-file staging.env \
+#     -f platform/shell/infra/docker-compose.staging.yml up -d
+#
+# Toutes les valeurs (images, adresse publique, secrets, identifiants) viennent de l'environnement
+# ou du fichier staging.env (non versionné). Modèle : staging.env.example.
+# Les services applicatifs ne publient aucun port : seul Caddy (HTTP/HTTPS) est exposé.
+# Données et secrets de staging : fictifs ou fournis par la DSI, jamais commités (loi 18-07).
+name: estin-staging
+
+services:
+  postgres:
+    image: postgres:18.6
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER est obligatoire}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD est obligatoire}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB est obligatoire}
+    volumes:
+      # PostgreSQL 18 : le volume se monte sur /var/lib/postgresql (et non plus /data).
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.1
+    restart: unless-stopped
+    # `start --import-realm` : mode production, import du realm s'il n'existe pas encore.
+    command: ['start', '--import-realm']
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:?KEYCLOAK_ADMIN est obligatoire}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD est obligatoire}
+      # Adresse publique servie par Caddy ; le realm est accessible sous /auth/realms/<realm>.
+      # Keycloak 26 n'ajoute pas le chemin relatif à l'émetteur : /auth fait partie du hostname.
+      KC_HOSTNAME: ${STAGING_PUBLIC_URL:?STAGING_PUBLIC_URL est obligatoire}/auth
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HTTP_ENABLED: 'true'
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: 'true'
+      KC_DB: dev-file
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - type: bind
+        source: ${KEYCLOAK_IMPORT_DIR:?KEYCLOAK_IMPORT_DIR est obligatoire}
+        target: /opt/keycloak/data/import
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${KEYCLOAK_THEME_DIR:?KEYCLOAK_THEME_DIR est obligatoire}
+        target: /opt/keycloak/themes/estin
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /auth/health/ready HTTP/1.1\r\nHost:
+          localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '200' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  # Migration one-shot : `prisma migrate deploy` uniquement (aucune donnée détruite).
+  core-data-migrate:
+    image: ${CORE_DATA_API_IMAGE:?CORE_DATA_API_IMAGE est obligatoire}:${STAGING_IMAGE_TAG:?STAGING_IMAGE_TAG est obligatoire}
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}?schema=core_data
+    command:
+      - node
+      - node_modules/prisma/build/index.js
+      - migrate
+      - deploy
+      - --config
+      - ../prisma.config.ts
+
+  # Seed facultatif (profil « seed », désactivé par défaut) : il VIDE puis recharge les tables
+  # du référentiel avec les données fictives du dépôt. Ne jamais activer sur des données à garder.
+  core-data-seed:
+    image: ${CORE_DATA_API_IMAGE:?CORE_DATA_API_IMAGE est obligatoire}:${STAGING_IMAGE_TAG:?STAGING_IMAGE_TAG est obligatoire}
+    profiles: ['seed']
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      core-data-migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}?schema=core_data
+    command: ['node', 'scripts/seed.mjs']
+
+  core-data-api:
+    image: ${CORE_DATA_API_IMAGE:?CORE_DATA_API_IMAGE est obligatoire}:${STAGING_IMAGE_TAG:?STAGING_IMAGE_TAG est obligatoire}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      core-data-migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      PORT: 3333
+      DATABASE_URL: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}?schema=core_data
+      IDENTITY_ISSUER_URL: ${STAGING_PUBLIC_URL:?}/auth/realms/${KEYCLOAK_REALM:?KEYCLOAK_REALM est obligatoire}
+      IDENTITY_JWKS_URL: ${KEYCLOAK_INTERNAL_URL:?}/realms/${KEYCLOAK_REALM:?}/protocol/openid-connect/certs
+      IDENTITY_AUDIENCE: ${IDENTITY_AUDIENCE:?IDENTITY_AUDIENCE est obligatoire}
+      LOG_LEVEL: ${CORE_DATA_LOG_LEVEL:?CORE_DATA_LOG_LEVEL est obligatoire}
+
+  shell-api:
+    image: ${SHELL_API_IMAGE:?SHELL_API_IMAGE est obligatoire}:${STAGING_IMAGE_TAG:?STAGING_IMAGE_TAG est obligatoire}
+    restart: unless-stopped
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3333
+      IDENTITY_ISSUER_URL: ${STAGING_PUBLIC_URL:?}/auth/realms/${KEYCLOAK_REALM:?}
+      IDENTITY_JWKS_URL: ${KEYCLOAK_INTERNAL_URL:?}/realms/${KEYCLOAK_REALM:?}/protocol/openid-connect/certs
+      IDENTITY_KEYCLOAK_URL: ${KEYCLOAK_INTERNAL_URL:?}
+      IDENTITY_REALM: ${KEYCLOAK_REALM:?}
+      IDENTITY_AUDIENCE: ${IDENTITY_AUDIENCE:?}
+      IDENTITY_ADMIN_CLIENT_ID: ${IDENTITY_ADMIN_CLIENT_ID:?IDENTITY_ADMIN_CLIENT_ID est obligatoire}
+      IDENTITY_ADMIN_CLIENT_SECRET: ${IDENTITY_ADMIN_CLIENT_SECRET:?IDENTITY_ADMIN_CLIENT_SECRET est obligatoire}
+
+  shell-web:
+    image: ${SHELL_WEB_IMAGE:?SHELL_WEB_IMAGE est obligatoire}:${STAGING_IMAGE_TAG:?STAGING_IMAGE_TAG est obligatoire}
+    restart: unless-stopped
+    depends_on:
+      shell-api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      IDENTITY_ISSUER_URL: ${STAGING_PUBLIC_URL:?}/auth/realms/${KEYCLOAK_REALM:?}
+      IDENTITY_WEB_BASE_URL: ${STAGING_PUBLIC_URL:?}
+      IDENTITY_SESSION_SECRET: ${IDENTITY_SESSION_SECRET:?IDENTITY_SESSION_SECRET est obligatoire}
+      IDENTITY_AUDIENCE: ${IDENTITY_AUDIENCE:?}
+      IDENTITY_WEB_CLIENT_ID: ${IDENTITY_WEB_CLIENT_ID:?IDENTITY_WEB_CLIENT_ID est obligatoire}
+      IDENTITY_API_URL: ${SHELL_API_INTERNAL_URL:?SHELL_API_INTERNAL_URL est obligatoire}/api/v1
+      API_URL: ${SHELL_API_INTERNAL_URL:?}
+      CORE_DATA_URL: ${CORE_DATA_INTERNAL_URL:?CORE_DATA_INTERNAL_URL est obligatoire}
+
+  caddy:
+    image: caddy:2.11.7
+    restart: unless-stopped
+    ports:
+      - '${STAGING_HTTP_PORT:?STAGING_HTTP_PORT est obligatoire}:80'
+      - '${STAGING_HTTPS_PORT:?STAGING_HTTPS_PORT est obligatoire}:443'
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?SITE_ADDRESS est obligatoire}
+      WEB_UPSTREAM: ${WEB_UPSTREAM:?WEB_UPSTREAM est obligatoire}
+      API_UPSTREAM: ${API_UPSTREAM:?API_UPSTREAM est obligatoire}
+      CORE_DATA_UPSTREAM: ${CORE_DATA_UPSTREAM:?CORE_DATA_UPSTREAM est obligatoire}
+      KEYCLOAK_UPSTREAM: ${KEYCLOAK_UPSTREAM:?KEYCLOAK_UPSTREAM est obligatoire}
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      core-data-api:
+        condition: service_healthy
+      shell-api:
+        condition: service_healthy
+      shell-web:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:2019/config/']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+# Passerelle unique de staging : routes de P1 (platform/identity/docs/routes-passerelle.md).
+# `$$` échappe le placeholder Caddy pour que Compose ne l'interprète pas ; Caddy le résout à
+# partir des variables d'environnement du service.
+configs:
+  caddyfile:
+    content: |
+      {$$SITE_ADDRESS} {
+      	@sansRequestId not header X-Request-Id *
+      	request_header @sansRequestId X-Request-Id {http.request.uuid}
+
+      	# Référentiel (P2) : service dédié.
+      	handle /api/v1/core-data/* {
+      		reverse_proxy {$$CORE_DATA_UPSTREAM}
+      	}
+
+      	# API hôte (P3).
+      	handle /api/* {
+      		reverse_proxy {$$API_UPSTREAM}
+      	}
+
+      	# Keycloak (pages de connexion, endpoints OIDC) : préfixe /auth conservé
+      	# (KC_HTTP_RELATIVE_PATH=/auth côté Keycloak).
+      	handle /auth/* {
+      		reverse_proxy {$$KEYCLOAK_UPSTREAM}
+      	}
+
+      	# Tout le reste : coque Next.js.
+      	handle {
+      		reverse_proxy {$$WEB_UPSTREAM}
+      	}
+      }
+
+volumes:
+  postgres-data:
+  keycloak-data:
