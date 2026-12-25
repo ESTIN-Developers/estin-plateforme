@@ -617,7 +617,7 @@ paths:
       x-roles: [student, teacher, department-head, administration]
       parameters:
         - { $ref: '#/components/parameters/Id' }
-        - { $ref: '#/components/parameters/VersionId' }
+        - { name: versionId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         '200':
           description: Le PDF, en pièce jointe (`nosniff`, sans mise en cache).
@@ -683,7 +683,7 @@ paths:
       x-roles: [student, teacher, department-head, administration]
       parameters:
         - { $ref: '#/components/parameters/Id' }
-        - { $ref: '#/components/parameters/VersionId' }
+        - { name: versionId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         '200':
           description: Le PDF, en pièce jointe (`nosniff`, sans mise en cache).
@@ -940,11 +940,6 @@ components:
   parameters:
     Id:
       name: id
-      in: path
-      required: true
-      schema: { type: string, format: uuid }
-    VersionId:
-      name: versionId
       in: path
       required: true
       schema: { type: string, format: uuid }
