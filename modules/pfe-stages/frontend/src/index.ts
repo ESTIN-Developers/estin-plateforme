@@ -1,12 +1,17 @@
 import { defineModule } from '@estin/shell-ui';
 import { ApplicationsPage } from './applications/applications-page';
+import { ArchivesPage } from './archives/archives-page';
 import { AssignmentsPage } from './assignments/assignments-page';
+import { JournalPage } from './audit/journal-page';
 import { DefenseListPage } from './defenses/defense-list-page';
 import { DefensePage } from './defenses/defense-page';
 import { ProposalPage } from './defenses/proposal-page';
 import { SchedulePage } from './defenses/schedule-page';
 import { FileListPage } from './files/file-list-page';
 import { FilePage } from './files/file-page';
+import { IndicatorsPage } from './follow-up/indicators-page';
+import { SubjectWatchPage } from './follow-up/subject-watch-page';
+import { SummaryPage } from './follow-up/summary-page';
 import { NotificationsPage } from './notifications/notifications-page';
 import { HomePage } from './pages/home-page';
 import { EditSubjectPage } from './subjects/edit-subject-page';
@@ -38,6 +43,11 @@ export const pfeStagesModule = defineModule({
       component: SchedulePage,
     },
     { path: 'soutenances/:id', title: 'Soutenance de PFE', component: DefensePage },
+    { path: 'suivi', title: 'Suivi', component: IndicatorsPage },
+    { path: 'suivi/sujets', title: 'Sujets à surveiller', component: SubjectWatchPage },
+    { path: 'suivi/affectations', title: 'Récapitulatif des affectations', component: SummaryPage },
+    { path: 'journal', title: 'Journal', component: JournalPage },
+    { path: 'archives', title: 'Archives', component: ArchivesPage },
     { path: 'avis', title: 'Avis', component: NotificationsPage },
   ],
 });

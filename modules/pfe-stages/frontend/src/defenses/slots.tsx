@@ -49,7 +49,7 @@ function SlotForm({ rooms, onCreated }: { rooms: Room[]; onCreated: () => void }
   };
 
   return (
-    <>
+    <div className={styles.section}>
       {notice}
       <Form submission={submission} onSubmit={send}>
         <div className={styles.filters}>
@@ -75,10 +75,9 @@ function SlotForm({ rooms, onCreated }: { rooms: Room[]; onCreated: () => void }
             error={date ? undefined : startError}
           />
           <TextField
-            label="Début"
+            label="Début (heure d’Alger)"
             name="startsAt"
             type="time"
-            hint="Heure d’Alger."
             required
             value={start}
             onChange={(event) => setStart(event.target.value)}
@@ -88,7 +87,6 @@ function SlotForm({ rooms, onCreated }: { rooms: Room[]; onCreated: () => void }
             label="Fin"
             name="endsAt"
             type="time"
-            hint="8 heures au plus."
             required
             value={end}
             onChange={(event) => setEnd(event.target.value)}
@@ -102,7 +100,7 @@ function SlotForm({ rooms, onCreated }: { rooms: Room[]; onCreated: () => void }
           Ouvrir la plage
         </Button>
       </Form>
-    </>
+    </div>
   );
 }
 

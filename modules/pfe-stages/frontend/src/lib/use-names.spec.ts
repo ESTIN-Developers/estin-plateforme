@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { apiFailure, fakeApi, OFFICE, STUDENT, TEACHER } from '../testing/fake-api';
-import { useNames } from './use-names';
+import { loadNames, useNames } from './use-names';
 
 // Le cache dure le temps de la page : chaque test utilise ses propres identifiants.
 const page = (...data: object[]) => ({ data });
@@ -90,5 +90,22 @@ describe('useNames', () => {
     expect(first.result.current('ens-0104')).toBe('ens-0104');
     renderHook(() => useNames(TEACHER, ['ens-0104']));
     await waitFor(() => expect(calls).toHaveLength(4));
+  });
+});
+
+describe('loadNames', () => {
+  it('rend les noms une fois lus, et échoue si le référentiel ne répond pas', async () => {
+    const down = apiFailure(503, 'SERVICE_UNAVAILABLE', 'Indisponible.');
+    fakeApi({ 'GET /api/v1/core-data/students?ids=etu-0105&pageSize=100': down });
+    await expect(loadNames(OFFICE, ['etu-0105'])).rejects.toThrow('Indisponible.');
+    fakeApi({
+      'GET /api/v1/core-data/students?ids=etu-0105&pageSize=100': page({
+        id: 'etu-0105',
+        firstName: 'Sara',
+        lastName: 'Amrani',
+      }),
+    });
+    const name = await loadNames(OFFICE, ['etu-0105']);
+    expect(name('etu-0105')).toBe('Sara Amrani');
   });
 });

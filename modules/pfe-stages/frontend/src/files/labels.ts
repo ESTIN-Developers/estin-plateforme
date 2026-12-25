@@ -31,7 +31,9 @@ export const DOCUMENTS: Record<
   },
 };
 
-export const fileStatusText = ({ status, missingDocuments }: PfeFile) =>
+export type FileState = Pick<PfeFile, 'status' | 'missingDocuments'>;
+
+export const fileStatusText = ({ status, missingDocuments }: FileState) =>
   status === 'complete'
     ? 'Complet'
     : `Incomplet : ${missingDocuments.map((type) => DOCUMENTS[type].missing).join(', ')}`;

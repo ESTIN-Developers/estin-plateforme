@@ -61,25 +61,38 @@ function mayRead(session: Session, id: string): boolean {
   return true;
 }
 
+const unknownIds = (session: Session, ids: Iterable<string | null | undefined>) =>
+  [...new Set(ids)]
+    .filter((id): id is string => !!id && !cache.has(id) && mayRead(session, id))
+    .sort();
+
+/** Une lecture par référentiel concerné. */
+const loadUnknown = (ids: string[]) =>
+  DIRECTORIES.flatMap((directory) => {
+    const matching = ids.filter((id) => id.startsWith(directory.prefix));
+    return matching.length === 0 ? [] : [loadDirectory(directory, matching)];
+  });
+
+const nameFinder = (session: Session) => (id: string) => {
+  if (id === session.personId) return session.name;
+  // La scolarité n'a pas de fiche dans le référentiel.
+  if (id.startsWith('adm-')) return 'Scolarité';
+  return cache.get(id) ?? id;
+};
+
 /**
  * Noms des enseignants, étudiants et salles désignés par `ids`, lus par lots. Renvoie une fonction
  * identifiant → nom, qui rend l'identifiant tant que le nom n'est pas connu.
  */
 export function useNames(session: Session, ids: Iterable<string | null | undefined>) {
   const [, setLoaded] = useState(0);
-  const missing = [...new Set(ids)]
-    .filter((id): id is string => !!id && !cache.has(id) && mayRead(session, id))
-    .sort()
-    .join(',');
+  const missing = unknownIds(session, ids).join(',');
 
   useEffect(() => {
     if (!missing) return;
     let current = true;
-    const wanted = missing.split(',');
-    for (const directory of DIRECTORIES) {
-      const matching = wanted.filter((id) => id.startsWith(directory.prefix));
-      if (matching.length === 0) continue;
-      loadDirectory(directory, matching).then(
+    for (const request of loadUnknown(missing.split(','))) {
+      request.then(
         () => {
           if (current) setLoaded((count) => count + 1);
         },
@@ -92,10 +105,14 @@ export function useNames(session: Session, ids: Iterable<string | null | undefin
     };
   }, [missing]);
 
-  return (id: string) => {
-    if (id === session.personId) return session.name;
-    // La scolarité n'a pas de fiche dans le référentiel.
-    if (id.startsWith('adm-')) return 'Scolarité';
-    return cache.get(id) ?? id;
-  };
+  return nameFinder(session);
+}
+
+/**
+ * Comme `useNames`, pour ce qui ne peut pas être écrit avant de connaître les noms, un fichier
+ * exporté par exemple : échoue si le référentiel ne répond pas.
+ */
+export async function loadNames(session: Session, ids: Iterable<string | null | undefined>) {
+  await Promise.all(loadUnknown(unknownIds(session, ids)));
+  return nameFinder(session);
 }

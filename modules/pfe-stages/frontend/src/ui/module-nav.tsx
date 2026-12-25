@@ -13,6 +13,13 @@ function sectionsFor(session: Session) {
       : []),
     { path: '/dossiers', label: isStudent(session) ? 'Mon dossier' : 'Dossiers' },
     { path: '/soutenances', label: isStudent(session) ? 'Ma soutenance' : 'Soutenances' },
+    ...(isAdmin(session)
+      ? [
+          { path: '/suivi', label: 'Suivi' },
+          { path: '/journal', label: 'Journal' },
+          { path: '/archives', label: 'Archives' },
+        ]
+      : []),
     { path: '/avis', label: 'Avis' },
   ];
 }

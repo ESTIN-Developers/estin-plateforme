@@ -7,6 +7,7 @@ import {
   formatDayLong,
   formatTimeRange,
   toInstant,
+  academicYearOf,
 } from './format';
 
 describe('dates à l’heure d’Alger', () => {
@@ -29,5 +30,12 @@ describe('dates à l’heure d’Alger', () => {
     expect(countOf(1, 'sujet')).toBe('1 sujet');
     expect(countOf(3, 'sujet')).toBe('3 sujets');
     expect(countOf(2, 'avis non lu', 'avis non lus')).toBe('2 avis non lus');
+  });
+});
+
+describe('année universitaire', () => {
+  it('commence le 1er septembre à Alger', () => {
+    expect(academicYearOf('2027-08-31T22:59:59.000Z')).toBe('2026-2027');
+    expect(academicYearOf('2027-08-31T23:00:00.000Z')).toBe('2027-2028');
   });
 });

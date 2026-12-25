@@ -41,3 +41,11 @@ export const dayKey = formatter('en-CA', { year: 'numeric', month: '2-digit', da
 /** Instant ISO d'une date et d'une heure saisies à l'heure d'Alger (« 2027-06-20 », « 09:00 »). */
 export const toInstant = (date: string, time: string) =>
   new Date(`${date}T${time}:00+01:00`).toISOString();
+
+/** « 2026-2027 » : l'année universitaire qui contient cet instant ; elle commence le 1er septembre. */
+export function academicYearOf(iso: string) {
+  const day = dayKey(iso);
+  const year = Number(day.slice(0, 4));
+  const start = Number(day.slice(5, 7)) >= 9 ? year : year - 1;
+  return `${start}-${start + 1}`;
+}
