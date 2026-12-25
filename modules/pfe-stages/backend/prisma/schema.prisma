@@ -1,0 +1,321 @@
+// Schéma PostgreSQL `pfe_stages`. Aucune table de personnes ni de salles : elles sont désignées par
+// les identifiants du référentiel (`etu-0083`, `ens-0009`), lus via l'API du noyau (ADR-0004).
+// Les contraintes CHECK, que Prisma n'exprime pas, sont dans les migrations SQL.
+
+generator client {
+  provider            = "prisma-client"
+  previewFeatures     = ["partialIndexes"]
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["pfe_stages"]
+}
+
+model Subject {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title         String
+  description   String
+  problem       String    @default("")
+  objectives    String    @default("")
+  technologies  String[]  @default([])
+  prerequisites String    @default("")
+  constraints   String    @default("")
+  domain        String?
+  capacity      Int       @default(1) @db.SmallInt
+  specialties   String[]  @default([])
+  academicYear  String    @map("academic_year")
+  status        String    @default("draft")
+  /// Motif du dernier refus ou remarques du dernier renvoi.
+  reason        String?
+  supervisorId  String    @map("supervisor_id")
+  /// Sujet d'une année précédente dont celui-ci est la copie (PFE-06).
+  sourceId      String?   @map("source_id") @db.Uuid
+  submittedAt   DateTime? @map("submitted_at") @db.Timestamptz(6)
+  decidedAt     DateTime? @map("decided_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+
+  source       Subject?       @relation("SubjectReuse", fields: [sourceId], references: [id], onDelete: SetNull)
+  copies       Subject[]      @relation("SubjectReuse")
+  events       SubjectEvent[]
+  applications Application[]
+  assignments  Assignment[]
+
+  @@index([supervisorId, academicYear])
+  @@index([academicYear, status])
+  @@map("subjects")
+  @@schema("pfe_stages")
+}
+
+/// Historique d'un sujet : chaque changement de statut, son auteur et son motif.
+model SubjectEvent {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subjectId  String   @map("subject_id") @db.Uuid
+  fromStatus String?  @map("from_status")
+  toStatus   String   @map("to_status")
+  actorId    String   @map("actor_id")
+  reason     String?
+  createdAt  DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([subjectId, createdAt])
+  @@map("subject_events")
+  @@schema("pfe_stages")
+}
+
+/// Avis dans l'application : un type et ses paramètres, la page compose la phrase.
+model Notification {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recipientId String    @map("recipient_id")
+  type        String
+  params      Json      @default("{}")
+  link        String    @default("")
+  readAt      DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+
+  @@index([recipientId, createdAt(sort: Desc)])
+  @@map("notifications")
+  @@schema("pfe_stages")
+}
+
+/// Journal d'audit (PFE-31), en ajout seul : un déclencheur refuse UPDATE et DELETE.
+/// Pas de clé étrangère : le journal survit à ce qu'il décrit.
+model AuditEvent {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId    String   @map("actor_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id") @db.Uuid
+  details    Json     @default("{}")
+  createdAt  DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@index([entityType, entityId])
+  @@map("audit_events")
+  @@schema("pfe_stages")
+}
+
+/// Candidature d'un étudiant à un sujet ; une seule par sujet.
+model Application {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subjectId  String    @map("subject_id") @db.Uuid
+  studentId  String    @map("student_id")
+  motivation String
+  /// pending → accepted | rejected | withdrawn
+  status     String    @default("pending")
+  /// Motif d'un refus décidé par l'enseignant.
+  reason     String?
+  /// Refus automatique : `student_assigned` ou `subject_full` (la page compose la phrase).
+  autoReason String?   @map("auto_reason")
+  decidedAt  DateTime? @map("decided_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+
+  subject    Subject     @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  assignment Assignment?
+
+  @@unique([subjectId, studentId])
+  @@index([studentId, createdAt])
+  @@index([subjectId, status])
+  @@map("applications")
+  @@schema("pfe_stages")
+}
+
+/// Affectation d'un étudiant à un sujet. L'affectation active est aussi son dossier de PFE.
+/// Les affectations annulées restent, pour l'historique.
+model Assignment {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId     String    @map("student_id")
+  subjectId     String    @map("subject_id") @db.Uuid
+  applicationId String?   @unique @map("application_id") @db.Uuid
+  /// active → cancelled
+  status        String    @default("active")
+  assignedBy    String    @map("assigned_by")
+  /// Motif d'une annulation ou d'un changement par la scolarité.
+  reason        String?
+  cancelledBy   String?   @map("cancelled_by")
+  cancelledAt   DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+
+  subject     Subject           @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  application Application?      @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  documents   DocumentVersion[]
+  defense     Defense?
+  reminders   Reminder[]
+  internships Internship[]
+
+  @@unique([studentId], map: "assignments_one_active_per_student", where: raw("status = 'active'"))
+  @@index([subjectId, status])
+  @@map("assignments")
+  @@schema("pfe_stages")
+}
+
+/// Réglages modifiés par la scolarité (ex. nombre de candidatures par étudiant).
+model Setting {
+  key       String   @id
+  value     Json
+  updatedBy String   @map("updated_by")
+  updatedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("settings")
+  @@schema("pfe_stages")
+}
+
+/// Pièce d'un dossier. Chaque dépôt est une nouvelle version ; aucune n'est remplacée ni supprimée.
+model DocumentVersion {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  assignmentId String   @map("assignment_id") @db.Uuid
+  /// authorization | thesis | plagiarism_report
+  type         String
+  version      Int
+  /// Produite par l'API, jamais dérivée du nom envoyé.
+  storageKey   String   @unique @map("storage_key")
+  fileName     String   @map("file_name")
+  size         Int
+  sha256       String
+  uploadedBy   String   @map("uploaded_by")
+  createdAt    DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+
+  @@unique([assignmentId, type, version])
+  @@map("document_versions")
+  @@schema("pfe_stages")
+}
+
+/// Plage horaire d'une salle du référentiel, où une soutenance peut se tenir.
+/// Deux plages d'une même salle ne se chevauchent jamais (contrainte d'exclusion en SQL).
+model DefenseSlot {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roomId    String   @map("room_id")
+  startsAt  DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt    DateTime @map("ends_at") @db.Timestamptz(6)
+  createdBy String   @map("created_by")
+  createdAt DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+
+  defense Defense?
+
+  @@index([startsAt])
+  @@map("defense_slots")
+  @@schema("pfe_stages")
+}
+
+model Defense {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  assignmentId String    @unique @map("assignment_id") @db.Uuid
+  slotId       String    @unique @map("slot_id") @db.Uuid
+  /// scheduled → held → report_submitted → archived
+  status       String    @default("scheduled")
+  scheduledBy  String    @map("scheduled_by")
+  heldAt       DateTime? @map("held_at") @db.Timestamptz(6)
+  archivedAt   DateTime? @map("archived_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+
+  assignment Assignment             @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  slot       DefenseSlot            @relation(fields: [slotId], references: [id], onDelete: Restrict)
+  examiners  DefenseExaminer[]
+  reports    DefenseReportVersion[]
+
+  @@map("defenses")
+  @@schema("pfe_stages")
+}
+
+/// Les deux examinateurs, dont le président. L'encadrant est membre de droit (arrêté n°992 du
+/// 1er août 2022) et n'est pas recopié ici : il vient du sujet.
+model DefenseExaminer {
+  defenseId String @map("defense_id") @db.Uuid
+  teacherId String @map("teacher_id")
+  /// president | member
+  role      String
+
+  defense Defense @relation(fields: [defenseId], references: [id], onDelete: Cascade)
+
+  @@id([defenseId, teacherId])
+  @@unique([defenseId], map: "defense_examiners_one_president", where: raw("role = 'president'"))
+  @@index([teacherId])
+  @@map("defense_examiners")
+  @@schema("pfe_stages")
+}
+
+/// Rapport (PV) de soutenance, versionné comme les pièces du dossier.
+model DefenseReportVersion {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  defenseId  String   @map("defense_id") @db.Uuid
+  version    Int
+  storageKey String   @unique @map("storage_key")
+  fileName   String   @map("file_name")
+  size       Int
+  sha256     String
+  uploadedBy String   @map("uploaded_by")
+  createdAt  DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+
+  defense Defense @relation(fields: [defenseId], references: [id], onDelete: Restrict)
+
+  @@unique([defenseId, version])
+  @@map("defense_report_versions")
+  @@schema("pfe_stages")
+}
+
+/// Relance envoyée pour des pièces manquantes ; sert à en limiter la fréquence.
+model Reminder {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  assignmentId String   @map("assignment_id") @db.Uuid
+  recipientId  String   @map("recipient_id")
+  documents    String[]
+  sentBy       String   @map("sent_by")
+  sentAt       DateTime @default(dbgenerated("clock_timestamp()")) @map("sent_at") @db.Timestamptz(6)
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@index([assignmentId, recipientId, sentAt])
+  @@map("reminders")
+  @@schema("pfe_stages")
+}
+
+/// Déclaration de stage : les blancs de la convention tripartite de l'ESTIN (décret exécutif
+/// n°13-306 du 31 août 2013). L'étudiant, l'encadrant et le sujet viennent de l'affectation.
+model Internship {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  assignmentId         String    @map("assignment_id") @db.Uuid
+  /// submitted → approved | rejected | withdrawn
+  status               String    @default("submitted")
+  organizationName     String    @map("organization_name")
+  organizationAddress  String    @map("organization_address")
+  /// Code pays ISO 3166-1 alpha-2.
+  organizationCountry  String    @default("DZ") @map("organization_country")
+  representativeName   String    @map("representative_name")
+  organizationPhone    String    @default("") @map("organization_phone")
+  organizationEmail    String    @default("") @map("organization_email")
+  /// Co-encadrant désigné par l'organisme (art. 5).
+  coSupervisorName     String    @map("co_supervisor_name")
+  coSupervisorPosition String    @default("") @map("co_supervisor_position")
+  coSupervisorEmail    String    @map("co_supervisor_email")
+  coSupervisorPhone    String    @default("") @map("co_supervisor_phone")
+  topic                String
+  workProgram          String    @map("work_program")
+  startsOn             DateTime  @map("starts_on") @db.Date
+  /// Dernier jour, inclus.
+  endsOn               DateTime  @map("ends_on") @db.Date
+  /// Rapport confidentiel, ouvert aux enseignants de l'ESTIN pour l'évaluation (art. 9).
+  confidentialReport   Boolean   @default(false) @map("confidential_report")
+  /// À l'étranger : la scolarité confirme l'accord de partenariat signé (art. 2).
+  partnershipConfirmed Boolean?  @map("partnership_confirmed")
+  reason               String?
+  decidedBy            String?   @map("decided_by")
+  decidedAt            DateTime? @map("decided_at") @db.Timestamptz(6)
+  createdAt            DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+
+  @@unique([assignmentId], map: "internships_one_open_per_assignment", where: raw("(status = ANY (ARRAY['submitted'::text, 'approved'::text]))"))
+  @@index([status, createdAt])
+  @@map("internships")
+  @@schema("pfe_stages")
+}
