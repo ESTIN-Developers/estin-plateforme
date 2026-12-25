@@ -1,5 +1,7 @@
 import { matchModulePage } from '@estin/shell-ui';
 import { describe, expect, it } from 'vitest';
+import { ApplicationsPage } from './applications/applications-page';
+import { AssignmentsPage } from './assignments/assignments-page';
 import { pfeStagesModule } from './index';
 import { NotificationsPage } from './notifications/notifications-page';
 import { HomePage } from './pages/home-page';
@@ -15,6 +17,8 @@ describe('module pfe-stages (frontend)', () => {
     ['sujets/nouveau', NewSubjectPage, {}],
     ['sujets/abc', SubjectPage, { id: 'abc' }],
     ['sujets/abc/modifier', EditSubjectPage, { id: 'abc' }],
+    ['candidatures', ApplicationsPage, {}],
+    ['affectations', AssignmentsPage, {}],
     ['avis', NotificationsPage, {}],
   ])('ouvre la page de « %s »', (path, component, params) => {
     const match = matchModulePage(pfeStagesModule, path.split('/').filter(Boolean));

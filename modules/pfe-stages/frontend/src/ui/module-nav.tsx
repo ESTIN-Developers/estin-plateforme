@@ -7,6 +7,10 @@ function sectionsFor(session: Session) {
   return [
     { path: '', label: 'Accueil' },
     { path: '/sujets', label: isTeacher(session) && !isAdmin(session) ? 'Mes sujets' : 'Sujets' },
+    { path: '/candidatures', label: 'Candidatures' },
+    ...(isTeacher(session) || isAdmin(session)
+      ? [{ path: '/affectations', label: 'Affectations' }]
+      : []),
     { path: '/avis', label: 'Avis' },
   ];
 }

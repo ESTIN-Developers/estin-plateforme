@@ -10,6 +10,8 @@ export interface ConfirmDialogProps {
   open: boolean;
   title: string;
   confirmLabel: string;
+  /** Quand « Annuler » prêterait à confusion avec l'action confirmée. */
+  cancelLabel?: string;
   /** Action destructrice : suppression, refus. */
   danger?: boolean;
   /** `useSubmit()` de l'action confirmée : attente, erreur et champs en erreur. */
@@ -25,6 +27,7 @@ export function ConfirmDialog({
   open,
   title,
   confirmLabel,
+  cancelLabel = 'Annuler',
   danger = false,
   submission,
   onConfirm,
@@ -71,7 +74,7 @@ export function ConfirmDialog({
               {confirmLabel}
             </Button>
             <Button variant="ghost" onClick={close} disabled={submission.pending}>
-              Annuler
+              {cancelLabel}
             </Button>
           </div>
         </Form>

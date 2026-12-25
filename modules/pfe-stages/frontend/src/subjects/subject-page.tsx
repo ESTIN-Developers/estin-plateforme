@@ -1,15 +1,17 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
 import { Alert, PageHeader, type ModulePageProps } from '@estin/shell-ui';
+import { ApplySection } from '../applications/apply-section';
+import { SupervisorSection } from '../applications/supervisor-section';
 import { formatDate } from '../lib/format';
 import { apiPath, pagePath } from '../lib/paths';
-import { isAdmin, type Session } from '../lib/session';
+import { isAdmin, isStudent, type Session } from '../lib/session';
 import { useApi } from '../lib/use-api';
 import { useNames } from '../lib/use-names';
 import { Loaded } from '../ui/page-states';
 import { Screen } from '../ui/screen';
 import styles from '../ui/ui.module.css';
+import { useNotice } from '../ui/use-notice';
 import { DOMAIN_LABELS, specialtiesText } from './labels';
 import { isAuthor, isPending } from './rules';
 import { SubjectStatusBadge } from './status-badge';
@@ -85,11 +87,12 @@ function Detail({
   const name = useNames(session, [subject.supervisorId]);
   const author = isAuthor(session, subject);
   const insider = author || isAdmin(session);
-  const [notice, setNotice] = useState<string>();
-  const noticeRef = useRef<HTMLDivElement>(null);
-
-  // Le bouton qui a lancé l'action peut disparaître avec le nouvel état : le message prend le focus.
-  useEffect(() => noticeRef.current?.focus(), [notice, subject.updatedAt]);
+  const published = subject.status === 'approved' || subject.status === 'closed';
+  const { notice, announce } = useNotice();
+  const done = (message: string) => {
+    announce(message);
+    reload();
+  };
 
   return (
     <>
@@ -100,11 +103,7 @@ function Detail({
       <p>
         <SubjectStatusBadge status={subject.status} />
       </p>
-      {notice && (
-        <div ref={noticeRef} tabIndex={-1}>
-          <Alert tone="success">{notice}</Alert>
-        </div>
-      )}
+      {notice}
       {insider && subject.reason && subject.status === 'rejected' && (
         <Alert tone="error" title="Motif du refus">
           <p className={styles.text}>{subject.reason}</p>
@@ -120,18 +119,12 @@ function Detail({
           La scolarité examine ce sujet : il n’est plus modifiable, sauf s’il vous est renvoyé.
         </Alert>
       )}
-      {subject.status === 'closed' && (
-        <Alert>Ce sujet a atteint sa capacité : il n’accepte plus de candidatures.</Alert>
+      <SubjectActions session={session} subject={subject} onDone={done} />
+      {author && published && (
+        <SupervisorSection session={session} subject={subject} onDone={done} />
       )}
-      <SubjectActions
-        session={session}
-        subject={subject}
-        onDone={(message) => {
-          setNotice(message);
-          reload();
-        }}
-      />
       <Sheet subject={subject} supervisor={name(subject.supervisorId)} />
+      {isStudent(session) && published && <ApplySection subject={subject} onDone={done} />}
       {insider && (
         <SubjectHistory key={subject.updatedAt} session={session} subjectId={subject.id} />
       )}
