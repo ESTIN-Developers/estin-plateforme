@@ -1,18 +1,24 @@
-import { renderToStaticMarkup } from 'react-dom/server';
 import { matchModulePage } from '@estin/shell-ui';
 import { describe, expect, it } from 'vitest';
 import { pfeStagesModule } from './index';
+import { NotificationsPage } from './notifications/notifications-page';
 import { HomePage } from './pages/home-page';
+import { EditSubjectPage } from './subjects/edit-subject-page';
+import { NewSubjectPage } from './subjects/new-subject-page';
+import { SubjectListPage } from './subjects/subject-list-page';
+import { SubjectPage } from './subjects/subject-page';
 
 describe('module pfe-stages (frontend)', () => {
-  it('se déclare sous /pfe-stages avec une page d’accueil', () => {
-    expect(pfeStagesModule.id).toBe('pfe-stages');
-    expect(matchModulePage(pfeStagesModule, [])?.page.component).toBe(HomePage);
-  });
-
-  it('affiche le titre du module au premier rendu', () => {
-    const html = renderToStaticMarkup(<HomePage />);
-    expect(html).toContain('<h1 class="ds-page-header__title">PFE et stages</h1>');
-    expect(html).toContain('Connexion à l&#x27;API du module…');
+  it.each([
+    ['', HomePage, {}],
+    ['sujets', SubjectListPage, {}],
+    ['sujets/nouveau', NewSubjectPage, {}],
+    ['sujets/abc', SubjectPage, { id: 'abc' }],
+    ['sujets/abc/modifier', EditSubjectPage, { id: 'abc' }],
+    ['avis', NotificationsPage, {}],
+  ])('ouvre la page de « %s »', (path, component, params) => {
+    const match = matchModulePage(pfeStagesModule, path.split('/').filter(Boolean));
+    expect(match?.page.component).toBe(component);
+    expect(match?.params).toEqual(params);
   });
 });

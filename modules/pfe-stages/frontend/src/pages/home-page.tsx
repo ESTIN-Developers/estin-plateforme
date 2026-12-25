@@ -1,44 +1,104 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Alert, ApiClientError, PageHeader, apiGet } from '@estin/shell-ui';
+import { PageHeader } from '@estin/shell-ui';
+import { countOf } from '../lib/format';
+import { apiPath, pagePath } from '../lib/paths';
+import { isAdmin, isStudent, isTeacher, type Session } from '../lib/session';
+import { useApi, type List } from '../lib/use-api';
+import { isPending } from '../subjects/rules';
+import type { Subject, SubjectQuota, SubjectStatus } from '../subjects/types';
+import { LinkButton } from '../ui/link-button';
+import { Loaded } from '../ui/page-states';
+import { Screen } from '../ui/screen';
+import styles from '../ui/ui.module.css';
 
-type ApiState = { kind: 'loading' } | { kind: 'ok' } | { kind: 'error'; message: string };
+function TeacherTasks() {
+  const subjects = useApi<List<Subject>>(apiPath('/subjects'));
+  const quota = useApi<SubjectQuota>(apiPath('/subjects/quota'));
+  return (
+    <section className={styles.section}>
+      <h2>Vos sujets</h2>
+      <Loaded resource={quota}>
+        {({ used, limit }) => (
+          <Loaded resource={subjects}>
+            {({ items }) => {
+              const having = (...statuses: SubjectStatus[]) =>
+                items.filter((subject) => statuses.includes(subject.status)).length;
+              const returned = having('changes_requested');
+              const drafts = having('draft');
+              const pending = having('submitted', 'in_review');
+              return (
+                <ul>
+                  {returned > 0 && (
+                    <li>{countOf(returned, 'sujet')} à corriger puis soumettre à nouveau.</li>
+                  )}
+                  {drafts > 0 && <li>{countOf(drafts, 'brouillon')} à terminer et soumettre.</li>}
+                  {pending > 0 && <li>{countOf(pending, 'sujet')} en attente de la scolarité.</li>}
+                  <li>
+                    Sujets soumis cette année : {used} sur {limit}.
+                  </li>
+                </ul>
+              );
+            }}
+          </Loaded>
+        )}
+      </Loaded>
+      <LinkButton to="/sujets">Voir mes sujets</LinkButton>
+    </section>
+  );
+}
 
-export function HomePage() {
-  const [api, setApi] = useState<ApiState>({ kind: 'loading' });
+function OfficeTasks() {
+  const subjects = useApi<List<Subject>>(apiPath('/subjects'));
+  return (
+    <section className={styles.section}>
+      <h2>À traiter</h2>
+      <Loaded resource={subjects}>
+        {({ items }) => {
+          const pending = items.filter((subject) => isPending(subject.status)).length;
+          return (
+            <p>
+              {pending === 0
+                ? 'Aucun sujet n’attend votre décision.'
+                : `Sujets en attente de votre décision : ${pending}.`}
+            </p>
+          );
+        }}
+      </Loaded>
+      <LinkButton to="/sujets">Examiner les sujets</LinkButton>
+    </section>
+  );
+}
 
-  useEffect(() => {
-    let active = true;
-    apiGet<{ status: string }>('/api/v1/pfe-stages/health')
-      .then(() => active && setApi({ kind: 'ok' }))
-      .catch((error: unknown) => {
-        if (!active) return;
-        const message = error instanceof ApiClientError ? error.message : 'Erreur inconnue.';
-        setApi({ kind: 'error', message });
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
+function Tasks({ session, unreadCount }: { session: Session; unreadCount: number }) {
   return (
     <>
       <PageHeader
         title="PFE et stages"
-        description="Page d'accueil du module, créée depuis le gabarit."
+        description="Les projets de fin d’études, de la proposition des sujets à l’archivage."
       />
-      {api.kind === 'loading' && <p>Connexion à l&apos;API du module…</p>}
-      {api.kind === 'ok' && (
-        <Alert tone="success" title="API joignable">
-          Le backend du module répond sur <code>/api/v1/pfe-stages</code>.
-        </Alert>
+      {unreadCount > 0 && (
+        <p>
+          <a href={pagePath('/avis')}>{countOf(unreadCount, 'avis non lu', 'avis non lus')}</a>
+        </p>
       )}
-      {api.kind === 'error' && (
-        <Alert tone="error" title="API injoignable">
-          {api.message}
-        </Alert>
+      {isAdmin(session) && <OfficeTasks />}
+      {isTeacher(session) && <TeacherTasks />}
+      {isStudent(session) && (
+        <section className={styles.section}>
+          <h2>Choisir un sujet</h2>
+          <p>Consultez les sujets validés et ouverts à votre spécialité.</p>
+          <LinkButton to="/sujets">Voir les sujets</LinkButton>
+        </section>
       )}
     </>
+  );
+}
+
+export function HomePage() {
+  return (
+    <Screen section="">
+      {(session, inbox) => <Tasks session={session} unreadCount={inbox.data?.unreadCount ?? 0} />}
+    </Screen>
   );
 }
