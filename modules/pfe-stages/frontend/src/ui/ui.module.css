@@ -1,0 +1,176 @@
+/* Uniquement ce que le design system ne fournit pas encore, avec ses jetons. */
+
+.choices {
+  border: 0;
+  padding: 0;
+  margin: 0 0 var(--ds-space-4);
+  min-width: 0;
+}
+.choices legend {
+  padding: 0;
+  font-weight: 600;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-height: 2.5rem;
+}
+.choice input {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 var(--ds-space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--ds-radius);
+  font-size: var(--ds-font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.neutral {
+  color: var(--ds-color-text-muted);
+}
+.info {
+  color: var(--ds-color-primary);
+}
+.success {
+  color: var(--ds-color-success);
+}
+.warning {
+  color: var(--ds-color-warning);
+}
+.danger {
+  color: var(--ds-color-danger);
+}
+
+.linkButton {
+  text-decoration: none;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-4);
+  min-height: 2.5rem;
+  margin-bottom: var(--ds-space-6);
+  border-bottom: 1px solid var(--ds-color-border);
+}
+.nav a {
+  padding: var(--ds-space-2) 0;
+  color: var(--ds-color-text-muted);
+  text-decoration: none;
+}
+.nav a[aria-current='page'] {
+  color: var(--ds-color-primary);
+  font-weight: 600;
+  box-shadow: inset 0 -3px var(--ds-color-primary);
+}
+
+.textarea {
+  resize: vertical;
+}
+
+.loading {
+  min-height: 8rem;
+  color: var(--ds-color-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin-bottom: var(--ds-space-4);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: var(--ds-space-4);
+}
+.filters > * {
+  flex: 1 1 12rem;
+  max-width: 20rem;
+}
+
+.section {
+  margin-bottom: var(--ds-space-6);
+}
+.section h2 {
+  margin: 0 0 var(--ds-space-2);
+  font-size: var(--ds-font-size-lg);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) 1fr;
+  gap: var(--ds-space-1) var(--ds-space-4);
+  margin: 0 0 var(--ds-space-6);
+}
+.details dt {
+  color: var(--ds-color-text-muted);
+}
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.text {
+  margin: 0;
+  max-width: 70ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.muted {
+  margin: 0;
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-font-size-sm);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--ds-color-surface);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius);
+}
+.list li {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  overflow-wrap: anywhere;
+}
+.list li + li {
+  border-top: 1px solid var(--ds-color-border);
+}
+
+.dialog {
+  width: min(32rem, calc(100% - 2 * var(--ds-space-4)));
+  padding: var(--ds-space-6);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+}
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--ds-color-text) 50%, transparent);
+}
+.dialog h2 {
+  margin: 0 0 var(--ds-space-4);
+  font-size: var(--ds-font-size-lg);
+}
+.dialog .actions {
+  margin: 0;
+}
+@media (max-width: 30rem) {
+  .details {
+    grid-template-columns: 1fr;
+  }
+  .details dd {
+    margin-bottom: var(--ds-space-2);
+  }
+}
