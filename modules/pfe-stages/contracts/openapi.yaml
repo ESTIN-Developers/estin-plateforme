@@ -1068,6 +1068,190 @@ paths:
         '422': { $ref: '#/components/responses/Error' }
 
   # ── Routes : suivi, exports, relances et archives ──
+  /api/v1/pfe-stages/indicators:
+    get:
+      operationId: getIndicators
+      summary: Tableau de bord de l'année en cours
+      description: |
+        Comptés à la demande, dans un même instantané. Avec `specialty`, chaque chiffre est limité aux
+        sujets ouverts à cette spécialité et à ce qui en dépend (candidatures, affectations, dossiers,
+        soutenances).
+      x-roles: [administration]
+      parameters:
+        - { name: specialty, in: query, schema: { $ref: '#/components/schemas/Specialty' } }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Indicators' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/subject-watch:
+    get:
+      operationId: listWatchedSubjects
+      summary: Sujets validés ou complets de l'année, avec leurs candidatures et affectations
+      description: |
+        Les moins demandés d'abord, puis par titre. `no_application` : aucune candidature non retirée ;
+        `no_assignment` : aucune affectation active.
+      x-roles: [administration]
+      parameters:
+        - name: problem
+          in: query
+          schema: { type: string, enum: [no_application, no_assignment] }
+        - { name: specialty, in: query, schema: { $ref: '#/components/schemas/Specialty' } }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WatchedSubjectList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/assignment-summary:
+    get:
+      operationId: listAssignmentSummary
+      summary: Affectations actives de l'année, avec l'état du dossier et de la soutenance, à exporter
+      description: |
+        Par identifiant d'étudiant. Les filtres se combinent. La page résout les noms et compose le
+        fichier exporté. La spécialité vient du référentiel : 503 s'il ne répond pas.
+      x-roles: [administration]
+      parameters:
+        - { name: supervisorId, in: query, schema: { type: string, examples: [ens-0010] } }
+        - { name: domain, in: query, schema: { $ref: '#/components/schemas/Domain' } }
+        - name: specialty
+          in: query
+          description: Spécialité de l'étudiant.
+          schema: { $ref: '#/components/schemas/Specialty' }
+        - { name: fileStatus, in: query, schema: { $ref: '#/components/schemas/PfeFileStatus' } }
+        - name: scheduled
+          in: query
+          description: '`true` : une soutenance est programmée, quel que soit son statut.'
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssignmentSummaryList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: Journal d'audit, du plus récent au plus ancien
+      description: |
+        Les filtres se combinent. Page suivante : renvoyer `nextCursor` dans `cursor`, avec les mêmes
+        filtres.
+      x-roles: [administration]
+      parameters:
+        - { name: entityType, in: query, schema: { $ref: '#/components/schemas/AuditEntity' } }
+        - { name: entityId, in: query, schema: { type: string, format: uuid } }
+        - { name: action, in: query, schema: { $ref: '#/components/schemas/AuditAction' } }
+        - { name: actorId, in: query, schema: { type: string, examples: [adm-0001] } }
+        - name: from
+          in: query
+          description: Entrées à partir de cet instant.
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          description: Entrées strictement avant cet instant.
+          schema: { type: string, format: date-time }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 200, default: 50 },
+          }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Une page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditEventPage' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/reminders:
+    post:
+      operationId: sendReminders
+      summary: Rappelle les pièces que des dossiers incomplets attendent
+      description: |
+        Sans `fileIds` (ou sans corps) : tous les dossiers incomplets de l'année. Un identifiant qui ne
+        désigne pas un dossier actif de l'année répond 404 et rien n'est envoyé. L'étudiant est relancé
+        pour le mémoire et le rapport de plagiat, l'encadrant pour l'autorisation ; une personne déjà
+        relancée pour ce dossier il y a moins de 24 heures est sautée. Deux envois simultanés ne
+        relancent pas deux fois. Rien n'est écrit au journal d'audit.
+      x-roles: [administration]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReminderRequest' }
+      responses:
+        '200':
+          description: Ce qui a été envoyé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReminderRun' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/archives:
+    get:
+      operationId: listArchives
+      summary: Dossiers archivés d'une année, du dernier archivé au premier
+      description: |
+        `q` garde les dossiers dont le titre du sujet, ou l'identifiant ou le nom de l'étudiant ou de
+        l'encadrant, le contient, sans tenir compte de la casse. Présent mais vide, un filtre est
+        refusé. La recherche lit les noms dans le référentiel : 503 s'il ne répond pas.
+      x-roles: [administration]
+      parameters:
+        - name: academicYear
+          in: query
+          description: Année en cours par défaut.
+          schema: { type: string, pattern: '^[0-9]{4}-[0-9]{4}$' }
+        - { name: q, in: query, schema: { type: string, minLength: 1, maxLength: 100 } }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArchiveList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/archives/{defenseId}/content:
+    get:
+      operationId: downloadArchive
+      summary: Tout le dossier archivé en un ZIP
+      description: |
+        Entrées, aux noms fixes : `autorisation-v{n}.pdf`, `memoire-v{n}.pdf`, `plagiat-v{n}.pdf`,
+        `pv-soutenance-v{n}.pdf` (dernières versions), puis `manifest.json` (`ArchiveManifest`). Envoyé
+        au fil de l'eau : un fichier manquant répond 500 avant tout envoi ; un fichier qui ne
+        correspond plus à son empreinte coupe la connexion.
+      x-roles: [administration]
+      parameters:
+        - { name: defenseId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Le ZIP, en pièce jointe `dossier-pfe-{defenseId}.zip` (`nosniff`, sans cache).
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
 
 components:
   securitySchemes:
@@ -1797,3 +1981,315 @@ components:
           description: Accord de partenariat signé ; exigé pour valider un stage à l'étranger.
 
     # ── Schémas : suivi, exports, relances et archives ──
+    Indicators:
+      description: Chiffres de l'année en cours ; chaque statut est présent, même à 0.
+      type: object
+      required:
+        [academicYear, specialty, generatedAt, subjects, applications, students, files, defenses]
+      properties:
+        academicYear: { type: string, examples: [2026-2027] }
+        specialty:
+          description: Le filtre appliqué ; null pour toutes les spécialités.
+          oneOf: [{ $ref: '#/components/schemas/Specialty' }, { type: 'null' }]
+        generatedAt: { type: string, format: date-time }
+        subjects:
+          type: object
+          required: [byStatus, capacity, placesTaken, withoutApplication, withoutAssignment]
+          properties:
+            byStatus:
+              type: object
+              required: [draft, submitted, in_review, approved, rejected, changes_requested, closed]
+              properties:
+                draft: { type: integer, minimum: 0 }
+                submitted: { type: integer, minimum: 0 }
+                in_review: { type: integer, minimum: 0 }
+                approved: { type: integer, minimum: 0 }
+                rejected: { type: integer, minimum: 0 }
+                changes_requested: { type: integer, minimum: 0 }
+                closed: { type: integer, minimum: 0 }
+            capacity: { type: integer, description: Places des sujets validés et complets. }
+            placesTaken: { type: integer, description: Affectations actives. }
+            withoutApplication:
+              { type: integer, description: Sujets offerts sans candidature non retirée. }
+            withoutAssignment:
+              { type: integer, description: Sujets offerts sans affectation active. }
+        applications:
+          type: object
+          required: [byStatus]
+          properties:
+            byStatus:
+              type: object
+              required: [pending, accepted, rejected, withdrawn]
+              properties:
+                pending: { type: integer, minimum: 0 }
+                accepted: { type: integer, minimum: 0 }
+                rejected: { type: integer, minimum: 0 }
+                withdrawn: { type: integer, minimum: 0 }
+        students:
+          description: Étudiants connus par leurs candidatures et affectations.
+          type: object
+          required: [applicants, assigned, unassigned]
+          properties:
+            applicants: { type: integer, minimum: 0 }
+            assigned: { type: integer, minimum: 0 }
+            unassigned: { type: integer, minimum: 0 }
+        files:
+          type: object
+          required: [complete, incomplete, missing]
+          properties:
+            complete: { type: integer }
+            incomplete: { type: integer }
+            missing:
+              description: Dossiers où manque chaque pièce.
+              type: object
+              required: [authorization, thesis, plagiarism_report]
+              properties:
+                authorization: { type: integer, minimum: 0 }
+                thesis: { type: integer, minimum: 0 }
+                plagiarism_report: { type: integer, minimum: 0 }
+        defenses:
+          type: object
+          required: [byStatus, toSchedule, upcoming]
+          properties:
+            byStatus:
+              type: object
+              required: [scheduled, held, report_submitted, archived]
+              properties:
+                scheduled: { type: integer, minimum: 0 }
+                held: { type: integer, minimum: 0 }
+                report_submitted: { type: integer, minimum: 0 }
+                archived: { type: integer, minimum: 0 }
+            toSchedule: { type: integer, description: Dossiers complets sans soutenance. }
+            upcoming:
+              { type: integer, description: Soutenances programmées qui n'ont pas commencé. }
+    WatchedSubject:
+      type: object
+      required:
+        [
+          subjectId,
+          title,
+          supervisorId,
+          domain,
+          specialties,
+          status,
+          capacity,
+          applications,
+          pendingApplications,
+          assigned,
+        ]
+      properties:
+        subjectId: { type: string, format: uuid }
+        title: { type: string }
+        supervisorId: { type: string, examples: [ens-0010] }
+        domain: { oneOf: [{ $ref: '#/components/schemas/Domain' }, { type: 'null' }] }
+        specialties: { type: array, items: { $ref: '#/components/schemas/Specialty' } }
+        status: { $ref: '#/components/schemas/SubjectStatus' }
+        capacity: { type: integer }
+        applications: { type: integer, description: Candidatures non retirées. }
+        pendingApplications: { type: integer }
+        assigned: { type: integer, description: Affectations actives. }
+    WatchedSubjectList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/WatchedSubject' } }
+    AssignmentSummaryRow:
+      type: object
+      required:
+        [
+          assignmentId,
+          studentId,
+          specialty,
+          subjectId,
+          subjectTitle,
+          domain,
+          supervisorId,
+          assignedAt,
+          fileStatus,
+          missingDocuments,
+          defense,
+        ]
+      properties:
+        assignmentId: { type: string, format: uuid, description: Aussi l'identifiant du dossier. }
+        studentId: { type: string, examples: [etu-0083] }
+        specialty:
+          description: null si le référentiel ne la désigne pas.
+          oneOf: [{ $ref: '#/components/schemas/Specialty' }, { type: 'null' }]
+        subjectId: { type: string, format: uuid }
+        subjectTitle: { type: string }
+        domain: { oneOf: [{ $ref: '#/components/schemas/Domain' }, { type: 'null' }] }
+        supervisorId: { type: string, examples: [ens-0010] }
+        assignedAt: { type: string, format: date-time }
+        fileStatus: { $ref: '#/components/schemas/PfeFileStatus' }
+        missingDocuments: { type: array, items: { $ref: '#/components/schemas/DocumentType' } }
+        defense:
+          oneOf:
+            - type: object
+              required: [id, status, startsAt, endsAt, roomId, presidentId]
+              properties:
+                id: { type: string, format: uuid }
+                status: { $ref: '#/components/schemas/DefenseStatus' }
+                startsAt: { type: string, format: date-time }
+                endsAt: { type: string, format: date-time }
+                roomId: { type: string, examples: [sal-b101] }
+                presidentId: { type: [string, 'null'], examples: [ens-0011] }
+            - { type: 'null' }
+    AssignmentSummaryList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AssignmentSummaryRow' } }
+    AuditEntity:
+      type: string
+      enum: [subject, assignment, document, defense, defense_report, internship]
+    AuditAction:
+      type: string
+      enum:
+        [
+          subject_approved,
+          subject_rejected,
+          subject_changes_requested,
+          assignment_created,
+          assignment_cancelled,
+          assignment_changed,
+          document_uploaded,
+          defense_scheduled,
+          defense_rescheduled,
+          defense_unscheduled,
+          defense_held,
+          defense_report_uploaded,
+          defense_archived,
+          internship_approved,
+          internship_rejected,
+        ]
+    AuditEvent:
+      type: object
+      required: [id, actorId, action, entityType, entityId, details, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        actorId: { type: string, examples: [adm-0001] }
+        action: { $ref: '#/components/schemas/AuditAction' }
+        entityType: { $ref: '#/components/schemas/AuditEntity' }
+        entityId:
+          type: string
+          format: uuid
+          description: Pour `document` et `defense_report`, la version déposée.
+        details:
+          type: object
+          description: Codes, identifiants et titres à afficher avec l'action.
+          additionalProperties: { type: string }
+        createdAt: { type: string, format: date-time }
+    AuditEventPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AuditEvent' } }
+        nextCursor:
+          type: [string, 'null']
+          format: uuid
+          description: null à la dernière page.
+    ReminderRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        fileIds:
+          type: [array, 'null']
+          minItems: 1
+          maxItems: 500
+          uniqueItems: true
+          items: { type: string, format: uuid }
+    ReminderRun:
+      type: object
+      required: [files, sent, skipped]
+      properties:
+        files: { type: integer, description: Dossiers incomplets concernés. }
+        sent: { type: integer, description: Une relance par personne et par dossier. }
+        skipped: { type: integer, description: Personnes relancées il y a moins de 24 heures. }
+    Archive:
+      description: Soutenance archivée et la dernière version de chaque pièce de son dossier.
+      allOf:
+        - { $ref: '#/components/schemas/Defense' }
+        - type: object
+          required: [documents]
+          properties:
+            documents: { type: array, items: { $ref: '#/components/schemas/DocumentVersion' } }
+    ArchiveList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Archive' } }
+    ArchiveManifest:
+      description: |
+        Entrée `manifest.json` du ZIP. Les noms viennent du référentiel au moment du téléchargement ;
+        l'identifiant les remplace quand il ne les connaît pas.
+      type: object
+      required:
+        [
+          format,
+          generatedAt,
+          defenseId,
+          assignmentId,
+          academicYear,
+          studentId,
+          studentName,
+          subjectId,
+          subjectTitle,
+          supervisorId,
+          supervisorName,
+          jury,
+          slot,
+          heldAt,
+          archivedAt,
+          files,
+        ]
+      properties:
+        format: { type: integer, const: 1 }
+        generatedAt: { type: string, format: date-time }
+        defenseId: { type: string, format: uuid }
+        assignmentId: { type: string, format: uuid }
+        academicYear: { type: string }
+        studentId: { type: string }
+        studentName: { type: string }
+        subjectId: { type: string, format: uuid }
+        subjectTitle: { type: string }
+        supervisorId: { type: string }
+        supervisorName: { type: string }
+        jury:
+          type: array
+          description: Le président, le membre, puis l'encadrant.
+          items:
+            type: object
+            required: [teacherId, name, role]
+            properties:
+              teacherId: { type: string }
+              name: { type: string }
+              role: { type: string, enum: [president, member, supervisor] }
+        slot:
+          type: object
+          required: [id, roomId, roomName, startsAt, endsAt]
+          properties:
+            id: { type: string, format: uuid }
+            roomId: { type: string }
+            roomName: { type: string }
+            startsAt: { type: string, format: date-time }
+            endsAt: { type: string, format: date-time }
+        heldAt: { type: string, format: date-time }
+        archivedAt: { type: string, format: date-time }
+        files:
+          type: array
+          description: Les PDF du ZIP, dans l'ordre des entrées.
+          items:
+            type: object
+            required:
+              [name, type, version, fileName, size, sha256, uploadedBy, uploadedByName, uploadedAt]
+            properties:
+              name: { type: string, description: Nom de l'entrée dans le ZIP. }
+              type:
+                { type: string, enum: [authorization, thesis, plagiarism_report, defense_report] }
+              version: { type: integer, minimum: 1 }
+              fileName: { type: string, description: Nom du fichier déposé. }
+              size: { type: integer }
+              sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+              uploadedBy: { type: string }
+              uploadedByName: { type: string }
+              uploadedAt: { type: string, format: date-time }
