@@ -43,13 +43,13 @@ export interface PfeFileView {
 
 const WITH_LATEST_VERSIONS = {
   subject: true,
-  defense: { select: { id: true } },
+  defense: { select: { id: true, examiners: { select: { teacherId: true } } } },
   documents: { orderBy: { version: 'desc' }, distinct: ['type'] },
 } as const satisfies Prisma.AssignmentInclude;
 
 type FileRow = Prisma.AssignmentGetPayload<{ include: typeof WITH_LATEST_VERSIONS }>;
 
-/** Ce que les droits sur un dossier regardent. */
+/** Ce que le droit de déposer regarde. */
 interface FileParties {
   studentId: string;
   subject: { supervisorId: string };
@@ -59,10 +59,12 @@ interface FileParties {
 const UNKNOWN_FILE = "Ce dossier n'existe pas.";
 const UNKNOWN_DOCUMENT = "Ce document n'existe pas.";
 
-const canSee = (caller: Caller, file: FileParties) =>
+/** Les examinateurs lisent le dossier tant qu'ils sont au jury ; ils n'y déposent rien. */
+const canSee = (caller: Caller, file: FileRow) =>
   isAdmin(caller) ||
   file.studentId === caller.personId ||
-  file.subject.supervisorId === caller.personId;
+  file.subject.supervisorId === caller.personId ||
+  file.defense?.examiners.some(({ teacherId }) => teacherId === caller.personId) === true;
 
 /** L'autorisation revient à l'encadrant, le mémoire et le rapport de plagiat à l'étudiant. */
 function assertCanUpload(caller: Caller, file: FileParties, type: DocumentType): void {

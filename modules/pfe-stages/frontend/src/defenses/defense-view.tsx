@@ -3,7 +3,7 @@
 import { Fragment } from 'react';
 import { formatDateTime, formatDayLong, formatTimeRange } from '../lib/format';
 import { pagePath } from '../lib/paths';
-import { isAdmin, type Session } from '../lib/session';
+import type { Session } from '../lib/session';
 import { useNames } from '../lib/use-names';
 import styles from '../ui/ui.module.css';
 import { useNotice } from '../ui/use-notice';
@@ -24,12 +24,9 @@ export function DefenseView({
   reload: () => void;
 }) {
   const jury = juryOf(defense);
-  const { slot, studentId, supervisorId } = defense;
+  const { slot, studentId } = defense;
   const name = useNames(session, [studentId, slot.roomId, ...jury.map((seat) => seat.teacherId)]);
   const { notice, announce } = useNotice();
-  // Le dossier n'est ouvert qu'à l'étudiant, à l'encadrant et à la scolarité.
-  const seesFile =
-    isAdmin(session) || session.personId === studentId || session.personId === supervisorId;
 
   const done = (text: string) => {
     announce(text);
@@ -73,11 +70,9 @@ export function DefenseView({
           </>
         )}
       </dl>
-      {seesFile && (
-        <p>
-          <a href={pagePath(`/dossiers/${defense.assignmentId}`)}>Voir le dossier</a>
-        </p>
-      )}
+      <p>
+        <a href={pagePath(`/dossiers/${defense.assignmentId}`)}>Voir le dossier</a>
+      </p>
       <ReportSection
         session={session}
         defense={defense}

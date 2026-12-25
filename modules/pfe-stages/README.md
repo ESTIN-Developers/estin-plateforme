@@ -77,7 +77,8 @@ Une ressource qu'une personne n'a pas à voir répond 404, une action que son r�
 | `GET /assignments` | la sienne | celles de ses sujets | toutes |
 | `POST /assignments` | — | sur ses sujets | — |
 | `POST /assignments/{id}/cancellation`, `…/change` | — | — | oui |
-| `GET /files…`, versions et contenu | le sien | ceux de ses étudiants | tous |
+| `GET /files` | le sien | ceux de ses étudiants | tous |
+| `GET /files/{id}`, versions et contenu | le sien | encadrés ou jury | tous |
 | `POST /files/{id}/documents/{type}` | mémoire, plagiat | autorisation | — |
 | `GET`, `POST`, `DELETE /defense-slots` | — | — | oui |
 | `GET /defenses`, `GET /defenses/{id}`, rapports | la sienne | encadrées ou jury | toutes |

@@ -65,10 +65,11 @@ describe('page d’une soutenance : actions selon le rôle et l’état', () => 
     expect(screen.getByText('09:00–10:30')).toBeTruthy();
   });
 
-  it('n’ouvre pas le lien du dossier à un examinateur', async () => {
+  it('mène un examinateur au dossier à évaluer', async () => {
     open(PRESIDENT, defense());
     await shown();
-    expect(screen.queryByRole('link', { name: 'Voir le dossier' })).toBeNull();
+    const link = screen.getByRole('link', { name: 'Voir le dossier' });
+    expect(link.getAttribute('href')).toBe(`/pfe-stages/dossiers/${defense().assignmentId}`);
   });
 
   it('ne laisse constater la tenue qu’à partir du début, en le disant', async () => {

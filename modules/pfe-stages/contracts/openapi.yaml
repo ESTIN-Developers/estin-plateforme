@@ -536,7 +536,10 @@ paths:
   /api/v1/pfe-stages/files/{id}:
     get:
       operationId: getPfeFile
-      summary: Un dossier, pour son étudiant, son encadrant ou la scolarité
+      summary: Un dossier, pour son étudiant, son encadrant, son jury ou la scolarité
+      description: |
+        Les deux examinateurs lisent le dossier, ses versions et leur contenu tant qu'ils sont au jury
+        de la soutenance ; ils ne déposent rien. 404 pour les autres.
       x-roles: [student, teacher, department-head, administration]
       parameters:
         - { $ref: '#/components/parameters/Id' }

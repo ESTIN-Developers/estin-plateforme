@@ -361,6 +361,30 @@ describe('lecture des dossiers', () => {
     }
   });
 
+  it('le jury lit le dossier sans rien y déposer, jusqu’à la déprogrammation', async () => {
+    const id = await seedAssignment(test);
+    const version = (await upload(id, 'thesis')).body;
+    const paths = [
+      `/files/${id}`,
+      `/files/${id}/documents/thesis/versions`,
+      `/files/${id}/versions/${version.id}/content`,
+    ];
+    const statuses = (person: TestPerson) =>
+      Promise.all(paths.map(async (path) => (await test.call(person, 'get', path)).status));
+    const defenseId = await schedule(id);
+
+    for (const examiner of [JURY.president, JURY.member]) {
+      expect(await statuses(examiner)).toEqual([200, 200, 200]);
+      expect((await upload(id, 'thesis', examiner)).status).toBe(403);
+      // La liste reste celle de ses propres étudiants.
+      expect((await test.call(examiner, 'get', '/files')).body.items).toEqual([]);
+    }
+    expect(await statuses(OTHER_STUDENT)).toEqual([404, 404, 404]);
+
+    await test.prisma.defense.delete({ where: { id: defenseId } });
+    expect(await statuses(JURY.president)).toEqual([404, 404, 404]);
+  });
+
   it('télécharge en pièce jointe, avec le nom d’origine et sans cache', async () => {
     const id = await seedAssignment(test);
     const version = (await upload(id, 'thesis')).body;
