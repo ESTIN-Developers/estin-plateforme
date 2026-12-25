@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { FieldError } from '@estin/shell-errors';
+import { lockStudent } from '../applications/application-status.js';
 import { recordAudit } from '../audit/audit.js';
 import { ACADEMIC_YEAR_PATTERN, academicYearOf } from '../common/academic-year.js';
 import { isAdmin, isStudent, isTeacher, type Caller } from '../common/caller.js';
 import { Clock } from '../common/clock.js';
 import { assertUuid, assertValid, moduleError, notFound } from '../common/errors.js';
-import { acquireLock } from '../database/locks.js';
 import { PrismaService, type Tx } from '../database/prisma.service.js';
 import { lockPfeFile } from '../documents/pfe-file.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -64,6 +64,16 @@ const statusConflict = () =>
     'INTERNSHIP_STATUS_INVALID',
     'Cette déclaration n’est plus en attente. Actualisez la page pour voir où elle en est.',
   );
+
+/** L'affectation peut être annulée pendant l'attente : aucune convention ne suit un PFE qui n'existe plus. */
+function assertStillAssigned(row: InternshipRow): void {
+  if (row.assignment.status === 'active') return;
+  throw moduleError(
+    409,
+    'INTERNSHIP_ASSIGNMENT_CANCELLED',
+    'L’affectation de ce PFE a été annulée : la déclaration ne peut plus qu’être retirée ou refusée.',
+  );
+}
 
 /** Les deux jours passent en `Date` pour Prisma ; ils ont déjà été vérifiés. */
 function dataOf(content: InternshipContent) {
@@ -211,7 +221,7 @@ export class InternshipsService {
     const content = readContent(body);
     assertValid(contentErrors(content));
     const row = await this.prisma.$transaction(async (tx) => {
-      await this.lockOwnPending(tx, caller, id);
+      assertStillAssigned(await this.lockOwnPending(tx, caller, id));
       return tx.internship.update({
         where: { id },
         data: { ...dataOf(content), updatedAt: this.clock.now() },
@@ -243,6 +253,7 @@ export class InternshipsService {
     const row = await this.prisma.$transaction(async (tx) => {
       const current = await this.lock(tx, id);
       if (current.status !== 'submitted') throw statusConflict();
+      if (status === 'approved') assertStillAssigned(current);
       const abroad = current.organizationCountry !== HOME_COUNTRY;
       const needsPartnership = status === 'approved' && abroad;
       if (needsPartnership && !partnershipConfirmed) {
@@ -316,7 +327,7 @@ export class InternshipsService {
 
   /** Affectation active de l'étudiant, verrouillée jusqu'à la fin de la transaction. */
   private async lockActiveAssignment(tx: Tx, caller: Caller): Promise<string> {
-    await acquireLock(tx, `student:${caller.personId}`);
+    await lockStudent(tx, caller.personId);
     const active = await tx.assignment.findFirst({
       where: { studentId: caller.personId, status: 'active' },
       select: { id: true },
@@ -344,10 +355,11 @@ export class InternshipsService {
   }
 
   /** La déclaration d'un autre répond 404 : son existence ne doit pas se deviner. */
-  private async lockOwnPending(tx: Tx, caller: Caller, id: string): Promise<void> {
+  private async lockOwnPending(tx: Tx, caller: Caller, id: string): Promise<InternshipRow> {
     const row = await this.lock(tx, id);
     if (row.assignment.studentId !== caller.personId) throw notFound(UNKNOWN);
     if (row.status !== 'submitted') throw statusConflict();
+    return row;
   }
 
   private async present(caller: Caller, row: InternshipRow): Promise<InternshipView> {

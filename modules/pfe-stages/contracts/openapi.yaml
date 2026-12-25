@@ -998,7 +998,9 @@ paths:
     put:
       operationId: updateInternship
       summary: Corrige sa déclaration en attente
-      description: '409 `PFE_STAGES_INTERNSHIP_STATUS_INVALID` une fois décidée ou retirée.'
+      description: |
+        409 `PFE_STAGES_INTERNSHIP_STATUS_INVALID` une fois décidée ou retirée,
+        `PFE_STAGES_INTERNSHIP_ASSIGNMENT_CANCELLED` si l'affectation a été annulée.
       x-roles: [student]
       parameters:
         - { $ref: '#/components/parameters/Id' }
@@ -1043,7 +1045,8 @@ paths:
       description: |
         Un refus exige un motif. Valider un stage à l'étranger exige `partnershipConfirmed: true`,
         sinon 409 `PFE_STAGES_INTERNSHIP_PARTNERSHIP_REQUIRED` (convention, art. 2).
-        409 `PFE_STAGES_INTERNSHIP_STATUS_INVALID` si la déclaration n'est plus en attente.
+        409 `PFE_STAGES_INTERNSHIP_STATUS_INVALID` si la déclaration n'est plus en attente,
+        `PFE_STAGES_INTERNSHIP_ASSIGNMENT_CANCELLED` pour valider un PFE dont l'affectation est annulée.
       x-roles: [administration]
       parameters:
         - { $ref: '#/components/parameters/Id' }

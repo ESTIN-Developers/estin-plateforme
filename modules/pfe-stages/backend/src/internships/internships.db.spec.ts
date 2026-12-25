@@ -378,6 +378,23 @@ describe('décision de la scolarité', () => {
   });
 });
 
+describe('affectation annulée pendant l’attente', () => {
+  it('la déclaration ne se corrige ni ne se valide plus', async () => {
+    const id = await seed(await assign(STUDENT.id, { cancelled: true }));
+    for (const response of [await correct(id), await decide(id, approval)]) {
+      expect(response.status).toBe(409);
+      expect(response.body.code).toBe('PFE_STAGES_INTERNSHIP_ASSIGNMENT_CANCELLED');
+    }
+    expect((await rowOf(id)).status).toBe('submitted');
+  });
+
+  it('elle se retire ou se refuse encore', async () => {
+    const assignmentId = await assign(STUDENT.id, { cancelled: true });
+    expect((await withdraw(await seed(assignmentId))).status).toBe(200);
+    expect((await decide(await seed(assignmentId), rejection)).status).toBe(200);
+  });
+});
+
 describe('écritures simultanées', () => {
   const students = Array.from({ length: 6 }, (_, i) => ({
     id: `etu-010${i}`,
