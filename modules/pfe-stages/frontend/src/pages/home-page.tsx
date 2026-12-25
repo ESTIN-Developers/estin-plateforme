@@ -3,6 +3,7 @@
 import { PageHeader } from '@estin/shell-ui';
 import { PendingApplicationsTask } from '../applications/pending-task';
 import { DefenseTasks } from '../defenses/home-tasks';
+import { PendingInternships } from '../internships/home-task';
 import { countOf } from '../lib/format';
 import { apiPath, pagePath } from '../lib/paths';
 import { isAdmin, isStudent, isTeacher, type Session } from '../lib/session';
@@ -86,6 +87,7 @@ function Tasks({ session, unreadCount }: { session: Session; unreadCount: number
       )}
       {isAdmin(session) && <OfficeTasks />}
       {isTeacher(session) && <PendingApplicationsTask />}
+      {isAdmin(session) && <PendingInternships />}
       {isTeacher(session) && <TeacherTasks />}
       {isStudent(session) && (
         <section className={styles.section}>

@@ -11,6 +11,7 @@ function sectionsFor(session: Session) {
     ...(isTeacher(session) || isAdmin(session)
       ? [{ path: '/affectations', label: 'Affectations' }]
       : []),
+    { path: '/stages', label: isStudent(session) ? 'Mon stage' : 'Stages' },
     { path: '/dossiers', label: isStudent(session) ? 'Mon dossier' : 'Dossiers' },
     { path: '/soutenances', label: isStudent(session) ? 'Ma soutenance' : 'Soutenances' },
     ...(isAdmin(session)

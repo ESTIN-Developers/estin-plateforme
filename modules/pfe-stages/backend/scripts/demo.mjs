@@ -276,7 +276,7 @@ async function play() {
     ),
   );
   await uploadAll(planned);
-  const { id: declaration } = await internships.declare(student(91), internship('Cevital'));
+  const { id: declaration } = await internships.declare(student(91), internship('Soummam Logistique'));
   await internships.decide(office, declaration, { decision: 'approval' });
   await schedule(planned, await openSlot('sal-amphi-a', at(20, 9)), teacher(17), teacher(10));
 

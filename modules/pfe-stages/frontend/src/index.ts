@@ -12,6 +12,11 @@ import { FilePage } from './files/file-page';
 import { IndicatorsPage } from './follow-up/indicators-page';
 import { SubjectWatchPage } from './follow-up/subject-watch-page';
 import { SummaryPage } from './follow-up/summary-page';
+import { AgreementPage } from './internships/agreement-page';
+import { EditInternshipPage } from './internships/edit-internship-page';
+import { InternshipListPage } from './internships/internship-list-page';
+import { InternshipPage } from './internships/internship-page';
+import { NewInternshipPage } from './internships/new-internship-page';
 import { NotificationsPage } from './notifications/notifications-page';
 import { HomePage } from './pages/home-page';
 import { EditSubjectPage } from './subjects/edit-subject-page';
@@ -48,6 +53,15 @@ export const pfeStagesModule = defineModule({
     { path: 'suivi/affectations', title: 'Récapitulatif des affectations', component: SummaryPage },
     { path: 'journal', title: 'Journal', component: JournalPage },
     { path: 'archives', title: 'Archives', component: ArchivesPage },
+    { path: 'stages', title: 'Stages', component: InternshipListPage },
+    { path: 'stages/nouveau', title: 'Déclarer mon stage', component: NewInternshipPage },
+    { path: 'stages/:id', title: 'Déclaration de stage', component: InternshipPage },
+    {
+      path: 'stages/:id/modifier',
+      title: 'Corriger la déclaration',
+      component: EditInternshipPage,
+    },
+    { path: 'stages/:id/convention', title: 'Convention de stage', component: AgreementPage },
     { path: 'avis', title: 'Avis', component: NotificationsPage },
   ],
 });
