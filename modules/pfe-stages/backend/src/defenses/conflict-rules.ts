@@ -114,7 +114,7 @@ export function conflictMessage(
   const clash =
     first.personId === null
       ? `La salle ${name(first.roomId)} est déjà occupée par une autre soutenance ${when}.`
-      : `${name(first.personId)} est déjà attendu à une autre soutenance ${when}, salle ${name(first.roomId)}.`;
+      : `${name(first.personId)} participe déjà à une autre soutenance ${when}, salle ${name(first.roomId)}.`;
   const more = count > 1 ? ` Conflits relevés : ${count}.` : '';
   return `${clash}${more} Choisissez une autre plage ou un autre jury.`;
 }

@@ -136,7 +136,7 @@ describe('message d’un conflit', () => {
 
   it('nomme la personne, les heures d’Alger et la salle', () => {
     expect(person && conflictMessage(person, 1, names)).toBe(
-      'Dr Amine Cherif est déjà attendu à une autre soutenance le 20/06/2027 de 09:00 à 10:30, salle Amphithéâtre A. Choisissez une autre plage ou un autre jury.',
+      'Dr Amine Cherif participe déjà à une autre soutenance le 20/06/2027 de 09:00 à 10:30, salle Amphithéâtre A. Choisissez une autre plage ou un autre jury.',
     );
   });
 

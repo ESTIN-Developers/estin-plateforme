@@ -258,7 +258,7 @@ describe('conflits', () => {
     expect(response.status).toBe(409);
     expect(response.body.code).toBe('PFE_STAGES_DEFENSE_CONFLICT');
     expect(response.body.message).toContain(
-      'Dr Amine Cherif est déjà attendu à une autre soutenance le 20/06/2027 de 09:00 à 10:30, salle Amphithéâtre A.',
+      'Dr Amine Cherif participe déjà à une autre soutenance le 20/06/2027 de 09:00 à 10:30, salle Amphithéâtre A.',
     );
     expect(response.body.detail.conflicts).toEqual([
       {
