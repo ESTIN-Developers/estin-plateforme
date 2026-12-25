@@ -1,6 +1,12 @@
 import { defineModule } from '@estin/shell-ui';
 import { ApplicationsPage } from './applications/applications-page';
 import { AssignmentsPage } from './assignments/assignments-page';
+import { DefenseListPage } from './defenses/defense-list-page';
+import { DefensePage } from './defenses/defense-page';
+import { ProposalPage } from './defenses/proposal-page';
+import { SchedulePage } from './defenses/schedule-page';
+import { FileListPage } from './files/file-list-page';
+import { FilePage } from './files/file-page';
 import { NotificationsPage } from './notifications/notifications-page';
 import { HomePage } from './pages/home-page';
 import { EditSubjectPage } from './subjects/edit-subject-page';
@@ -22,6 +28,16 @@ export const pfeStagesModule = defineModule({
     { path: 'sujets/:id/modifier', title: 'Modifier le sujet', component: EditSubjectPage },
     { path: 'candidatures', title: 'Candidatures', component: ApplicationsPage },
     { path: 'affectations', title: 'Affectations', component: AssignmentsPage },
+    { path: 'dossiers', title: 'Dossiers de PFE', component: FileListPage },
+    { path: 'dossiers/:id', title: 'Dossier de PFE', component: FilePage },
+    { path: 'soutenances', title: 'Soutenances', component: DefenseListPage },
+    { path: 'soutenances/proposition', title: 'Proposition de planning', component: ProposalPage },
+    {
+      path: 'soutenances/programmer/:id',
+      title: 'Programmer la soutenance',
+      component: SchedulePage,
+    },
+    { path: 'soutenances/:id', title: 'Soutenance de PFE', component: DefensePage },
     { path: 'avis', title: 'Avis', component: NotificationsPage },
   ],
 });

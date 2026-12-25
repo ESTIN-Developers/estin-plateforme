@@ -13,11 +13,11 @@ const list = {
 };
 
 describe('accueil du module', () => {
-  it('étudiant : invite à parcourir les sujets, sans autre lecture', async () => {
+  it('étudiant : invite à parcourir les sujets, sans lire la liste des sujets', async () => {
     const calls = fakeApi(signedIn(STUDENT));
     render(<HomePage />);
     expect(await screen.findByRole('link', { name: 'Voir les sujets' })).toBeTruthy();
-    expect(calls).toHaveLength(2);
+    expect(calls.map((call) => call.route)).not.toContain('GET /api/v1/pfe-stages/subjects');
   });
 
   it('enseignant : ce qu’il reste à faire et son quota', async () => {

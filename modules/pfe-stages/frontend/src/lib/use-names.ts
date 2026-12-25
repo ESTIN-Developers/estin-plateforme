@@ -4,19 +4,19 @@ import { useEffect, useState } from 'react';
 import { apiGet } from '@estin/shell-ui';
 import { isAdmin, isTeacher, type Session } from './session';
 
-interface Person {
+export interface Person {
   id: string;
   title?: string;
   firstName: string;
   lastName: string;
 }
-interface Room {
+export interface Room {
   id: string;
   label: string;
 }
 
 const BATCH = 100;
-const personName = (person: Person) =>
+export const personName = (person: Person) =>
   [person.title, person.firstName, person.lastName].filter(Boolean).join(' ');
 
 /** Fiches du référentiel par préfixe d'identifiant ; il ne liste que les actives par défaut. */

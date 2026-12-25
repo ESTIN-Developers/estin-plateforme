@@ -2,6 +2,7 @@
 
 import { PageHeader } from '@estin/shell-ui';
 import { PendingApplicationsTask } from '../applications/pending-task';
+import { DefenseTasks } from '../defenses/home-tasks';
 import { countOf } from '../lib/format';
 import { apiPath, pagePath } from '../lib/paths';
 import { isAdmin, isStudent, isTeacher, type Session } from '../lib/session';
@@ -93,6 +94,7 @@ function Tasks({ session, unreadCount }: { session: Session; unreadCount: number
           <LinkButton to="/sujets">Voir les sujets</LinkButton>
         </section>
       )}
+      <DefenseTasks session={session} />
     </>
   );
 }

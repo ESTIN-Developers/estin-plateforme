@@ -1,5 +1,5 @@
 import { pagePath } from '../lib/paths';
-import { isAdmin, isTeacher, type Session } from '../lib/session';
+import { isAdmin, isStudent, isTeacher, type Session } from '../lib/session';
 import styles from './ui.module.css';
 
 /** Sections ouvertes à la personne ; chaque fonctionnalité ajoute la sienne ici. */
@@ -11,6 +11,8 @@ function sectionsFor(session: Session) {
     ...(isTeacher(session) || isAdmin(session)
       ? [{ path: '/affectations', label: 'Affectations' }]
       : []),
+    { path: '/dossiers', label: isStudent(session) ? 'Mon dossier' : 'Dossiers' },
+    { path: '/soutenances', label: isStudent(session) ? 'Ma soutenance' : 'Soutenances' },
     { path: '/avis', label: 'Avis' },
   ];
 }

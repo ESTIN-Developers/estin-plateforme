@@ -34,16 +34,20 @@ interface Answer<T> {
 
 /**
  * Lit `path` (GET) et le relit quand il change ou sur `reload`. La réponse à une demande dépassée
- * est ignorée. `null` : rien à lire pour l'instant.
+ * est ignorée. `null` : rien à lire pour l'instant. `read` : lecture autre qu'un seul GET, à
+ * déclarer hors du composant pour rester la même d'un rendu à l'autre.
  */
-export function useApi<T>(path: string | null): Resource<T> {
+export function useApi<T>(
+  path: string | null,
+  read: (path: string) => Promise<T> = apiGet<T>,
+): Resource<T> {
   const [revision, setRevision] = useState(0);
   const [answer, setAnswer] = useState<Answer<T>>();
 
   useEffect(() => {
     if (path === null) return;
     let current = true;
-    apiGet<T>(path).then(
+    read(path).then(
       (data) => {
         if (current) setAnswer({ path, revision, data });
       },
@@ -60,7 +64,7 @@ export function useApi<T>(path: string | null): Resource<T> {
     return () => {
       current = false;
     };
-  }, [path, revision]);
+  }, [path, revision, read]);
 
   const reload = useCallback(() => setRevision((value) => value + 1), []);
   const known = answer?.path === path ? answer : undefined;

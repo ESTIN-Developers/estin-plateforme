@@ -17,7 +17,7 @@ export function fakeApi(routes: Record<string, unknown>): Call[] {
     const route = `${init.method ?? 'GET'} ${path}`;
     calls.push({
       route,
-      body: typeof init.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined,
+      body: typeof init.body === 'string' ? (JSON.parse(init.body) as unknown) : init.body,
     });
     if (!(route in routes)) {
       return Promise.resolve(apiFailure(404, 'RESOURCE_NOT_FOUND', `Route absente : ${route}`));
