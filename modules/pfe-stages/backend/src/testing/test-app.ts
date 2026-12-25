@@ -36,6 +36,8 @@ export interface TestApp {
     path: string,
     body?: object,
   ): Promise<request.Response>;
+  /** La même requête, à compléter avant l'envoi (dépôt de fichier, réponse binaire). */
+  request(person: TestPerson | undefined, method: Method, path: string): request.Test;
 }
 
 /** Le module, configuré comme dans l'application hôte : guard de P1, préfixe, format d'erreur. */
@@ -60,22 +62,28 @@ export async function createTestApp(): Promise<TestApp> {
   configureApp(app);
   await app.init();
 
+  const open: TestApp['request'] = (person, method, path) => {
+    const call = request(app.getHttpServer())[method](`/api/v1/pfe-stages${path}`);
+    if (person) {
+      const token = tokens.sign({
+        person_id: person.id,
+        preferred_username: person.id,
+        name: person.id,
+        roles: person.roles,
+      });
+      call.set('Authorization', `Bearer ${token}`);
+    }
+    return call;
+  };
+
   return {
     app,
     prisma: app.get(PrismaService),
     reference,
     clock,
+    request: open,
     async call(person, method, path, body) {
-      const call = request(app.getHttpServer())[method](`/api/v1/pfe-stages${path}`);
-      if (person) {
-        const token = tokens.sign({
-          person_id: person.id,
-          preferred_username: person.id,
-          name: person.id,
-          roles: person.roles,
-        });
-        call.set('Authorization', `Bearer ${token}`);
-      }
+      const call = open(person, method, path);
       return body === undefined ? call : call.send(body);
     },
   };

@@ -514,6 +514,187 @@ paths:
         '422': { $ref: '#/components/responses/Error' }
 
   # ── Routes : pièces du dossier et rapports ──
+  /api/v1/pfe-stages/files:
+    get:
+      operationId: listPfeFiles
+      summary: Dossiers de PFE visibles par l'appelant, avec les pièces manquantes
+      description: |
+        Un dossier par affectation active. Scolarité : ceux de l'année en cours. Enseignant : ceux de
+        ses étudiants de l'année en cours. Étudiant : le sien. Triés par étudiant.
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/PfeFileStatus' } }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PfeFileList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/files/{id}:
+    get:
+      operationId: getPfeFile
+      summary: Un dossier, pour son étudiant, son encadrant ou la scolarité
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PfeFile' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/files/{id}/documents/{type}:
+    post:
+      operationId: uploadDocument
+      summary: Dépose une nouvelle version d'une pièce ; l'autre partie est prévenue
+      description: |
+        `authorization` revient à l'encadrant, `thesis` et `plagiarism_report` à l'étudiant. Les
+        versions précédentes sont gardées. PDF seulement (le contenu doit commencer par `%PDF-`),
+        20 Mio au plus (413 `PAYLOAD_TOO_LARGE`). 409 `PFE_STAGES_FILE_LOCKED` dès que la soutenance
+        est programmée.
+      x-roles: [student, teacher, department-head]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - {
+            name: type,
+            in: path,
+            required: true,
+            schema: { $ref: '#/components/schemas/DocumentType' },
+          }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/PdfUpload' }
+            encoding:
+              file: { contentType: application/pdf }
+      responses:
+        '201':
+          description: Version ajoutée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentVersion' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/files/{id}/documents/{type}/versions:
+    get:
+      operationId: listDocumentVersions
+      summary: Toutes les versions d'une pièce, de la plus récente à la plus ancienne
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - {
+            name: type,
+            in: path,
+            required: true,
+            schema: { $ref: '#/components/schemas/DocumentType' },
+          }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentVersionList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/files/{id}/versions/{versionId}/content:
+    get:
+      operationId: downloadDocumentVersion
+      summary: Télécharge une version d'une pièce du dossier
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/VersionId' }
+      responses:
+        '200':
+          description: Le PDF, en pièce jointe (`nosniff`, sans mise en cache).
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/defenses/{id}/reports:
+    get:
+      operationId: listDefenseReports
+      summary: Versions du rapport de soutenance, de la plus récente à la plus ancienne
+      description: La scolarité, l'étudiant, l'encadrant et le jury ; 404 pour les autres.
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefenseReportList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: uploadDefenseReport
+      summary: Le président du jury dépose le rapport ; l'étudiant et l'encadrant sont prévenus
+      description: |
+        Mêmes contraintes de fichier que les pièces du dossier. La première version fait passer la
+        soutenance de `held` à `report_submitted`. 409 `PFE_STAGES_DEFENSE_REPORT_NOT_ALLOWED` tant
+        que la soutenance n'est pas tenue, ou une fois archivée.
+      x-roles: [teacher, department-head]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/PdfUpload' }
+            encoding:
+              file: { contentType: application/pdf }
+      responses:
+        '201':
+          description: Version ajoutée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefenseReport' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/defenses/{id}/reports/{versionId}/content:
+    get:
+      operationId: downloadDefenseReport
+      summary: Télécharge une version du rapport de soutenance
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/VersionId' }
+      responses:
+        '200':
+          description: Le PDF, en pièce jointe (`nosniff`, sans mise en cache).
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
 
   # ── Routes : soutenances ──
   /api/v1/pfe-stages/defense-slots:
@@ -759,6 +940,11 @@ components:
   parameters:
     Id:
       name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    VersionId:
+      name: versionId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -1062,6 +1248,94 @@ components:
         reason: { type: string, minLength: 10, maxLength: 2000 }
 
     # ── Schémas : pièces du dossier et rapports ──
+    DocumentType:
+      description: autorisation de soutenance, mémoire, rapport de plagiat.
+      type: string
+      enum: [authorization, thesis, plagiarism_report]
+    PdfUpload:
+      type: object
+      additionalProperties: false
+      required: [file]
+      properties:
+        file: { type: string, format: binary, description: 'PDF de 20 Mio au plus.' }
+    PdfVersion:
+      type: object
+      required: [id, version, fileName, size, sha256, uploadedBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        fileName: { type: string }
+        size: { type: integer, description: En octets. }
+        sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+        uploadedBy: { type: string, examples: [etu-0083] }
+        createdAt: { type: string, format: date-time }
+    DocumentVersion:
+      allOf:
+        - { $ref: '#/components/schemas/PdfVersion' }
+        - type: object
+          required: [type]
+          properties:
+            type: { $ref: '#/components/schemas/DocumentType' }
+    DocumentVersionList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/DocumentVersion' } }
+    PfeFileStatus:
+      description: '`complete` quand les trois pièces sont déposées ; seul un dossier complet se programme.'
+      type: string
+      enum: [complete, incomplete]
+    PfeFile:
+      type: object
+      required:
+        [
+          id,
+          studentId,
+          subjectId,
+          subjectTitle,
+          supervisorId,
+          academicYear,
+          status,
+          missingDocuments,
+          documents,
+          defenseId,
+          assignedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid, description: Identifiant de l'affectation. }
+        studentId: { type: string, examples: [etu-0083] }
+        subjectId: { type: string, format: uuid }
+        subjectTitle: { type: string }
+        supervisorId: { type: string, examples: [ens-0010] }
+        academicYear: { type: string, examples: [2026-2027] }
+        status: { $ref: '#/components/schemas/PfeFileStatus' }
+        missingDocuments: { type: array, items: { $ref: '#/components/schemas/DocumentType' } }
+        documents:
+          type: array
+          description: Dernière version de chaque pièce déposée.
+          items: { $ref: '#/components/schemas/DocumentVersion' }
+        defenseId:
+          type: [string, 'null']
+          format: uuid
+          description: Soutenance programmée ; les pièces ne changent plus.
+        assignedAt: { type: string, format: date-time }
+    PfeFileList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/PfeFile' } }
+    DefenseReport:
+      allOf:
+        - { $ref: '#/components/schemas/PdfVersion' }
+        - type: object
+          required: [defenseId]
+          properties:
+            defenseId: { type: string, format: uuid }
+    DefenseReportList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/DefenseReport' } }
 
     # ── Schémas : soutenances ──
     DefenseSlot:
