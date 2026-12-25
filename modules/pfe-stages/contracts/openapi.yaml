@@ -516,6 +516,234 @@ paths:
   # ── Routes : pièces du dossier et rapports ──
 
   # ── Routes : soutenances ──
+  /api/v1/pfe-stages/defense-slots:
+    get:
+      operationId: listDefenseSlots
+      summary: Plages de soutenance, par début
+      x-roles: [administration]
+      parameters:
+        - { name: roomId, in: query, schema: { type: string, examples: [sal-b101] } }
+        - { name: free, in: query, schema: { type: boolean } }
+        - {
+            name: from,
+            in: query,
+            description: Plages finissant après cet instant (maintenant par défaut).,
+            schema: { type: string, format: date-time },
+          }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefenseSlotList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createDefenseSlot
+      summary: Ouvre une plage dans une salle
+      description: |
+        La plage commence dans le futur et dure au plus 8 heures ; la salle existe et est en service.
+        409 `PFE_STAGES_SLOT_OVERLAP` si la salle a déjà une plage à ces heures.
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefenseSlotContent' }
+      responses:
+        '201':
+          description: Plage ouverte.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefenseSlot' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/defense-slots/{id}:
+    delete:
+      operationId: deleteDefenseSlot
+      summary: Supprime une plage sans soutenance
+      description: |
+        409 `PFE_STAGES_SLOT_IN_USE` si une soutenance l’occupe.
+      x-roles: [administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '204':
+          description: Supprimée.
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/defenses:
+    get:
+      operationId: listDefenses
+      summary: Soutenances de l'année en cours, par début
+      description: |
+        Scolarité : toutes. Sinon celles où l’appelant est étudiant, encadrant ou examinateur.
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/DefenseStatus' } }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefenseList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: scheduleDefense
+      summary: Programme la soutenance d'un dossier complet
+      description: |
+        Le jury est formé de l’encadrant, membre de droit qui ne préside jamais, et de deux examinateurs
+        dont un président (arrêté n°992 du 1er août 2022).
+        409 : `PFE_STAGES_FILE_INCOMPLETE` (`detail.missing`), `PFE_STAGES_DEFENSE_EXISTS`,
+        `PFE_STAGES_SLOT_STARTED`, `PFE_STAGES_DEFENSE_CONFLICT` (`detail.conflicts`, voir
+        DefenseConflict).
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefenseSchedule' }
+      responses:
+        '201':
+          description: Programmée ; les convocations sont envoyées.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/defenses/proposal:
+    post:
+      operationId: proposeDefenses
+      summary: Propose un planning sans rien enregistrer
+      description: |
+        Par défaut : les dossiers complets de l’année sans soutenance, les plages libres à venir et les
+        enseignants en activité. Chaque ligne proposée reste à programmer.
+      x-roles: [administration]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefenseProposalRequest' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefenseProposal' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/defenses/{id}:
+    get:
+      operationId: getDefense
+      summary: Une soutenance
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: rescheduleDefense
+      summary: Change la plage ou le jury d’une soutenance pas encore tenue
+      description: |
+        Mêmes vérifications que la programmation. Garder sa plage reste permis après son début.
+        409 : `PFE_STAGES_DEFENSE_STATUS_INVALID`, `PFE_STAGES_SLOT_STARTED`,
+        `PFE_STAGES_DEFENSE_CONFLICT`.
+      x-roles: [administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefenseReschedule' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+    delete:
+      operationId: unscheduleDefense
+      summary: Annule une soutenance pas encore tenue
+      description: |
+        409 `PFE_STAGES_DEFENSE_STATUS_INVALID` si elle a eu lieu.
+      x-roles: [administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '204':
+          description: Annulée ; la plage est libre.
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/defenses/{id}/holding:
+    post:
+      operationId: holdDefense
+      summary: Constate la tenue de la soutenance
+      description: |
+        Le président de ce jury ou la scolarité, une fois la plage commencée.
+        409 : `PFE_STAGES_DEFENSE_STATUS_INVALID`, `PFE_STAGES_DEFENSE_NOT_STARTED`.
+      x-roles: [teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/defenses/{id}/archiving:
+    post:
+      operationId: archiveDefense
+      summary: Archive le dossier après le dépôt du rapport
+      description: |
+        409 `PFE_STAGES_DEFENSE_STATUS_INVALID` tant que le rapport manque.
+      x-roles: [administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
 
   # ── Routes : stages ──
 
@@ -836,6 +1064,179 @@ components:
     # ── Schémas : pièces du dossier et rapports ──
 
     # ── Schémas : soutenances ──
+    DefenseSlot:
+      type: object
+      required: [id, roomId, startsAt, endsAt, defenseId]
+      properties:
+        id: { type: string, format: uuid }
+        roomId: { type: string, examples: [sal-b101] }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        defenseId: { type: [string, 'null'], format: uuid }
+    DefenseSlotList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/DefenseSlot' } }
+    DefenseSlotContent:
+      type: object
+      additionalProperties: false
+      required: [roomId, startsAt, endsAt]
+      properties:
+        roomId: { type: string, pattern: '^sal-[a-z0-9-]{2,20}$' }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+    DefenseStatus:
+      description: scheduled → held → report_submitted → archived.
+      type: string
+      enum: [scheduled, held, report_submitted, archived]
+    DefenseExaminer:
+      type: object
+      additionalProperties: false
+      required: [teacherId, role]
+      properties:
+        teacherId: { type: string, pattern: '^ens-[0-9]{4}$' }
+        role: { type: string, enum: [president, member] }
+    DefenseSchedule:
+      description: Deux examinateurs distincts, enseignants en activité, dont un seul président ; jamais l’encadrant.
+      type: object
+      additionalProperties: false
+      required: [assignmentId, slotId, examiners]
+      properties:
+        assignmentId: { type: string, format: uuid }
+        slotId: { type: string, format: uuid }
+        examiners:
+          {
+            type: array,
+            minItems: 2,
+            maxItems: 2,
+            items: { $ref: '#/components/schemas/DefenseExaminer' },
+          }
+    DefenseReschedule:
+      type: object
+      additionalProperties: false
+      required: [slotId, examiners]
+      properties:
+        slotId: { type: string, format: uuid }
+        examiners:
+          {
+            type: array,
+            minItems: 2,
+            maxItems: 2,
+            items: { $ref: '#/components/schemas/DefenseExaminer' },
+          }
+    DefenseLatestReport:
+      type: object
+      required: [id, version, fileName, size, sha256, uploadedBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer }
+        fileName: { type: string }
+        size: { type: integer }
+        sha256: { type: string }
+        uploadedBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    Defense:
+      type: object
+      required:
+        [
+          id,
+          assignmentId,
+          studentId,
+          supervisorId,
+          subjectId,
+          subjectTitle,
+          academicYear,
+          status,
+          slot,
+          examiners,
+          scheduledBy,
+          heldAt,
+          archivedAt,
+          report,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        assignmentId: { type: string, format: uuid }
+        studentId: { type: string, examples: [etu-0083] }
+        supervisorId: { type: string, description: Membre du jury de droit., examples: [ens-0010] }
+        subjectId: { type: string, format: uuid }
+        subjectTitle: { type: string }
+        academicYear: { type: string, examples: [2026-2027] }
+        status: { $ref: '#/components/schemas/DefenseStatus' }
+        slot: { $ref: '#/components/schemas/DefenseSlot' }
+        examiners:
+          {
+            type: array,
+            description: Le président d’abord.,
+            items: { $ref: '#/components/schemas/DefenseExaminer' },
+          }
+        scheduledBy: { type: string }
+        heldAt: { type: [string, 'null'], format: date-time }
+        archivedAt: { type: [string, 'null'], format: date-time }
+        report: { oneOf: [{ $ref: '#/components/schemas/DefenseLatestReport' }, { type: 'null' }] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    DefenseList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Defense' } }
+    DefenseConflict:
+      description: Élément de `detail.conflicts` d’une erreur `PFE_STAGES_DEFENSE_CONFLICT` ; la salle d’abord.
+      type: object
+      required: [kind, personId, role, defenseId, roomId, startsAt, endsAt]
+      properties:
+        kind: { type: string, enum: [room, student, supervisor, jury] }
+        personId: { type: [string, 'null'] }
+        role:
+          {
+            type: [string, 'null'],
+            enum: [student, supervisor, president, member, null],
+            description: Rôle tenu dans l’autre soutenance.,
+          }
+        defenseId: { type: string, format: uuid }
+        roomId: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+    DefenseProposalRequest:
+      description: Un champ absent prend le choix par défaut.
+      type: object
+      additionalProperties: false
+      properties:
+        assignmentIds:
+          { type: array, minItems: 1, maxItems: 500, uniqueItems: true, items: { type: string } }
+        slotIds:
+          { type: array, minItems: 1, maxItems: 500, uniqueItems: true, items: { type: string } }
+        teacherIds:
+          { type: array, minItems: 1, maxItems: 200, uniqueItems: true, items: { type: string } }
+    DefenseProposal:
+      type: object
+      required: [proposals, unplaced]
+      properties:
+        proposals: { type: array, items: { $ref: '#/components/schemas/ProposedDefense' } }
+        unplaced: { type: array, items: { $ref: '#/components/schemas/UnplacedFile' } }
+    ProposedDefense:
+      type: object
+      required: [assignmentId, studentId, supervisorId, subjectTitle, slot, examiners]
+      properties:
+        assignmentId: { type: string, format: uuid }
+        studentId: { type: string }
+        supervisorId: { type: string }
+        subjectTitle: { type: string }
+        slot: { $ref: '#/components/schemas/DefenseSlot' }
+        examiners: { type: array, items: { $ref: '#/components/schemas/DefenseExaminer' } }
+    UnplacedFile:
+      type: object
+      required: [assignmentId, studentId, subjectTitle, reason]
+      properties:
+        assignmentId: { type: string, format: uuid }
+        studentId: { type: string }
+        subjectTitle: { type: string }
+        reason:
+          { type: string, enum: [file_incomplete, defense_exists, no_slot, not_enough_examiners] }
 
     # ── Schémas : stages ──
 
