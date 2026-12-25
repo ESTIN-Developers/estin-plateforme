@@ -4,6 +4,14 @@ import { isAdmin, type Caller } from '../common/caller.js';
 import { Clock } from '../common/clock.js';
 import { assertUuid, forbidden, moduleError, notFound } from '../common/errors.js';
 import { PrismaService, type Tx } from '../database/prisma.service.js';
+import {
+  UNKNOWN_DEFENSE,
+  factsOf,
+  findDefense,
+  lockDefense,
+  type DefenseRow,
+} from '../defenses/defense-record.js';
+import { isExpectedAt } from '../defenses/conflict-rules.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { notify } from '../notifications/notifications.service.js';
 import { DocumentStorage } from '../storage/document-storage.js';
@@ -14,23 +22,7 @@ export interface DefenseReportView extends PdfVersionView {
   defenseId: string;
 }
 
-const WITH_PARTICIPANTS = {
-  assignment: { include: { subject: true } },
-  examiners: true,
-} as const satisfies Prisma.DefenseInclude;
-
-type DefenseRow = Prisma.DefenseGetPayload<{ include: typeof WITH_PARTICIPANTS }>;
-
-const UNKNOWN_DEFENSE = "Cette soutenance n'existe pas.";
 const UNKNOWN_REPORT = "Ce rapport n'existe pas.";
-
-const canSee = (caller: Caller, defense: DefenseRow) =>
-  isAdmin(caller) ||
-  [
-    defense.assignment.studentId,
-    defense.assignment.subject.supervisorId,
-    ...defense.examiners.map((examiner) => examiner.teacherId),
-  ].includes(caller.personId);
 
 /** Seul le président de ce jury dépose, une fois la soutenance tenue et avant son archivage. */
 function assertCanUpload(caller: Caller, defense: DefenseRow): void {
@@ -51,13 +43,6 @@ const toReportView = (row: Prisma.DefenseReportVersionGetPayload<object>): Defen
   ...toPdfVersionView(row),
   defenseId: row.defenseId,
 });
-
-async function lockDefense(tx: Tx, id: string): Promise<DefenseRow> {
-  await tx.$executeRaw`SELECT 1 FROM pfe_stages.defenses WHERE id = ${id}::uuid FOR UPDATE`;
-  const defense = await tx.defense.findUnique({ where: { id }, include: WITH_PARTICIPANTS });
-  if (!defense) throw notFound(UNKNOWN_DEFENSE);
-  return defense;
-}
 
 /**
  * Rapport (PV) de soutenance (PFE-29) : le président du jury le dépose, chaque dépôt est une
@@ -172,12 +157,10 @@ export class DefenseReportsService {
 
   /** La soutenance d'autrui répond 404. */
   private async visibleDefense(caller: Caller, id: string): Promise<DefenseRow> {
-    assertUuid(id, UNKNOWN_DEFENSE);
-    const defense = await this.prisma.defense.findUnique({
-      where: { id },
-      include: WITH_PARTICIPANTS,
-    });
-    if (!defense || !canSee(caller, defense)) throw notFound(UNKNOWN_DEFENSE);
+    const defense = await findDefense(this.prisma, id);
+    if (!isAdmin(caller) && !isExpectedAt(factsOf(defense), caller.personId)) {
+      throw notFound(UNKNOWN_DEFENSE);
+    }
     return defense;
   }
 }
