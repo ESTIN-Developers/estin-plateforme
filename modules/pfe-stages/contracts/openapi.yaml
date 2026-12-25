@@ -277,6 +277,241 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
   # ── Routes : candidatures et affectations ──
+  /api/v1/pfe-stages/applications:
+    get:
+      operationId: listApplications
+      summary: Candidatures visibles par l'appelant
+      description: |
+        Étudiant : les siennes, toutes années. Enseignant : celles de ses sujets de l'année en cours.
+        Scolarité : toutes celles de l'année en cours. De la plus récente à la plus ancienne.
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ApplicationStatus' } }
+        - { name: subjectId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createApplication
+      summary: Candidate à un sujet validé avec un message de motivation ; l'encadrant est prévenu
+      description: |
+        404 si le sujet n'est pas publié, date d'une autre année ou n'est pas ouvert à la spécialité de
+        l'étudiant. 409 `PFE_STAGES_SUBJECT_CLOSED` (sujet complet),
+        `PFE_STAGES_STUDENT_ALREADY_ASSIGNED`, `PFE_STAGES_APPLICATION_LIMIT_REACHED` ou
+        `PFE_STAGES_APPLICATION_EXISTS` (une seule candidature par sujet, retirées comprises).
+      x-roles: [student]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationRequest' }
+      responses:
+        '201':
+          description: Candidature en attente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/applications/settings:
+    get:
+      operationId: getApplicationSettings
+      summary: Limite de candidatures par étudiant
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationSettings' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: saveApplicationSettings
+      summary: Fixe ou retire la limite de candidatures en attente par étudiant
+      description: Les candidatures déjà envoyées sont conservées.
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationSettings' }
+      responses:
+        '200':
+          description: Réglage enregistré.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationSettings' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/applications/{id}:
+    get:
+      operationId: getApplication
+      summary: Une candidature, pour son étudiant, l'encadrant du sujet et la scolarité
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/applications/{id}/withdrawal:
+    post:
+      operationId: withdrawApplication
+      summary: Retire sa candidature en attente
+      description: 409 `PFE_STAGES_APPLICATION_STATUS_INVALID` si elle n'est plus en attente.
+      x-roles: [student]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Candidature retirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/applications/{id}/rejection:
+    post:
+      operationId: rejectApplication
+      summary: L'encadrant refuse une candidature en attente ; l'étudiant est prévenu
+      description: 409 `PFE_STAGES_APPLICATION_STATUS_INVALID` si elle n'est plus en attente.
+      x-roles: [teacher, department-head]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationRejection' }
+      responses:
+        '200':
+          description: Candidature refusée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/assignments:
+    get:
+      operationId: listAssignments
+      summary: Affectations visibles par l'appelant
+      description: |
+        Étudiant : les siennes, annulées comprises. Enseignant : ses étudiants de l'année en cours.
+        Scolarité : toutes celles de l'année en cours. Hors étudiant, les annulées demandent
+        `includeCancelled=true`.
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { name: includeCancelled, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssignmentList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createAssignment
+      summary: L'encadrant accepte une candidature et affecte l'étudiant
+      description: |
+        En une transaction : la candidature est acceptée, les autres candidatures en attente de
+        l'étudiant sont refusées (`student_assigned`) ; un sujet qui atteint sa capacité se ferme et ses
+        candidatures en attente sont refusées (`subject_full`). 409
+        `PFE_STAGES_APPLICATION_STATUS_INVALID`, `PFE_STAGES_STUDENT_ALREADY_ASSIGNED`,
+        `PFE_STAGES_SUBJECT_CAPACITY_REACHED` ou `PFE_STAGES_SUBJECT_STATUS_INVALID`.
+      x-roles: [teacher, department-head]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssignmentRequest' }
+      responses:
+        '201':
+          description: Affectation créée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assignment' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/assignments/{id}/cancellation:
+    post:
+      operationId: cancelAssignment
+      summary: La scolarité annule une affectation ; un sujet complet se rouvre
+      description: |
+        409 `PFE_STAGES_ASSIGNMENT_STATUS_INVALID` si elle est déjà annulée,
+        `PFE_STAGES_DEFENSE_SCHEDULED` tant que la soutenance est programmée.
+      x-roles: [administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssignmentCancellation' }
+      responses:
+        '200':
+          description: Affectation annulée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assignment' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/assignments/{id}/change:
+    post:
+      operationId: changeAssignment
+      summary: La scolarité déplace un étudiant vers un autre sujet validé
+      description: |
+        L'affectation est annulée et conservée, une nouvelle est créée et rendue. 409 comme pour
+        l'annulation, plus `PFE_STAGES_SUBJECT_CAPACITY_REACHED` ou `PFE_STAGES_SUBJECT_STATUS_INVALID`
+        sur le nouveau sujet.
+      x-roles: [administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssignmentChange' }
+      responses:
+        '200':
+          description: Nouvelle affectation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assignment' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
 
   # ── Routes : pièces du dossier et rapports ──
 
@@ -468,6 +703,135 @@ components:
               createdAt: { type: string, format: date-time }
 
     # ── Schémas : candidatures et affectations ──
+    ApplicationStatus:
+      description: pending → accepted | rejected | withdrawn.
+      type: string
+      enum: [pending, accepted, rejected, withdrawn]
+    Application:
+      type: object
+      required:
+        [
+          id,
+          subjectId,
+          subjectTitle,
+          subjectStatus,
+          supervisorId,
+          studentId,
+          motivation,
+          status,
+          reason,
+          autoReason,
+          decidedAt,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        subjectId: { type: string, format: uuid }
+        subjectTitle: { type: string }
+        subjectStatus: { $ref: '#/components/schemas/SubjectStatus' }
+        supervisorId: { type: string, examples: [ens-0010] }
+        studentId: { type: string, examples: [etu-0083] }
+        motivation: { type: string }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        reason: { type: [string, 'null'], description: Texte de l'enseignant qui a refusé. }
+        autoReason:
+          description: Refus décidé par le système.
+          oneOf: [{ type: string, enum: [student_assigned, subject_full] }, { type: 'null' }]
+        decidedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Acceptation ou refus ; absent en attente et après un retrait.
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ApplicationList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Application' } }
+    ApplicationRequest:
+      type: object
+      additionalProperties: false
+      required: [subjectId, motivation]
+      properties:
+        subjectId: { type: string, format: uuid }
+        motivation: { type: string, minLength: 30, maxLength: 2000 }
+    ApplicationRejection:
+      type: object
+      additionalProperties: false
+      properties:
+        reason: { type: string, maxLength: 2000 }
+    ApplicationSettings:
+      type: object
+      additionalProperties: false
+      required: [maxApplications]
+      properties:
+        maxApplications:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 20
+          description: Candidatures en attente permises par étudiant ; null retire la limite.
+    Assignment:
+      type: object
+      required:
+        [
+          id,
+          studentId,
+          subjectId,
+          subjectTitle,
+          supervisorId,
+          academicYear,
+          applicationId,
+          status,
+          assignedBy,
+          reason,
+          cancelledBy,
+          cancelledAt,
+          createdAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        studentId: { type: string, examples: [etu-0083] }
+        subjectId: { type: string, format: uuid }
+        subjectTitle: { type: string }
+        supervisorId: { type: string, examples: [ens-0010] }
+        academicYear: { type: string, examples: [2026-2027] }
+        applicationId:
+          type: [string, 'null']
+          format: uuid
+          description: Candidature acceptée ; null après un changement par la scolarité.
+        status: { type: string, enum: [active, cancelled] }
+        assignedBy: { type: string }
+        reason:
+          type: [string, 'null']
+          description: Motif du changement qui l'a créée, ou de son annulation.
+        cancelledBy: { type: [string, 'null'] }
+        cancelledAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time, description: Date de l'affectation. }
+    AssignmentList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Assignment' } }
+    AssignmentRequest:
+      type: object
+      additionalProperties: false
+      required: [applicationId]
+      properties:
+        applicationId: { type: string, format: uuid }
+    AssignmentCancellation:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 10, maxLength: 2000 }
+    AssignmentChange:
+      type: object
+      additionalProperties: false
+      required: [subjectId, reason]
+      properties:
+        subjectId: { type: string, format: uuid }
+        reason: { type: string, minLength: 10, maxLength: 2000 }
 
     # ── Schémas : pièces du dossier et rapports ──
 

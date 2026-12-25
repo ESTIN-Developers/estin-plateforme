@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ApplicationsController } from './applications.controller.js';
+import { ApplicationsService } from './applications.service.js';
 
-@Module({})
+@Module({ controllers: [ApplicationsController], providers: [ApplicationsService] })
 export class ApplicationsModule {}
