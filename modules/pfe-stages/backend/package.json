@@ -18,7 +18,8 @@
     "test": "vitest run",
     "test:db": "vitest run --config vitest.db.config.ts",
     "prisma:generate": "prisma generate",
-    "db:migrate": "prisma migrate deploy"
+    "db:migrate": "prisma migrate deploy",
+    "demo": "node scripts/demo.mjs"
   },
   "dependencies": {
     "@estin/core-data-contracts": "workspace:*",
