@@ -927,6 +927,142 @@ paths:
         '409': { $ref: '#/components/responses/Error' }
 
   # ── Routes : stages ──
+  /api/v1/pfe-stages/internships:
+    get:
+      operationId: listInternships
+      summary: Déclarations de stage visibles par l'appelant
+      description: |
+        Scolarité : l'année demandée, les déclarations en attente d'abord (de la plus ancienne à la
+        plus récente) puis les autres. Enseignant : les stages des PFE de l'année en cours qu'il
+        encadre, tant que l'affectation est active. Étudiant : les siennes, toutes années. Hors ces
+        deux cas d'ordre, de la plus récente à la plus ancienne.
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/InternshipStatus' } }
+        - name: academicYear
+          in: query
+          description: Pour la scolarité ; année en cours par défaut, `all` pour toutes.
+          schema: { type: string, pattern: '^(all|[0-9]{4}-[0-9]{4})$' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InternshipList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: declareInternship
+      summary: Déclare l'organisme d'accueil de son stage de PFE
+      description: |
+        Le sujet, l'encadrant et l'année viennent de l'affectation active ;
+        409 `PFE_STAGES_INTERNSHIP_ASSIGNMENT_REQUIRED` sans elle.
+        409 `PFE_STAGES_INTERNSHIP_ALREADY_DECLARED` si le PFE a déjà une déclaration en attente ou
+        validée : un seul stage par PFE (convention, art. 10).
+      x-roles: [student]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InternshipContent' }
+      responses:
+        '201':
+          description: Déclaration envoyée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Internship' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/internships/{id}:
+    get:
+      operationId: getInternship
+      summary: Une déclaration de stage
+      description: |
+        Pour son auteur, la scolarité et l'encadrant du PFE (année en cours, affectation active) ;
+        404 pour les autres.
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Internship' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: updateInternship
+      summary: Corrige sa déclaration en attente
+      description: '409 `PFE_STAGES_INTERNSHIP_STATUS_INVALID` une fois décidée ou retirée.'
+      x-roles: [student]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InternshipContent' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Internship' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/internships/{id}/withdrawal:
+    post:
+      operationId: withdrawInternship
+      summary: Retire sa déclaration en attente
+      description: '409 `PFE_STAGES_INTERNSHIP_STATUS_INVALID` une fois décidée ou retirée.'
+      x-roles: [student]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Internship' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/internships/{id}/decision:
+    post:
+      operationId: decideInternship
+      summary: Valide ou refuse une déclaration en attente ; l'étudiant est prévenu
+      description: |
+        Un refus exige un motif. Valider un stage à l'étranger exige `partnershipConfirmed: true`,
+        sinon 409 `PFE_STAGES_INTERNSHIP_PARTNERSHIP_REQUIRED` (convention, art. 2).
+        409 `PFE_STAGES_INTERNSHIP_STATUS_INVALID` si la déclaration n'est plus en attente.
+      x-roles: [administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InternshipDecision' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Internship' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
 
   # ── Routes : suivi, exports, relances et archives ──
 
@@ -1508,5 +1644,153 @@ components:
           { type: string, enum: [file_incomplete, defense_exists, no_slot, not_enough_examiners] }
 
     # ── Schémas : stages ──
+    InternshipStatus:
+      description: submitted → approved | rejected (scolarité) ; submitted → withdrawn (étudiant).
+      type: string
+      enum: [submitted, approved, rejected, withdrawn]
+    InternshipContent:
+      description: Les blancs de la convention de stage que la plateforme ne connaît pas.
+      type: object
+      additionalProperties: false
+      required:
+        [
+          organizationName,
+          organizationAddress,
+          representativeName,
+          coSupervisorName,
+          coSupervisorEmail,
+          topic,
+          workProgram,
+          startsOn,
+          endsOn,
+        ]
+      properties:
+        organizationName: { type: string, minLength: 2, maxLength: 200 }
+        organizationAddress: { type: string, minLength: 5, maxLength: 500 }
+        organizationCountry:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          default: DZ
+          description: Code ISO 3166-1 alpha-2 ; hors DZ, un accord de partenariat est exigé.
+        representativeName: { type: string, minLength: 2, maxLength: 200 }
+        organizationPhone:
+          { type: string, maxLength: 30, pattern: '^$|^[0-9+ ().-]{6,30}$', default: '' }
+        organizationEmail: { type: string, maxLength: 254, default: '' }
+        coSupervisorName:
+          type: string
+          minLength: 2
+          maxLength: 120
+          description: Co-encadrant désigné par l'organisme (convention, art. 5).
+        coSupervisorPosition: { type: string, maxLength: 120, default: '' }
+        coSupervisorEmail: { type: string, format: email, maxLength: 254 }
+        coSupervisorPhone:
+          { type: string, maxLength: 30, pattern: '^$|^[0-9+ ().-]{6,30}$', default: '' }
+        topic: { type: string, minLength: 5, maxLength: 200 }
+        workProgram: { type: string, minLength: 20, maxLength: 3000 }
+        startsOn: { type: string, format: date }
+        endsOn:
+          type: string
+          format: date
+          description: |
+            Dernier jour, inclus. Le stage dure de quatre à six mois : le lendemain de `endsOn` tombe
+            entre `startsOn` plus quatre et plus six mois, comptés comme `date + interval` de
+            PostgreSQL (du 1er février au 31 mai, quatre mois).
+        confidentialReport:
+          type: boolean
+          default: false
+          description: Rapport ouvert aux seuls enseignants de l'ESTIN pour l'évaluation (art. 9).
+    Internship:
+      type: object
+      required:
+        [
+          id,
+          studentId,
+          assignmentId,
+          subjectId,
+          subjectTitle,
+          supervisorId,
+          academicYear,
+          status,
+          organizationName,
+          organizationAddress,
+          organizationCountry,
+          representativeName,
+          organizationPhone,
+          organizationEmail,
+          coSupervisorName,
+          coSupervisorPosition,
+          coSupervisorEmail,
+          coSupervisorPhone,
+          topic,
+          workProgram,
+          startsOn,
+          endsOn,
+          confidentialReport,
+          partnershipConfirmed,
+          specialty,
+          reason,
+          decidedBy,
+          decidedAt,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        studentId: { type: string, examples: [etu-0083] }
+        assignmentId: { type: string, format: uuid }
+        subjectId: { type: string, format: uuid }
+        subjectTitle: { type: string }
+        supervisorId: { type: string, description: Encadrant de l'ESTIN., examples: [ens-0010] }
+        academicYear: { type: string, description: Année du sujet de PFE., examples: [2026-2027] }
+        status: { $ref: '#/components/schemas/InternshipStatus' }
+        organizationName: { type: string }
+        organizationAddress: { type: string }
+        organizationCountry: { type: string }
+        representativeName: { type: string }
+        organizationPhone: { type: string }
+        organizationEmail: { type: string }
+        coSupervisorName: { type: string }
+        coSupervisorPosition: { type: string }
+        coSupervisorEmail: { type: string }
+        coSupervisorPhone: { type: string }
+        topic: { type: string }
+        workProgram: { type: string }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        confidentialReport: { type: boolean }
+        partnershipConfirmed:
+          type: [boolean, 'null']
+          description: "`true` pour un stage à l'étranger validé, `null` sinon."
+        specialty:
+          description: |
+            Spécialité de l'étudiant, imprimée sur la convention ; lue dans le référentiel à chaque
+            demande. `null` s'il ne la désigne pas ou ne répond pas : la ligne se remplit à la main.
+          oneOf: [{ $ref: '#/components/schemas/Specialty' }, { type: 'null' }]
+        reason: { type: [string, 'null'], description: Motif d'un refus. }
+        decidedBy: { type: [string, 'null'] }
+        decidedAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    InternshipList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Internship' } }
+    InternshipDecision:
+      type: object
+      additionalProperties: false
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approval, rejection] }
+        reason:
+          {
+            type: string,
+            minLength: 10,
+            maxLength: 2000,
+            description: 'Obligatoire pour refuser, ignoré pour valider.',
+          }
+        partnershipConfirmed:
+          type: boolean
+          description: Accord de partenariat signé ; exigé pour valider un stage à l'étranger.
 
     # ── Schémas : suivi, exports, relances et archives ──
