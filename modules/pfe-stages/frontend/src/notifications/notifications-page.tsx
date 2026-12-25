@@ -91,7 +91,7 @@ function Entries({ session, data, reload }: { session: Session; data: Inbox; rel
                 </p>
                 {!notification.read && (
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     size="sm"
                     aria-describedby={id}
                     loading={marking.pending && target === notification.id}

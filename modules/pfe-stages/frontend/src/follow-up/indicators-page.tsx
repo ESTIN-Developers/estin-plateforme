@@ -2,17 +2,12 @@
 
 import { Fragment, useState, type ReactNode } from 'react';
 import { Button, PageHeader } from '@estin/shell-ui';
-import { APPLICATION_STATUS_LABELS } from '../applications/labels';
-import type { ApplicationStatus } from '../applications/types';
-import { STATUS_LABELS as DEFENSE_LABELS } from '../defenses/labels';
-import type { DefenseStatus } from '../defenses/types';
 import { DOCUMENTS, DOCUMENT_TYPES } from '../files/labels';
 import { formatDateTime } from '../lib/format';
 import { apiPath, pagePath } from '../lib/paths';
 import { isAdmin } from '../lib/session';
 import { useApi } from '../lib/use-api';
-import { SPECIALTY_LABELS, STATUS_LABELS as SUBJECT_LABELS, optionsOf } from '../subjects/labels';
-import type { SubjectStatus } from '../subjects/types';
+import { SPECIALTY_LABELS, optionsOf } from '../subjects/labels';
 import { Loaded } from '../ui/page-states';
 import { Screen } from '../ui/screen';
 import { Select } from '../ui/select';
@@ -55,39 +50,30 @@ function Figures({
 }
 
 /** Les statuts que la scolarité ne traite pas n'ont pas de lien. */
-function subjectFigures({ subjects }: Indicators): Figure[] {
-  const { byStatus } = subjects;
-  const status = (key: SubjectStatus): Figure => ({
-    label: SUBJECT_LABELS[key].label,
-    value: byStatus[key],
-  });
-  return [
-    {
-      label: 'En attente de votre décision',
-      value: byStatus.submitted + byStatus.in_review,
-      to: '/sujets',
-    },
-    status('approved'),
-    status('closed'),
-    status('changes_requested'),
-    status('rejected'),
-    status('draft'),
-    {
-      label: 'Places prises',
-      value: `${subjects.placesTaken} sur ${subjects.capacity}`,
-      to: '/affectations',
-    },
-    { label: 'Sans candidature', value: subjects.withoutApplication, to: '/suivi/sujets' },
-    { label: 'Sans affectation', value: subjects.withoutAssignment, to: '/suivi/sujets' },
-  ];
-}
+const subjectFigures = ({
+  subjects: { byStatus, placesTaken, capacity, withoutApplication, withoutAssignment },
+}: Indicators): Figure[] => [
+  {
+    label: 'En attente de votre décision',
+    value: byStatus.submitted + byStatus.in_review,
+    to: '/sujets',
+  },
+  { label: 'Validés', value: byStatus.approved },
+  { label: 'Complets', value: byStatus.closed },
+  { label: 'À modifier', value: byStatus.changes_requested },
+  { label: 'Refusés', value: byStatus.rejected },
+  { label: 'Brouillons', value: byStatus.draft },
+  { label: 'Places prises', value: `${placesTaken} sur ${capacity}`, to: '/affectations' },
+  { label: 'Sans candidature', value: withoutApplication, to: '/suivi/sujets' },
+  { label: 'Sans affectation', value: withoutAssignment, to: '/suivi/sujets' },
+];
 
-const applicationFigures = ({ applications }: Indicators): Figure[] =>
-  Object.entries(APPLICATION_STATUS_LABELS).map(([status, { label }]) => ({
-    label,
-    value: applications.byStatus[status as ApplicationStatus],
-    to: status === 'pending' ? '/candidatures' : undefined,
-  }));
+const applicationFigures = ({ applications: { byStatus } }: Indicators): Figure[] => [
+  { label: 'En attente', value: byStatus.pending, to: '/candidatures' },
+  { label: 'Acceptées', value: byStatus.accepted },
+  { label: 'Refusées', value: byStatus.rejected },
+  { label: 'Retirées', value: byStatus.withdrawn },
+];
 
 const studentFigures = ({ students }: Indicators): Figure[] => [
   { label: 'Candidats', value: students.applicants, to: '/candidatures' },
@@ -105,12 +91,12 @@ const fileFigures = ({ files, defenses }: Indicators): Figure[] => [
   { label: 'Complets à programmer', value: defenses.toSchedule, to: '/dossiers' },
 ];
 
-const defenseFigures = ({ defenses }: Indicators): Figure[] => [
-  ...Object.entries(DEFENSE_LABELS).map(([status, { label }]) => ({
-    label,
-    value: defenses.byStatus[status as DefenseStatus],
-  })),
-  { label: 'À venir', value: defenses.upcoming, to: '/soutenances' },
+const defenseFigures = ({ defenses: { byStatus, upcoming } }: Indicators): Figure[] => [
+  { label: 'À venir', value: upcoming, to: '/soutenances' },
+  { label: 'Programmées', value: byStatus.scheduled },
+  { label: 'Tenues, rapport attendu', value: byStatus.held },
+  { label: 'Rapport déposé', value: byStatus.report_submitted },
+  { label: 'Archivées', value: byStatus.archived },
 ];
 
 function Dashboard() {

@@ -170,13 +170,17 @@ function Lines({
                     </p>
                   )),
               },
-              {
-                key: 'result',
-                header: 'Résultat',
-                render: (line) => (
-                  <Result session={session} outcome={outcomes[line.assignmentId]} />
-                ),
-              },
+              ...(Object.keys(outcomes).length > 0
+                ? [
+                    {
+                      key: 'result',
+                      header: 'Résultat',
+                      render: (line: ProposedDefense) => (
+                        <Result session={session} outcome={outcomes[line.assignmentId]} />
+                      ),
+                    },
+                  ]
+                : []),
             ]}
           />
           <p>

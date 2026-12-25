@@ -75,7 +75,7 @@ function SlotForm({ rooms, onCreated }: { rooms: Room[]; onCreated: () => void }
             error={date ? undefined : startError}
           />
           <TextField
-            label="Début (heure d’Alger)"
+            label="Début"
             name="startsAt"
             type="time"
             required
@@ -155,7 +155,7 @@ function SlotTable({
             render: (slot) =>
               !slot.defenseId && (
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
                   aria-label={`Supprimer la plage du ${describe(slot)}`}
                   onClick={() => setDoomed(slot)}
@@ -198,6 +198,7 @@ export function SlotSection({ session }: { session: Session }) {
   return (
     <section className={styles.section}>
       <h2>Plages de soutenance</h2>
+      <p className={styles.muted}>Les heures sont celles d’Alger.</p>
       <Loaded resource={rooms}>{(all) => <SlotForm rooms={all} onCreated={slots.reload} />}</Loaded>
       <Loaded resource={slots}>
         {({ items }) => <SlotTable session={session} slots={items} onDeleted={slots.reload} />}

@@ -165,7 +165,7 @@ function Summary({ session, rows }: { session: Session; rows: SummaryRow[] }) {
                 {row.fileStatus === 'incomplete' && (
                   <p className={styles.text}>
                     <Button
-                      variant="ghost"
+                      variant="secondary"
                       size="sm"
                       aria-label={`Relancer pour le dossier de ${name(row.studentId)}`}
                       onClick={() =>

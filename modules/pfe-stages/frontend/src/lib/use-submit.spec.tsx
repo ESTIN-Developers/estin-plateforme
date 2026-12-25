@@ -33,6 +33,7 @@ describe('useSubmit', () => {
     send();
     await screen.findByText('Titre trop court.');
     expect(screen.getByText('Indiquez le lieu.')).toBeTruthy();
+    expect(screen.getByText('Corrigez les champs signalés.')).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Titre')));
   });
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
-import type { ApiClientError } from '@estin/shell-ui';
+import { ApiClientError } from '@estin/shell-ui';
 import { toApiError } from './use-api';
 
 export interface Submission {
@@ -26,6 +26,14 @@ function fieldsOf(error: ApiClientError | undefined): FieldMessage[] {
   return detail?.fields ?? [];
 }
 
+/** Le message commun de `VALIDATION_FAILED` parle de la requête : ici, on renvoie aux champs. */
+function toSubmitError(failure: unknown): ApiClientError {
+  const error = toApiError(failure);
+  if (fieldsOf(error).length === 0) return error;
+  const { status, code, detail } = error;
+  return new ApiClientError(status, { code, message: 'Corrigez les champs signalés.', detail });
+}
+
 /** Envoi d'un formulaire (voir `ui/form`) ou d'une action à l'API. */
 export function useSubmit(): Submission {
   const running = useRef(false);
@@ -41,7 +49,7 @@ export function useSubmit(): Submission {
     try {
       outcome = { result: await action() };
     } catch (failure) {
-      setError(toApiError(failure));
+      setError(toSubmitError(failure));
     }
     running.current = false;
     setPending(false);
