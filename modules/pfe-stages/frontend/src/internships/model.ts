@@ -57,7 +57,7 @@ export function durationInMonths(startsOn: string, endsOn: string): number {
 }
 
 /** Un seul stage par PFE (convention, art. 10) : une déclaration refusée ou retirée ne compte pas. */
-const isOpen = (status: InternshipStatus) => status === 'submitted' || status === 'approved';
+export const isOpen = (status: InternshipStatus) => status === 'submitted' || status === 'approved';
 
 /** L'affectation active de l'étudiant et la déclaration qui l'occupe déjà. */
 export function declarationState(assignments: Assignment[], internships: Internship[]) {

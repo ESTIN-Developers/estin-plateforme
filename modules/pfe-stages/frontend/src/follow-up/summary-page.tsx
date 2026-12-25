@@ -115,7 +115,7 @@ function Summary({ session, rows }: { session: Session; rows: SummaryRow[] }) {
           { value: 'no', label: 'Non programmée' },
         ])}
       </div>
-      <p role="status" className={styles.muted}>
+      <p role="status" className={styles.count}>
         {countOf(shown.length, 'affectation')}
       </p>
       <ExportButton session={session} rows={shown} />

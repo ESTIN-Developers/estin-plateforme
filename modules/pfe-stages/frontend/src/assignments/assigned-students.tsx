@@ -92,7 +92,7 @@ export function AssignedStudents({
         checked={withCancelled}
         onChange={(event) => setWithCancelled(event.target.checked)}
       />
-      <p role="status" className={styles.muted}>
+      <p role="status" className={styles.count}>
         {countOf(active.length, 'étudiant affecté', 'étudiants affectés')}
       </p>
       <DataTable

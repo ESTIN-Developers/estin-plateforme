@@ -31,7 +31,7 @@ function YearApplications({
   return (
     <>
       {fields}
-      <p role="status" className={styles.muted}>
+      <p role="status" className={styles.count}>
         {countOf(rows.length, 'candidature')}
       </p>
       <DataTable

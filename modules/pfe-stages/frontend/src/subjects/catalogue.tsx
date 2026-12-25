@@ -98,7 +98,7 @@ function Results({ session, subjects }: { session: Session; subjects: Subject[] 
           options={[{ value: '', label: 'Tous les encadrants' }, ...supervisors]}
         />
       </form>
-      <p role="status" className={styles.muted}>
+      <p role="status" className={styles.count}>
         {countOf(found.length, 'sujet')}
       </p>
       <DataTable

@@ -63,7 +63,7 @@ function WatchList({ session, subjects }: { session: Session; subjects: WatchedS
           options={[{ value: '', label: 'Toutes les spécialités' }, ...optionsOf(SPECIALTY_LABELS)]}
         />
       </div>
-      <p role="status" className={styles.muted}>
+      <p role="status" className={styles.count}>
         {countOf(rows.length, 'sujet')}
       </p>
       <DataTable

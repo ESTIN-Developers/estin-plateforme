@@ -69,7 +69,9 @@ describe('journal', () => {
 
   it('ne mène pas à une soutenance déprogrammée', async () => {
     open();
-    const sentence = await screen.findByText('La scolarité a déprogrammé la soutenance de Karim Ouali.');
+    const sentence = await screen.findByText(
+      'La scolarité a déprogrammé la soutenance de Karim Ouali.',
+    );
     expect(sentence.querySelector('a')).toBeNull();
   });
 

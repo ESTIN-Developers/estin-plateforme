@@ -28,7 +28,8 @@ const offered = () =>
   ACTIONS.filter(
     (name) => screen.queryByRole('button', { name }) ?? screen.queryByRole('link', { name }),
   );
-const shown = () => screen.findByRole('heading', { level: 1, name: 'Stage chez Soummam Logistique' });
+const shown = () =>
+  screen.findByRole('heading', { level: 1, name: 'Stage chez Soummam Logistique' });
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const inDialog = (name: string) =>
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name }));

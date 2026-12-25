@@ -1,43 +1,53 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { fakeApi, OFFICE, signedIn, STUDENT, TEACHER } from '../testing/fake-api';
+import { apiFailure, fakeApi, OFFICE, signedIn, STUDENT, TEACHER } from '../testing/fake-api';
 import { subject } from '../testing/subject';
 import { HomePage } from './home-page';
 
-const list = {
-  items: [
-    subject({ id: 'a', status: 'draft' }),
-    subject({ id: 'b', status: 'changes_requested' }),
-    subject({ id: 'c', status: 'submitted' }),
-  ],
-};
+const API = 'GET /api/v1/pfe-stages';
+const none = { items: [] };
+const routes = (...paths: string[]) => Object.fromEntries(paths.map((path) => [API + path, none]));
+
+const STUDENT_READS = routes('/applications', '/files', '/internships', '/defenses');
+const TEACHER_READS = routes('/applications?status=pending', '/subjects', '/files', '/defenses');
+const OFFICE_READS = routes('/subjects', '/internships?status=submitted', '/files', '/defenses');
 
 describe('accueil du module', () => {
-  it('étudiant : invite à parcourir les sujets, sans lire la liste des sujets', async () => {
-    const calls = fakeApi(signedIn(STUDENT));
+  it('étudiant : mène au choix d’un sujet', async () => {
+    fakeApi({ ...signedIn(STUDENT), ...STUDENT_READS });
     render(<HomePage />);
-    expect(await screen.findByRole('link', { name: 'Voir les sujets' })).toBeTruthy();
-    expect(calls.map((call) => call.route)).not.toContain('GET /api/v1/pfe-stages/subjects');
+    const link = await screen.findByRole('link', { name: 'Choisir un sujet' });
+    expect(link.getAttribute('href')).toBe('/pfe-stages/sujets');
   });
 
-  it('enseignant : ce qu’il reste à faire et son quota', async () => {
+  it('enseignant : ses tâches, puis ses avis non lus', async () => {
     fakeApi({
       ...signedIn(TEACHER, 2),
-      'GET /api/v1/pfe-stages/subjects': list,
-      'GET /api/v1/pfe-stages/subjects/quota': { academicYear: '2026-2027', used: 2, limit: 3 },
+      ...TEACHER_READS,
+      [`${API}/subjects`]: { items: [subject({ status: 'draft' })] },
     });
     render(<HomePage />);
-    expect(await screen.findByText('1 sujet à corriger puis soumettre à nouveau.')).toBeTruthy();
-    expect(screen.getByText('1 brouillon à terminer et soumettre.')).toBeTruthy();
-    expect(screen.getByText('1 sujet en attente de la scolarité.')).toBeTruthy();
-    expect(screen.getByText('Sujets soumis cette année : 2 sur 3.')).toBeTruthy();
-    expect(await screen.findByRole('link', { name: '2 avis non lus' })).toBeTruthy();
+    const tasks = await screen.findAllByRole('listitem');
+    expect(tasks.map((task) => task.textContent)).toEqual([
+      '1 brouillon de sujet à terminer. Voir mes sujets',
+      '2 avis non lus. Lire mes avis',
+    ]);
   });
 
-  it('scolarité : nombre de sujets à décider', async () => {
-    fakeApi({ ...signedIn(OFFICE), 'GET /api/v1/pfe-stages/subjects': list });
+  it('dit quand rien n’attend', async () => {
+    fakeApi({ ...signedIn(OFFICE), ...OFFICE_READS });
     render(<HomePage />);
-    expect(await screen.findByText('Sujets en attente de votre décision : 1.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Examiner les sujets' })).toBeTruthy();
+    expect(await screen.findByText('Rien n’attend une action de votre part.')).toBeTruthy();
+  });
+
+  it('dit l’échec d’une lecture au lieu d’une liste incomplète', async () => {
+    fakeApi({
+      ...signedIn(OFFICE),
+      ...OFFICE_READS,
+      [`${API}/files`]: apiFailure(503, 'SERVICE_UNAVAILABLE', 'Indisponible.'),
+    });
+    render(<HomePage />);
+    expect(await screen.findByText('Indisponible.')).toBeTruthy();
+    expect(screen.queryByText(/Rien n’attend/)).toBeNull();
   });
 });

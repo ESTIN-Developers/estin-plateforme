@@ -65,7 +65,7 @@ function Sheet({ subject, supervisor }: { subject: Subject; supervisor: string }
         const value = subject[field];
         const text = Array.isArray(value) ? value.join(', ') : value;
         return (
-          <section key={field} className={styles.section}>
+          <section key={field} className={styles.panel}>
             <h2>{heading}</h2>
             <p className={text ? styles.text : styles.muted}>{text || 'Non renseigné'}</p>
           </section>

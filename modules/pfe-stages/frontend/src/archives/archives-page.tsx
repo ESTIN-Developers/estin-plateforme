@@ -64,7 +64,7 @@ function ArchiveTable({
   );
   return (
     <>
-      <p role="status" className={styles.muted}>
+      <p role="status" className={styles.count}>
         {countOf(archives.length, 'dossier archivé', 'dossiers archivés')}
       </p>
       <DataTable

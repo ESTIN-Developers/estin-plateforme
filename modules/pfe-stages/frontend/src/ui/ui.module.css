@@ -1,5 +1,10 @@
 /* Uniquement ce que le design system ne fournit pas encore, avec ses jetons. */
 
+/* Le design system laisse aux liens le bleu et le violet du navigateur. */
+.screen a:not([class]) {
+  color: var(--ds-color-primary);
+}
+
 .choices {
   border: 0;
   padding: 0;
@@ -106,11 +111,34 @@
   font-size: var(--ds-font-size-lg);
 }
 
+/* Blocs de contenu, sur le même fond que les tableaux. */
+.details,
+.list,
+.panel {
+  background: var(--ds-color-surface);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius);
+}
+.panel {
+  margin-bottom: var(--ds-space-4);
+  padding: var(--ds-space-4);
+}
+.panel h2 {
+  margin: 0 0 var(--ds-space-2);
+  font-size: var(--ds-font-size-lg);
+}
+.panel form {
+  margin-top: var(--ds-space-4);
+  padding-top: var(--ds-space-4);
+  border-top: 1px solid var(--ds-color-border);
+}
+
 .details {
   display: grid;
   grid-template-columns: minmax(8rem, max-content) 1fr;
-  gap: var(--ds-space-1) var(--ds-space-4);
+  gap: var(--ds-space-2) var(--ds-space-6);
   margin: 0 0 var(--ds-space-6);
+  padding: var(--ds-space-4);
 }
 .details dt {
   color: var(--ds-color-text-muted);
@@ -132,13 +160,16 @@
   font-size: var(--ds-font-size-sm);
 }
 
+.count {
+  margin: 0 0 var(--ds-space-2);
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-font-size-sm);
+}
+
 .list {
   list-style: none;
   margin: 0;
   padding: 0;
-  background: var(--ds-color-surface);
-  border: 1px solid var(--ds-color-border);
-  border-radius: var(--ds-radius);
 }
 .list li {
   padding: var(--ds-space-3) var(--ds-space-4);
@@ -146,6 +177,12 @@
 }
 .list li + li {
   border-top: 1px solid var(--ds-color-border);
+}
+.list .task {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ds-space-1) var(--ds-space-4);
 }
 
 .dialog {

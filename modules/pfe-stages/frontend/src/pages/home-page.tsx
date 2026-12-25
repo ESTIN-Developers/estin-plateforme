@@ -1,110 +1,98 @@
 'use client';
 
 import { PageHeader } from '@estin/shell-ui';
-import { PendingApplicationsTask } from '../applications/pending-task';
-import { DefenseTasks } from '../defenses/home-tasks';
-import { PendingInternships } from '../internships/home-task';
-import { countOf } from '../lib/format';
-import { apiPath, pagePath } from '../lib/paths';
-import { isAdmin, isStudent, isTeacher, type Session } from '../lib/session';
-import { useApi, type List } from '../lib/use-api';
-import { isPending } from '../subjects/rules';
-import type { Subject, SubjectQuota, SubjectStatus } from '../subjects/types';
-import { LinkButton } from '../ui/link-button';
+import type { Application } from '../applications/types';
+import type { Defense } from '../defenses/types';
+import type { PfeFile } from '../files/types';
+import type { Internship } from '../internships/types';
+import { combine } from '../lib/combine';
+import { apiPath } from '../lib/paths';
+import { isAdmin, isTeacher, type Session } from '../lib/session';
+import { useApi, type List, type Resource } from '../lib/use-api';
+import type { Subject } from '../subjects/types';
+import { EmptyState } from '../ui/empty-state';
 import { Loaded } from '../ui/page-states';
 import { Screen } from '../ui/screen';
+import { TaskList, type Task } from '../ui/task-list';
 import styles from '../ui/ui.module.css';
+import { inboxTasks, officeTasks, studentTasks, teacherTasks } from './home-tasks';
 
-function TeacherTasks() {
-  const subjects = useApi<List<Subject>>(apiPath('/subjects'));
-  const quota = useApi<SubjectQuota>(apiPath('/subjects/quota'));
+function ToDo<T>({
+  resource,
+  tasksOf,
+  unread,
+}: {
+  resource: Resource<T>;
+  tasksOf: (data: T) => Task[];
+  unread: number;
+}) {
   return (
-    <section className={styles.section}>
-      <h2>Vos sujets</h2>
-      <Loaded resource={quota}>
-        {({ used, limit }) => (
-          <Loaded resource={subjects}>
-            {({ items }) => {
-              const having = (...statuses: SubjectStatus[]) =>
-                items.filter((subject) => statuses.includes(subject.status)).length;
-              const returned = having('changes_requested');
-              const drafts = having('draft');
-              const pending = having('submitted', 'in_review');
-              return (
-                <ul>
-                  {returned > 0 && (
-                    <li>{countOf(returned, 'sujet')} à corriger puis soumettre à nouveau.</li>
-                  )}
-                  {drafts > 0 && <li>{countOf(drafts, 'brouillon')} à terminer et soumettre.</li>}
-                  {pending > 0 && <li>{countOf(pending, 'sujet')} en attente de la scolarité.</li>}
-                  <li>
-                    Sujets soumis cette année : {used} sur {limit}.
-                  </li>
-                </ul>
-              );
-            }}
-          </Loaded>
-        )}
-      </Loaded>
-      <LinkButton to="/sujets">Voir mes sujets</LinkButton>
-    </section>
+    <Loaded resource={resource}>
+      {(data) => {
+        const tasks = [...tasksOf(data), ...inboxTasks(unread)];
+        return tasks.length > 0 ? (
+          <TaskList tasks={tasks} />
+        ) : (
+          <EmptyState>Rien n’attend une action de votre part.</EmptyState>
+        );
+      }}
+    </Loaded>
   );
 }
 
-function OfficeTasks() {
-  const subjects = useApi<List<Subject>>(apiPath('/subjects'));
+function StudentHome({ unread }: { unread: number }) {
+  const resource = combine({
+    applications: useApi<List<Application>>(apiPath('/applications')),
+    files: useApi<List<PfeFile>>(apiPath('/files')),
+    internships: useApi<List<Internship>>(apiPath('/internships')),
+    defenses: useApi<List<Defense>>(apiPath('/defenses')),
+  });
+  return <ToDo resource={resource} tasksOf={studentTasks} unread={unread} />;
+}
+
+function TeacherHome({ personId, unread }: { personId: string; unread: number }) {
+  const resource = combine({
+    pendingApplications: useApi<List<Application>>(apiPath('/applications?status=pending')),
+    subjects: useApi<List<Subject>>(apiPath('/subjects')),
+    files: useApi<List<PfeFile>>(apiPath('/files')),
+    defenses: useApi<List<Defense>>(apiPath('/defenses')),
+  });
   return (
-    <section className={styles.section}>
-      <h2>À traiter</h2>
-      <Loaded resource={subjects}>
-        {({ items }) => {
-          const pending = items.filter((subject) => isPending(subject.status)).length;
-          return (
-            <p>
-              {pending === 0
-                ? 'Aucun sujet n’attend votre décision.'
-                : `Sujets en attente de votre décision : ${pending}.`}
-            </p>
-          );
-        }}
-      </Loaded>
-      <LinkButton to="/sujets">Examiner les sujets</LinkButton>
-    </section>
+    <ToDo resource={resource} tasksOf={(data) => teacherTasks(personId, data)} unread={unread} />
   );
 }
 
-function Tasks({ session, unreadCount }: { session: Session; unreadCount: number }) {
-  return (
-    <>
-      <PageHeader
-        title="PFE et stages"
-        description="Les projets de fin d’études, de la proposition des sujets à l’archivage."
-      />
-      {unreadCount > 0 && (
-        <p>
-          <a href={pagePath('/avis')}>{countOf(unreadCount, 'avis non lu', 'avis non lus')}</a>
-        </p>
-      )}
-      {isAdmin(session) && <OfficeTasks />}
-      {isTeacher(session) && <PendingApplicationsTask />}
-      {isAdmin(session) && <PendingInternships />}
-      {isTeacher(session) && <TeacherTasks />}
-      {isStudent(session) && (
-        <section className={styles.section}>
-          <h2>Choisir un sujet</h2>
-          <p>Consultez les sujets validés et ouverts à votre spécialité.</p>
-          <LinkButton to="/sujets">Voir les sujets</LinkButton>
-        </section>
-      )}
-      <DefenseTasks session={session} />
-    </>
-  );
+function OfficeHome({ unread }: { unread: number }) {
+  const resource = combine({
+    subjects: useApi<List<Subject>>(apiPath('/subjects')),
+    submittedInternships: useApi<List<Internship>>(apiPath('/internships?status=submitted')),
+    files: useApi<List<PfeFile>>(apiPath('/files')),
+    defenses: useApi<List<Defense>>(apiPath('/defenses')),
+  });
+  return <ToDo resource={resource} tasksOf={officeTasks} unread={unread} />;
+}
+
+function homeOf(session: Session, unread: number) {
+  if (isAdmin(session)) return <OfficeHome unread={unread} />;
+  if (isTeacher(session)) return <TeacherHome personId={session.personId} unread={unread} />;
+  return <StudentHome unread={unread} />;
 }
 
 export function HomePage() {
   return (
     <Screen section="">
-      {(session, inbox) => <Tasks session={session} unreadCount={inbox.data?.unreadCount ?? 0} />}
+      {(session, inbox) => (
+        <>
+          <PageHeader
+            title="PFE et stages"
+            description="Les projets de fin d’études, de la proposition des sujets à l’archivage."
+          />
+          <section className={styles.section}>
+            <h2>À faire</h2>
+            {homeOf(session, inbox.data?.unreadCount ?? 0)}
+          </section>
+        </>
+      )}
     </Screen>
   );
 }

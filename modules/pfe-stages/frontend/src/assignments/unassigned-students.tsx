@@ -89,7 +89,7 @@ export function UnassignedStudents({
         const rows = all.filter((student) => !assigned.has(student.id));
         return (
           <>
-            <p role="status" className={styles.muted}>
+            <p role="status" className={styles.count}>
               {countOf(rows.length, 'étudiant')} de {FINAL_YEAR} sans affectation, sur {all.length}{' '}
               inscrits
             </p>

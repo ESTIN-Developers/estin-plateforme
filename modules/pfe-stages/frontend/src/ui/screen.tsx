@@ -7,6 +7,7 @@ import { useApi, type Resource } from '../lib/use-api';
 import type { Inbox } from '../notifications/types';
 import { ModuleNav } from './module-nav';
 import { Forbidden, Loaded } from './page-states';
+import styles from './ui.module.css';
 
 const hasRole = (session: Session) => session.roles.length > 0;
 
@@ -29,11 +30,11 @@ export function Screen({
   const me = session.data;
   const inbox = useApi<Inbox>(me && hasRole(me) ? apiPath('/notifications') : null);
   return (
-    <>
+    <div className={styles.screen}>
       <ModuleNav session={me} current={section} unreadCount={inbox.data?.unreadCount ?? 0} />
       <Loaded resource={session}>
         {(person) => (allow(person) ? children(person, inbox) : <Forbidden />)}
       </Loaded>
-    </>
+    </div>
   );
 }

@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assignment } from '../testing/application';
 import { internship } from '../testing/internship';
-import {
-  COUNTRY_OPTIONS,
-  declarationState,
-  durationInMonths,
-  formatLongDay,
-} from './model';
+import { COUNTRY_OPTIONS, declarationState, durationInMonths, formatLongDay } from './model';
 
 describe('déclaration de stage : règles d’affichage', () => {
   it('propose l’Algérie d’abord, puis les pays par ordre alphabétique', () => {

@@ -24,7 +24,7 @@ export function ReportSection({
   const expected = status === 'held' || status === 'report_submitted';
   const base = apiPath(`/defenses/${defense.id}/reports`);
   return (
-    <section className={styles.section} aria-labelledby={headingId}>
+    <section className={styles.panel} aria-labelledby={headingId}>
       <h2 id={headingId}>Rapport de soutenance</h2>
       {report ? (
         <PdfVersions

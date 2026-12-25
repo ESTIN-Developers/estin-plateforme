@@ -57,7 +57,7 @@ function DocumentSection({
   const uploader = from === 'supervisor' ? file.supervisorId : file.studentId;
   const base = apiPath(`/files/${file.id}`);
   return (
-    <section className={styles.section} aria-labelledby={headingId}>
+    <section className={styles.panel} aria-labelledby={headingId}>
       <h2 id={headingId}>{title}</h2>
       <p className={styles.muted}>
         À déposer par {from === 'supervisor' ? 'l’encadrant' : 'l’étudiant'}.

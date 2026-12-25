@@ -262,7 +262,10 @@ async function play() {
   await uploadAll(complete);
   await internships.declare(
     student(85),
-    internship('Vision Systems', { organizationCountry: 'FR', organizationAddress: '12 rue de la République, Lyon' }),
+    internship('Vision Systems', {
+      organizationCountry: 'FR',
+      organizationAddress: '12 rue de la République, Lyon',
+    }),
   );
 
   const planned = await assigned(
@@ -276,7 +279,10 @@ async function play() {
     ),
   );
   await uploadAll(planned);
-  const { id: declaration } = await internships.declare(student(91), internship('Soummam Logistique'));
+  const { id: declaration } = await internships.declare(
+    student(91),
+    internship('Soummam Logistique'),
+  );
   await internships.decide(office, declaration, { decision: 'approval' });
   await schedule(planned, await openSlot('sal-amphi-a', at(20, 9)), teacher(17), teacher(10));
 
