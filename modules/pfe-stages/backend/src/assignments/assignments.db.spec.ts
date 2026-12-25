@@ -390,6 +390,14 @@ describe('changement par la scolarité', () => {
     );
   });
 
+  it('refuse un sujet d’une autre année : l’affectation reste', async () => {
+    const { id } = await assign((await subject()).id);
+    const response = await change(id, (await subject({ academicYear: '2025-2026' })).id);
+    expect(response.status).toBe(422);
+    expect(response.body.detail.fields).toMatchObject([{ path: 'subjectId' }]);
+    expect(await test.prisma.assignment.findMany()).toMatchObject([{ id, status: 'active' }]);
+  });
+
   it('une soutenance programmée bloque l’annulation comme le changement', async () => {
     const { id } = await assign((await subject()).id);
     await scheduleDefense(id);

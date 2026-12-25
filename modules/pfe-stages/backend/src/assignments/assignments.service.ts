@@ -259,7 +259,7 @@ export class AssignmentsService {
   }
 
   /**
-   * La scolarité déplace un étudiant vers un autre sujet validé. L'ancienne affectation est annulée
+   * La scolarité déplace un étudiant vers un autre sujet validé de la même année. L'ancienne affectation est annulée
    * et conservée ; la capacité du nouveau sujet s'applique. L'étudiant est prévenu.
    */
   async change(caller: Caller, id: string, body: unknown): Promise<AssignmentView> {
@@ -277,6 +277,15 @@ export class AssignmentsService {
       const locked = await lockSubjects(tx, [current.subjectId, subjectId]);
       const previous = locked(current.subjectId);
       const next = locked(subjectId);
+      if (next.academicYear !== previous.academicYear) {
+        throw validationFailed([
+          {
+            path: 'subjectId',
+            rule: 'NOT_ALLOWED',
+            message: `Choisissez un sujet de l'année ${previous.academicYear}.`,
+          },
+        ]);
+      }
       await lockModifiable(tx, id);
       await assertFreePlace(tx, next);
 

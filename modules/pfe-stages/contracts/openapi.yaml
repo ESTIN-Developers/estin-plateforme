@@ -492,7 +492,7 @@ paths:
       description: |
         L'affectation est annulée et conservée, une nouvelle est créée et rendue. 409 comme pour
         l'annulation, plus `PFE_STAGES_SUBJECT_CAPACITY_REACHED` ou `PFE_STAGES_SUBJECT_STATUS_INVALID`
-        sur le nouveau sujet.
+        sur le nouveau sujet. 422 si ce sujet date d'une autre année.
       x-roles: [administration]
       parameters:
         - { $ref: '#/components/parameters/Id' }
