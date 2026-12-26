@@ -1,0 +1,1583 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Identité visuelle · plateforme PFE</title>
+    <link rel="icon" href="logos/pfe-icone.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Inter:wght@600&family=Public+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* =========================================================
+   TOKENS — repris de Sceau (index.html), plus les deux couleurs de marque
+   ========================================================= */
+      :root {
+        --font: 'Public Sans', 'Helvetica Neue', Arial, sans-serif;
+        --font-ref: 'Courier Prime', 'Courier New', monospace;
+        --page: #f3f3f1;
+        --surface: #ffffff;
+        --raised: #ebebe8;
+        --rule: #d6d6d2;
+        --rule-strong: #6f6f6b;
+        --text: #171717;
+        --text-2: #4f4f4c;
+        --muted: #6b6b67;
+        --ink: #1d3f8f;
+        --ink-dark: #132b63;
+        --ink-tint: #e4e9f5;
+        --ok: #1e6b3a;
+        --error: #b3261e;
+        --error-tint: #f9e3e1;
+        --focus: #ffd32a;
+        --r-1: 2px;
+        --r-2: 4px;
+
+        /* Marque — le rouge reste dans le logo, le bleu habille aussi l'en-tête */
+        --pfe-bleu: #0b3973;
+        --pfe-rouge: #ed2027;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--text);
+        font: 400 1rem/1.5 var(--font);
+        -webkit-font-smoothing: antialiased;
+        font-variant-numeric: tabular-nums;
+      }
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+      p {
+        margin: 0;
+      }
+      a {
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        text-decoration-thickness: 1px;
+      }
+      a:hover {
+        color: var(--ink-dark);
+        text-decoration-thickness: 2px;
+      }
+      a:focus-visible {
+        outline: 3px solid transparent;
+        background-color: var(--focus);
+        box-shadow:
+          0 -2px var(--focus),
+          0 4px var(--text);
+        color: var(--text);
+        text-decoration: none;
+      }
+      img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+      }
+      .ref {
+        font-family: var(--font-ref);
+        font-size: 0.9375rem;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .t2 {
+        color: var(--text-2);
+      }
+      .small {
+        font-size: 0.875rem;
+      }
+
+      /* Mise en page de la documentation (comme Sceau) */
+      .doc {
+        display: grid;
+        grid-template-columns: 248px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+      .doc-nav {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: auto;
+        padding: 24px 16px 32px;
+        background: var(--surface);
+        border-right: 1px solid var(--rule);
+      }
+      .doc-nav .home {
+        display: block;
+        padding: 0 8px 24px;
+      }
+      .doc-nav .home img {
+        width: 120px;
+      }
+      .doc-nav h2 {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--muted);
+        margin: 24px 8px 8px;
+      }
+      .doc-nav a.n {
+        display: flex;
+        align-items: center;
+        height: 32px;
+        padding: 0 8px;
+        margin-bottom: 2px;
+        color: var(--text);
+        text-decoration: none;
+        font-size: 0.9375rem;
+      }
+      .doc-nav a.n:hover {
+        background: var(--page);
+      }
+      main {
+        padding: 48px 48px 96px;
+        max-width: 1120px;
+      }
+      section {
+        padding-top: 48px;
+        margin-top: 48px;
+        border-top: 1px solid var(--rule);
+      }
+      section:first-of-type {
+        border: 0;
+        margin: 0;
+        padding: 0;
+      }
+      .page-title {
+        font-size: 2.25rem;
+        line-height: 1.15;
+      }
+      .lead {
+        font-size: 1.1875rem;
+        line-height: 1.55;
+        color: var(--text-2);
+        max-width: 40em;
+        margin-top: 16px;
+      }
+      .sec-title {
+        font-size: 1.5rem;
+        margin-bottom: 8px;
+      }
+      .sec-desc {
+        color: var(--text-2);
+        max-width: 42em;
+        margin-bottom: 24px;
+      }
+      .sub-title {
+        font-size: 1rem;
+        margin: 32px 0 12px;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+      }
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        padding: 24px;
+      }
+
+      /* Tableaux de spécification */
+      .spec {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--surface);
+        border: 1px solid var(--rule);
+      }
+      .spec th {
+        text-align: left;
+        font-weight: 600;
+        font-size: 0.875rem;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--rule-strong);
+      }
+      .spec td {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--rule);
+        vertical-align: middle;
+        font-size: 0.9375rem;
+      }
+      .spec tr:last-child td {
+        border-bottom: 0;
+      }
+      .swatch {
+        width: 40px;
+        height: 28px;
+        border: 1px solid rgba(0, 0, 0, 0.12);
+        border-radius: var(--r-1);
+      }
+      .hex {
+        font-family: var(--font-ref);
+        color: var(--text-2);
+      }
+
+      /* ===== Logo ===== */
+      .hero {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        padding: 56px 48px;
+        display: grid;
+        place-items: center;
+        margin-top: 32px;
+      }
+      .hero img {
+        width: min(720px, 100%);
+      }
+      .parts {
+        counter-reset: p;
+        list-style: none;
+        margin: 24px 0 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px;
+      }
+      .parts li {
+        counter-increment: p;
+        padding-top: 12px;
+        border-top: 4px solid var(--pfe-bleu);
+      }
+      .parts li::before {
+        content: counter(p);
+        font-family: var(--font-ref);
+        color: var(--muted);
+        display: block;
+        margin-bottom: 4px;
+      }
+      .parts b {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .parts li p {
+        font-size: 0.9375rem;
+        color: var(--text-2);
+      }
+
+      /* Construction du E */
+      .e-build {
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr);
+        gap: 32px;
+        align-items: center;
+      }
+      .e-build figure {
+        margin: 0;
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        padding: 24px;
+        display: grid;
+        place-items: center;
+      }
+      .e-build figure img {
+        width: 120px;
+      }
+      .e-build dl {
+        margin: 0;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 8px 16px;
+        font-size: 0.9375rem;
+      }
+      .e-build dt {
+        font-family: var(--font-ref);
+        color: var(--text-2);
+      }
+      .e-build dd {
+        margin: 0;
+      }
+
+      /* ===== Versions ===== */
+      .versions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+      }
+      .version {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+      }
+      .version .stage {
+        display: grid;
+        place-items: center;
+        height: 200px;
+        padding: 24px;
+        border-bottom: 1px solid var(--rule);
+      }
+      .version .stage.dark {
+        background: var(--text);
+      }
+      .version .stage img {
+        max-height: 152px;
+        width: auto;
+      }
+      .version .stage .pair {
+        display: flex;
+        gap: 24px;
+        align-items: center;
+      }
+      .version .meta {
+        padding: 16px 20px;
+      }
+      .version h3 {
+        font-size: 1.125rem;
+        margin-bottom: 4px;
+      }
+      .version .meta p {
+        font-size: 0.9375rem;
+        color: var(--text-2);
+      }
+      .version .files {
+        margin-top: 8px;
+        font-size: 0.875rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+      }
+
+      /* ===== Fonds ===== */
+      .grounds {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .ground {
+        border: 1px solid var(--rule);
+      }
+      .ground .g {
+        height: 120px;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+      }
+      .ground .g img {
+        max-height: 72px;
+        width: auto;
+      }
+      .ground p {
+        padding: 10px 12px;
+        font-size: 0.875rem;
+        background: var(--surface);
+      }
+      .ground p b {
+        display: block;
+        font-weight: 600;
+        font-size: 0.9375rem;
+      }
+
+      /* ===== Protection et tailles ===== */
+      .clear-wrap {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        padding: 40px;
+        display: grid;
+        place-items: center;
+      }
+      .clear {
+        --x: 16px;
+        position: relative;
+        padding: var(--x);
+        outline: 1px dashed var(--ink);
+        background: repeating-linear-gradient(45deg, var(--ink-tint) 0 2px, transparent 2px 8px);
+      }
+      .clear img {
+        width: 360px;
+        background: var(--surface);
+      }
+      .clear .x {
+        position: absolute;
+        font-family: var(--font-ref);
+        font-size: 0.8125rem;
+        color: var(--ink-dark);
+      }
+      .clear .x.t {
+        top: calc(var(--x) * -1 - 22px);
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .clear .x.l {
+        left: calc(var(--x) * -1 - 22px);
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      .sizes {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 24px;
+      }
+      .size {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        padding: 20px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .size .s {
+        min-height: 120px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .size b {
+        font-weight: 600;
+      }
+      .size p {
+        font-size: 0.875rem;
+        color: var(--text-2);
+      }
+
+      /* ===== Typographie ===== */
+      .type-row {
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr);
+        gap: 24px;
+        padding: 20px 0;
+        border-top: 1px solid var(--rule);
+      }
+      .type-row:first-child {
+        border-top: 0;
+      }
+      .type-row .k {
+        font-size: 0.875rem;
+        color: var(--text-2);
+      }
+      .type-row .k b {
+        display: block;
+        color: var(--text);
+        font-weight: 600;
+        font-size: 1rem;
+      }
+      .specimen-inter {
+        font-family: Inter, var(--font);
+        font-weight: 600;
+        font-size: 1.5rem;
+        color: var(--pfe-bleu);
+        letter-spacing: -0.01em;
+      }
+
+      /* ===== Usages à éviter ===== */
+      .donts {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .dont {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        border-top: 4px solid var(--error);
+      }
+      .dont .g {
+        height: 140px;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        overflow: hidden;
+      }
+      .dont .g img {
+        max-height: 80px;
+        width: auto;
+      }
+      .dont p {
+        padding: 12px 16px;
+        font-size: 0.9375rem;
+        border-top: 1px solid var(--rule);
+      }
+      .dont p b {
+        display: block;
+        font-weight: 600;
+      }
+      .do-dont {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        margin-top: 24px;
+      }
+      .do-dont div {
+        padding-top: 12px;
+        border-top: 4px solid var(--ok);
+        font-size: 0.9375rem;
+      }
+      .do-dont div.no {
+        border-color: var(--error);
+      }
+      .do-dont b {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .fake-btn {
+        display: inline-flex;
+        align-items: center;
+        height: 40px;
+        padding: 0 16px;
+        border-radius: var(--r-2);
+        font: 500 1rem var(--font);
+        color: #fff;
+      }
+
+      /* ===== Applications ===== */
+      .mock {
+        background: var(--surface);
+        border: 1px solid var(--rule-strong);
+        overflow: hidden;
+      }
+      .mock-cap {
+        font-size: 0.875rem;
+        color: var(--text-2);
+        margin-top: 8px;
+      }
+      .app-header {
+        background: var(--pfe-bleu);
+        color: #fff;
+        height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 24px;
+      }
+      .app-header .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: #fff;
+        text-decoration: none;
+      }
+      .app-header .brand img {
+        height: 28px;
+        width: auto;
+      }
+      .app-header .brand span {
+        font-size: 0.9375rem;
+        color: #d6dcec;
+        padding-left: 12px;
+        border-left: 1px solid #54749d;
+      }
+      .app-header .who {
+        font-size: 0.875rem;
+        color: #d6dcec;
+      }
+      .app-body {
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        min-height: 120px;
+      }
+      .app-body nav {
+        border-right: 1px solid var(--rule);
+        padding: 12px;
+      }
+      .app-body nav i {
+        display: block;
+        height: 10px;
+        background: var(--raised);
+        border-radius: var(--r-1);
+        margin: 10px 0;
+      }
+      .app-body nav i.on {
+        background: var(--ink-tint);
+        border-left: 4px solid var(--ink);
+      }
+      .app-body .c {
+        padding: 20px 24px;
+      }
+      .app-body .c i {
+        display: block;
+        height: 12px;
+        background: var(--raised);
+        border-radius: var(--r-1);
+        margin-bottom: 10px;
+      }
+
+      .login {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        min-height: 340px;
+      }
+      .login .f {
+        padding: 40px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        justify-content: center;
+      }
+      .login .f img {
+        width: 260px;
+        margin-bottom: 8px;
+      }
+      .login .f .lab {
+        font-weight: 600;
+        font-size: 0.9375rem;
+      }
+      .login .f .in {
+        height: 40px;
+        border: 1px solid var(--rule-strong);
+        border-radius: var(--r-1);
+        margin-top: 4px;
+        background: var(--surface);
+      }
+      .login .f .go {
+        align-self: flex-start;
+        background: var(--ink);
+        color: #fff;
+        height: 40px;
+        padding: 0 16px;
+        border-radius: var(--r-2);
+        display: inline-flex;
+        align-items: center;
+        font-weight: 500;
+        box-shadow: 0 2px 0 var(--ink-dark);
+      }
+      .login .side {
+        background: var(--pfe-bleu);
+        color: #fff;
+        padding: 40px 32px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      .login .side img {
+        width: 96px;
+        margin-bottom: auto;
+      }
+      .login .side b {
+        font-size: 1.25rem;
+        font-weight: 600;
+      }
+      .login .side p {
+        color: #d6dcec;
+        font-size: 0.9375rem;
+      }
+
+      .tab-bar {
+        background: #dededa;
+        padding: 8px 12px 0;
+        display: flex;
+        gap: 4px;
+      }
+      .tab {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--surface);
+        padding: 8px 14px;
+        border-radius: var(--r-2) var(--r-2) 0 0;
+        font-size: 0.875rem;
+        min-width: 220px;
+      }
+      .tab img {
+        width: 16px;
+        height: 16px;
+      }
+      .tab.off {
+        background: transparent;
+        color: var(--muted);
+      }
+      .tab.off i {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #bdbdb8;
+      }
+      .url {
+        background: var(--surface);
+        padding: 8px 12px;
+        border-top: 1px solid var(--rule);
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+
+      .sheet {
+        background: var(--surface);
+        padding: 32px 36px;
+        font-size: 0.875rem;
+      }
+      .sheet-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 24px;
+        padding-bottom: 12px;
+        border-bottom: 2px solid var(--pfe-bleu);
+      }
+      .sheet-head img {
+        height: 40px;
+        width: auto;
+      }
+      .sheet-head p {
+        text-align: right;
+        color: var(--text-2);
+        font-size: 0.75rem;
+        line-height: 1.4;
+        max-width: 24em;
+      }
+      .sheet h4 {
+        margin: 20px 0 4px;
+        font-size: 1.0625rem;
+        font-weight: 600;
+      }
+      .sheet table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 12px;
+      }
+      .sheet th {
+        text-align: left;
+        font-weight: 600;
+        padding: 6px 8px;
+        border-bottom: 2px solid var(--text);
+      }
+      .sheet td {
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--rule);
+      }
+      .sheet-foot {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 20px;
+        padding-top: 8px;
+        border-top: 1px solid var(--rule);
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+
+      .mail {
+        background: var(--surface);
+        padding: 24px 28px;
+        font-size: 0.9375rem;
+      }
+      .mail .sig {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--rule);
+      }
+      .mail .sig img {
+        width: 48px;
+      }
+      .mail .sig b {
+        display: block;
+        font-weight: 600;
+      }
+      .mail .sig span {
+        display: block;
+        font-size: 0.875rem;
+        color: var(--text-2);
+      }
+
+      /* Fichiers */
+      .files-table td:first-child {
+        white-space: nowrap;
+      }
+      .thumb {
+        width: 72px;
+        height: 40px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--rule);
+        border-radius: var(--r-1);
+        background: var(--surface);
+      }
+      .thumb.dark {
+        background: var(--text);
+        border-color: var(--text);
+      }
+      .thumb img {
+        max-width: 60px;
+        max-height: 30px;
+        width: auto;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+      @media (max-width: 960px) {
+        .doc {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .doc-nav {
+          position: static;
+          height: auto;
+        }
+        main {
+          padding: 32px 16px 64px;
+        }
+        .cols,
+        .versions,
+        .parts,
+        .e-build,
+        .do-dont,
+        .login {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .tab {
+          min-width: 0;
+        }
+        .grounds,
+        .sizes {
+          grid-template-columns: 1fr 1fr;
+        }
+        .donts {
+          grid-template-columns: 1fr 1fr;
+        }
+        .type-row {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+        .hero {
+          padding: 32px 16px;
+        }
+        .clear-wrap {
+          padding: 40px 16px;
+          overflow: hidden;
+        }
+        .clear img {
+          width: 240px;
+        }
+        .clear {
+          --x: 11px;
+        }
+        .app-body {
+          grid-template-columns: 1fr;
+        }
+        .app-body nav {
+          display: none;
+        }
+        .app-header .brand span,
+        .app-header .who {
+          display: none;
+        }
+        .sheet {
+          padding: 20px 16px;
+        }
+        .spec {
+          display: block;
+          overflow-x: auto;
+        }
+      }
+      @media (max-width: 560px) {
+        .grounds,
+        .sizes,
+        .donts {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="doc">
+      <nav class="doc-nav" aria-label="Sommaire">
+        <a class="home" href="#logo" aria-label="Identité visuelle, haut de page"
+          ><img src="logos/pfe-logo-court.svg" alt="PFE"
+        /></a>
+        <h2>Identité visuelle</h2>
+        <a class="n" href="#logo">Le logo</a><a class="n" href="#versions">Versions</a
+        ><a class="n" href="#couleurs">Couleurs</a><a class="n" href="#fonds">Fonds</a
+        ><a class="n" href="#protection">Protection et tailles</a
+        ><a class="n" href="#typo">Typographie</a><a class="n" href="#eviter">Usages à éviter</a>
+        <h2>Mise en œuvre</h2>
+        <a class="n" href="#applications">Applications</a><a class="n" href="#fichiers">Fichiers</a>
+        <h2>Voir aussi</h2>
+        <a class="n" href="index.html">Sceau, système de design</a
+        ><a class="n" href="prototype/index.html">Prototype</a
+        ><a class="n" href="../conception/index.html">Conception</a>
+      </nav>
+
+      <main>
+        <!-- ================= LOGO ================= -->
+        <section id="logo">
+          <h1 class="page-title">Identité visuelle</h1>
+          <p class="lead">
+            Le logo de la plateforme de gestion des projets de fin d'études de l'ESTIN, ses versions
+            et ses règles d'usage. Sceau règle l'interface. Cette page règle la marque : là où le
+            logo apparaît, et ce qu'on ne lui fait pas.
+          </p>
+          <div class="hero">
+            <img
+              src="logos/pfe-logo.svg"
+              alt="Logo PFE : mortier et dossier validé entourés d'une orbite rouge, le mot PFE, et la signature « Plateforme de gestion des projets de fin d'études »"
+            />
+          </div>
+          <ol class="parts">
+            <li>
+              <b>L'emblème</b>
+              <p>
+                Le mortier posé sur le dossier, la pastille validée et l'orbite rouge : le parcours
+                du sujet jusqu'à la soutenance.
+              </p>
+            </li>
+            <li>
+              <b>Le mot PFE</b>
+              <p>
+                P et F en capitales pleines. Le E reprend le E du logo de l'ESTIN : la plateforme
+                appartient à l'école.
+              </p>
+            </li>
+            <li>
+              <b>La signature</b>
+              <p>
+                Le nom complet entre deux filets. Elle accompagne le logo dès qu'il est assez grand
+                pour qu'on la lise.
+              </p>
+            </li>
+          </ol>
+
+          <h3 class="sub-title">Le E d'ESTIN</h3>
+          <div class="e-build">
+            <figure>
+              <img src="logos/e-estin.svg" alt="Le E : deux arcs bleus et une barre rouge" />
+            </figure>
+            <dl>
+              <dt>Arcs</dt>
+              <dd>Un coin circulaire puis un aplat horizontal, relevés sur le E de l'ESTIN</dd>
+              <dt>Barre</dt>
+              <dd>Rouge, elle déborde à gauche des arcs et s'arrête là où commence l'aplat</dd>
+              <dt>Graisse</dt>
+              <dd>Celle des barres horizontales du F, pour que le mot se lise d'un seul bloc</dd>
+              <dt>Hauteur</dt>
+              <dd>La hauteur de capitale du P et du F</dd>
+            </dl>
+          </div>
+        </section>
+
+        <!-- ================= VERSIONS ================= -->
+        <section id="versions">
+          <h2 class="sec-title">Versions</h2>
+          <p class="sec-desc">
+            Quatre versions, de la plus complète à la plus petite. On prend la plus complète que la
+            place permet.
+          </p>
+          <div class="versions">
+            <article class="version">
+              <div class="stage">
+                <img
+                  src="logos/pfe-logo.svg"
+                  alt="Logo complet"
+                  style="width: 100%; max-height: none"
+                />
+              </div>
+              <div class="meta">
+                <h3>Complet</h3>
+                <p>
+                  Page de connexion, couverture de mémoire, états imprimés, affiches de soutenance
+                </p>
+                <p class="files">
+                  <a href="logos/pfe-logo.svg" download>pfe-logo.svg</a
+                  ><a href="logos/pfe-logo-inverse.svg" download>pfe-logo-inverse.svg</a
+                  ><a href="logos/pfe-logo-mono.svg" download>pfe-logo-mono.svg</a
+                  ><a href="logos/pfe-logo-mono-blanc.svg" download>pfe-logo-mono-blanc.svg</a>
+                </p>
+              </div>
+            </article>
+            <article class="version">
+              <div class="stage">
+                <img
+                  src="logos/pfe-logo-court.svg"
+                  alt="Logo court, sans signature"
+                  style="width: 86%; max-height: none"
+                />
+              </div>
+              <div class="meta">
+                <h3>Court</h3>
+                <p>
+                  En-tête de l'application, en-tête des documents générés, signatures de courriel
+                </p>
+                <p class="files">
+                  <a href="logos/pfe-logo-court.svg" download>pfe-logo-court.svg</a
+                  ><a href="logos/pfe-logo-court-inverse.svg" download
+                    >pfe-logo-court-inverse.svg</a
+                  >
+                </p>
+              </div>
+            </article>
+            <article class="version">
+              <div class="stage"><img src="logos/pfe-embleme.svg" alt="Emblème seul" /></div>
+              <div class="meta">
+                <h3>Emblème</h3>
+                <p>
+                  Avatar, carré de profil, tampon d'un document validé. Seul, sans le mot PFE à côté
+                </p>
+                <p class="files">
+                  <a href="logos/pfe-embleme.svg" download>pfe-embleme.svg</a
+                  ><a href="logos/pfe-embleme-inverse.svg" download>pfe-embleme-inverse.svg</a>
+                </p>
+              </div>
+            </article>
+            <article class="version">
+              <div class="stage">
+                <div class="pair">
+                  <img
+                    src="logos/pfe-icone.svg"
+                    alt="Icône de l'application"
+                    style="width: 128px"
+                  /><img src="logos/pfe-icone.svg" alt="" style="width: 48px" /><img
+                    src="logos/pfe-icone.svg"
+                    alt=""
+                    style="width: 16px"
+                  />
+                </div>
+              </div>
+              <div class="meta">
+                <h3>Icône</h3>
+                <p>
+                  Onglet du navigateur, raccourci sur l'écran d'accueil. Le E seul : l'emblème
+                  devient illisible sous 40 px
+                </p>
+                <p class="files"><a href="logos/pfe-icone.svg" download>pfe-icone.svg</a></p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ================= COULEURS ================= -->
+        <section id="couleurs">
+          <h2 class="sec-title">Couleurs</h2>
+          <p class="sec-desc">
+            Deux couleurs de marque. Le rouge reste dans le logo et dans le E qui signale un
+            chargement. Le bleu PFE habille aussi l'en-tête de l'application et la page de
+            connexion. Dans la page, l'interface garde l'encre de Sceau : un bleu proche, mais
+            distinct, qui marque les liens et l'action principale.
+          </p>
+          <table class="spec">
+            <thead>
+              <tr>
+                <th style="width: 64px"></th>
+                <th>Nom</th>
+                <th>Valeur</th>
+                <th>Usage</th>
+                <th>Contraste</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><div class="swatch" style="background: var(--pfe-bleu)"></div></td>
+                <td>Bleu PFE</td>
+                <td class="hex">#0B3973</td>
+                <td>
+                  Logo, en-tête de l'application, fond de l'icône, bandeau de la page de connexion
+                </td>
+                <td>11,4:1 sur blanc</td>
+              </tr>
+              <tr>
+                <td><div class="swatch" style="background: var(--pfe-rouge)"></div></td>
+                <td>Rouge ESTIN</td>
+                <td class="hex">#ED2027</td>
+                <td>Barre du E et orbite, dans le logo et dans le E de chargement</td>
+                <td>4,3:1 sur blanc, jamais pour du texte</td>
+              </tr>
+              <tr>
+                <td><div class="swatch" style="background: #fff"></div></td>
+                <td>Blanc</td>
+                <td class="hex">#FFFFFF</td>
+                <td>Logo inversé et texte de l'en-tête</td>
+                <td>11,4:1 sur l'en-tête bleu</td>
+              </tr>
+              <tr>
+                <td><div class="swatch" style="background: var(--ink)"></div></td>
+                <td>Encre (Sceau)</td>
+                <td class="hex">#1D3F8F</td>
+                <td>Interface seulement : liens, bouton principal, élément courant</td>
+                <td>9,7:1 sous du blanc</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="do-dont">
+            <div>
+              <b>Le rouge reste dans le logo</b>Dans l'interface, le rouge signale une erreur (<span
+                class="hex"
+                >#B3261E</span
+              >). Un rouge de marque sur un bouton ou un titre ferait croire à un problème.
+            </div>
+            <div class="no">
+              <b>Pas de bleu PFE sur l'encre</b>Les deux bleus ne se distinguent pas (1,2:1). Sur un
+              fond encre ou noir, on utilise le logo inversé.
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= FONDS ================= -->
+        <section id="fonds">
+          <h2 class="sec-title">Fonds</h2>
+          <p class="sec-desc">
+            Le logo couleur sur fond clair, le logo inversé sur fond sombre. La version d'une seule
+            couleur sert quand l'impression n'en permet qu'une : tampon, photocopie, gravure.
+          </p>
+          <div class="grounds">
+            <div class="ground">
+              <div class="g" style="background: #fff">
+                <img src="logos/pfe-logo-court.svg" alt="" />
+              </div>
+              <p><b>Blanc</b>Couleur</p>
+            </div>
+            <div class="ground">
+              <div class="g" style="background: var(--page)">
+                <img src="logos/pfe-logo-court.svg" alt="" />
+              </div>
+              <p><b>Page</b>Couleur</p>
+            </div>
+            <div class="ground">
+              <div class="g" style="background: var(--text)">
+                <img src="logos/pfe-logo-court-inverse.svg" alt="" />
+              </div>
+              <p><b>Noir</b>Inversé</p>
+            </div>
+            <div class="ground">
+              <div class="g" style="background: var(--pfe-bleu)">
+                <img src="logos/pfe-logo-court-inverse.svg" alt="" />
+              </div>
+              <p><b>Bleu PFE, en-tête</b>Inversé</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= PROTECTION ================= -->
+        <section id="protection">
+          <h2 class="sec-title">Protection et tailles</h2>
+          <p class="sec-desc">
+            Autour du logo, un espace libre égal à <b>x</b>, l'épaisseur de la barre rouge du E.
+            Rien n'y entre : ni texte, ni filet, ni bord de page.
+          </p>
+          <div class="clear-wrap">
+            <div class="clear">
+              <span class="x t">x</span><span class="x l">x</span
+              ><img
+                src="logos/pfe-logo-court.svg"
+                alt="Logo court entouré de sa zone de protection"
+              />
+            </div>
+          </div>
+          <h3 class="sub-title">Tailles minimales</h3>
+          <div class="sizes">
+            <div class="size">
+              <div class="s"><img src="logos/pfe-logo.svg" alt="" style="width: 320px" /></div>
+              <b>Complet · 320 px</b>
+              <p>En dessous, la signature n'est plus lisible. Imprimé : 60 mm</p>
+            </div>
+            <div class="size">
+              <div class="s">
+                <img src="logos/pfe-logo-court.svg" alt="" style="width: 120px" />
+              </div>
+              <b>Court · 120 px</b>
+              <p>Imprimé : 25 mm</p>
+            </div>
+            <div class="size">
+              <div class="s"><img src="logos/pfe-embleme.svg" alt="" style="width: 40px" /></div>
+              <b>Emblème · 40 px</b>
+              <p>En dessous, la coche disparaît</p>
+            </div>
+            <div class="size">
+              <div class="s"><img src="logos/pfe-icone.svg" alt="" style="width: 16px" /></div>
+              <b>Icône · 16 px</b>
+              <p>Taille de l'onglet du navigateur</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TYPO ================= -->
+        <section id="typo">
+          <h2 class="sec-title">Typographie</h2>
+          <p class="sec-desc">
+            La signature du logo est dessinée, pas composée. Tout le reste s'écrit avec les polices
+            de Sceau.
+          </p>
+          <div class="panel">
+            <div class="type-row">
+              <div class="k"><b>Signature du logo</b>Inter SemiBold, vectorisée</div>
+              <div>
+                <p class="specimen-inter">Plateforme de Gestion des Projets de Fin d'Études</p>
+                <p class="small muted" style="margin-top: 4px">
+                  Elle fait partie du fichier. On ne la retape jamais, on ne la traduit pas.
+                </p>
+              </div>
+            </div>
+            <div class="type-row">
+              <div class="k"><b>Titres et texte</b>Public Sans 600 et 400</div>
+              <div>
+                <p style="font-size: 1.5rem; font-weight: 600">Soutenances de juin</p>
+                <p class="t2" style="margin-top: 4px">
+                  Les sujets validés sont ouverts aux candidatures jusqu'au 15 mars.
+                </p>
+              </div>
+            </div>
+            <div class="type-row">
+              <div class="k"><b>Cotes des dossiers</b>Courier Prime 400</div>
+              <div><span class="ref" style="font-size: 1.125rem">PFE-2026-042</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= À ÉVITER ================= -->
+        <section id="eviter">
+          <h2 class="sec-title">Usages à éviter</h2>
+          <p class="sec-desc">
+            Le logo s'utilise tel que livré. Ces six erreurs sont les plus fréquentes.
+          </p>
+          <div class="donts">
+            <div class="dont">
+              <div class="g">
+                <img src="logos/pfe-logo-court.svg" alt="" style="transform: scaleX(1.45)" />
+              </div>
+              <p><b>Le déformer</b>On agrandit en gardant les proportions</p>
+            </div>
+            <div class="dont">
+              <div class="g">
+                <img
+                  src="logos/pfe-logo-court.svg"
+                  alt=""
+                  style="filter: hue-rotate(140deg) saturate(1.4)"
+                />
+              </div>
+              <p><b>Changer ses couleurs</b>Seules les versions livrées existent</p>
+            </div>
+            <div class="dont">
+              <div class="g" style="background: var(--text)">
+                <img src="logos/pfe-logo-court.svg" alt="" />
+              </div>
+              <p><b>Le logo couleur sur fond sombre</b>Le bleu disparaît. On prend l'inversé</p>
+            </div>
+            <div class="dont">
+              <div class="g">
+                <img
+                  src="logos/pfe-logo-court.svg"
+                  alt=""
+                  style="filter: drop-shadow(4px 6px 4px rgba(0, 0, 0, 0.45))"
+                />
+              </div>
+              <p><b>Ajouter un effet</b>Ni ombre, ni dégradé, ni contour</p>
+            </div>
+            <div class="dont">
+              <div
+                class="g"
+                style="background: linear-gradient(135deg, #c7b48e, #5e7f9b 45%, #d9a066 80%)"
+              >
+                <img src="logos/pfe-logo-court.svg" alt="" />
+              </div>
+              <p><b>Le poser sur une photo chargée</b>Fond uni, ou un aplat sous le logo</p>
+            </div>
+            <div class="dont">
+              <div
+                class="g"
+                style="flex-direction: column; display: flex; justify-content: center; gap: 6px"
+              >
+                <img src="logos/pfe-logo-court.svg" alt="" style="max-height: 60px" /><span
+                  style="
+                    font:
+                      italic 400 0.8125rem Georgia,
+                      serif;
+                    color: var(--pfe-bleu);
+                  "
+                  >Plateforme de gestion des PFE</span
+                >
+              </div>
+              <p><b>Retaper la signature</b>On prend la version complète</p>
+            </div>
+          </div>
+          <div class="do-dont">
+            <div>
+              <b>Dans l'interface</b>Le bouton principal reste à l'encre de Sceau.
+              <span
+                class="fake-btn"
+                style="background: var(--ink); margin-left: 8px; height: 32px; font-size: 0.9375rem"
+                >Valider le sujet</span
+              >
+            </div>
+            <div class="no">
+              <b>Pas aux couleurs du logo</b>Un bouton rouge ESTIN se lit comme une erreur.
+              <span
+                class="fake-btn"
+                style="
+                  background: var(--pfe-rouge);
+                  margin-left: 8px;
+                  height: 32px;
+                  font-size: 0.9375rem;
+                "
+                >Valider le sujet</span
+              >
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= APPLICATIONS ================= -->
+        <section id="applications">
+          <h2 class="sec-title">Applications</h2>
+          <p class="sec-desc">
+            Où le logo apparaît dans la plateforme et ce qu'elle produit. Partout ailleurs, c'est
+            l'interface de Sceau qui parle.
+          </p>
+
+          <h3 class="sub-title" style="margin-top: 0">En-tête de l'application</h3>
+          <div class="mock">
+            <header class="app-header">
+              <a class="brand" href="#applications"
+                ><img src="logos/pfe-logo-court-inverse.svg" alt="PFE" /><span
+                  >ESTIN · Gestion des PFE</span
+                ></a
+              ><span class="who">Pr Karim Benali, enseignant</span>
+            </header>
+            <div class="app-body">
+              <nav aria-hidden="true"><i></i><i class="on"></i><i></i><i></i></nav>
+              <div class="c" aria-hidden="true">
+                <i style="width: 40%; height: 18px"></i><i style="width: 80%"></i
+                ><i style="width: 65%"></i>
+              </div>
+            </div>
+          </div>
+          <p class="mock-cap">
+            Logo court inversé, 28 px de haut, sur le bleu PFE de l'en-tête. Le texte secondaire est
+            en #D6DCEC (8,3:1), le séparateur en blanc à 30 %.
+          </p>
+
+          <h3 class="sub-title">Chargement</h3>
+          <div
+            class="mock"
+            style="
+              padding: 20px 24px;
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              color: var(--text-2);
+              font-size: 0.9375rem;
+            "
+          >
+            <svg
+              viewBox="0 0 191.7 257"
+              width="16"
+              height="22"
+              aria-hidden="true"
+              style="flex: none"
+            >
+              <g fill="none" stroke-width="54" stroke-linecap="round">
+                <path d="M48.2 54.2A122.1 122.1 0 0 1 124.9 27H164.7" stroke="#0B3973" />
+                <path d="M27 128.5H125.9" stroke="#ED2027" />
+                <path d="M48.2 202.8A122.1 122.1 0 0 0 124.9 230H164.7" stroke="#0B3973" />
+              </g></svg
+            >Chargement des sujets
+          </div>
+          <p class="mock-cap">
+            Le E du logo à 22 px de haut. Ses trois traits s'allument l'un après l'autre (1,2 s),
+            au-dessus du squelette de la page. Immobile si l'utilisateur a demandé moins
+            d'animations. Dans les boutons, l'anneau de Sceau reste.
+          </p>
+
+          <h3 class="sub-title">Page de connexion</h3>
+          <div class="mock login">
+            <div class="f" aria-hidden="true">
+              <img src="logos/pfe-logo.svg" alt="" />
+              <div>
+                <div class="lab">Identifiant de l'école</div>
+                <div class="in"></div>
+              </div>
+              <div>
+                <div class="lab">Mot de passe</div>
+                <div class="in"></div>
+              </div>
+              <span class="go">Se connecter</span>
+            </div>
+            <div class="side">
+              <img src="logos/pfe-embleme-inverse.svg" alt="" /><b>Campagne PFE 2025-2026</b>
+              <p>Les candidatures ferment le 15 mars à 23:59</p>
+            </div>
+          </div>
+          <p class="mock-cap">Le seul écran qui reçoit le logo complet et un aplat de bleu PFE.</p>
+
+          <div class="cols" style="margin-top: 32px">
+            <div>
+              <h3 class="sub-title" style="margin-top: 0">Onglet du navigateur</h3>
+              <div class="mock">
+                <div class="tab-bar">
+                  <div class="tab">
+                    <img src="logos/pfe-icone.svg" alt="" />Gestion des PFE · ESTIN
+                  </div>
+                  <div class="tab off"><i></i>Messagerie</div>
+                </div>
+                <div class="url">pfe.estin.dz/enseignant/candidatures</div>
+              </div>
+              <p class="mock-cap">L'icône à 16 px, le titre de la page suivi de ESTIN.</p>
+            </div>
+            <div>
+              <h3 class="sub-title" style="margin-top: 0">Signature de courriel</h3>
+              <div class="mock mail">
+                <p>
+                  Votre candidature au sujet <span class="ref">PFE-2026-042</span> a été acceptée.
+                </p>
+                <div class="sig">
+                  <img src="logos/pfe-embleme.svg" alt="" />
+                  <div><b>Plateforme PFE</b><span>ESTIN · Département informatique</span></div>
+                </div>
+              </div>
+              <p class="mock-cap">L'emblème à 48 px, au-dessus de sa taille minimale.</p>
+            </div>
+          </div>
+
+          <h3 class="sub-title">En-tête des documents générés</h3>
+          <div class="mock sheet">
+            <div class="sheet-head">
+              <img src="logos/pfe-logo-court.svg" alt="PFE" />
+              <p>
+                École supérieure en sciences et technologies de l'informatique et du numérique<br />Département
+                informatique
+              </p>
+            </div>
+            <h4>État des affectations · 2025-2026</h4>
+            <p class="t2">Édité le 3 mars 2026</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Étudiant</th>
+                  <th>Sujet</th>
+                  <th>Encadrant</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Amina Cherif</td>
+                  <td><span class="ref">PFE-2026-042</span></td>
+                  <td>Pr Benali</td>
+                </tr>
+                <tr>
+                  <td>Yacine Mebarki</td>
+                  <td><span class="ref">PFE-2026-051</span></td>
+                  <td>Dr Haddad</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="sheet-foot">
+              <span>Plateforme PFE · ESTIN</span><span>Page 1 sur 4</span>
+            </div>
+          </div>
+          <p class="mock-cap">
+            Logo court en haut à gauche, nom de l'école à droite, filet bleu PFE sous l'en-tête. Le
+            même gabarit sert aux convocations et aux procès-verbaux de soutenance.
+          </p>
+        </section>
+
+        <!-- ================= FICHIERS ================= -->
+        <section id="fichiers">
+          <h2 class="sec-title">Fichiers</h2>
+          <p class="sec-desc">
+            Tous en SVG, dans <span class="ref">logos/</span>. Ils sont vectoriels, nets à toutes
+            les tailles, et la signature y est déjà vectorisée.
+          </p>
+          <table class="spec files-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Fichier</th>
+                <th>Version</th>
+                <th>Fond</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <div class="thumb"><img src="logos/pfe-logo.svg" alt="" /></div>
+                </td>
+                <td><a href="logos/pfe-logo.svg" download>pfe-logo.svg</a></td>
+                <td>Complet, couleur</td>
+                <td>Clair</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="thumb dark"><img src="logos/pfe-logo-inverse.svg" alt="" /></div>
+                </td>
+                <td><a href="logos/pfe-logo-inverse.svg" download>pfe-logo-inverse.svg</a></td>
+                <td>Complet, inversé</td>
+                <td>Sombre</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="thumb"><img src="logos/pfe-logo-mono.svg" alt="" /></div>
+                </td>
+                <td><a href="logos/pfe-logo-mono.svg" download>pfe-logo-mono.svg</a></td>
+                <td>Complet, bleu seul</td>
+                <td>Clair, une couleur</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="thumb dark"><img src="logos/pfe-logo-mono-blanc.svg" alt="" /></div>
+                </td>
+                <td>
+                  <a href="logos/pfe-logo-mono-blanc.svg" download>pfe-logo-mono-blanc.svg</a>
+                </td>
+                <td>Complet, blanc seul</td>
+                <td>Sombre, une couleur</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="thumb"><img src="logos/pfe-logo-court.svg" alt="" /></div>
+                </td>
+                <td><a href="logos/pfe-logo-court.svg" download>pfe-logo-court.svg</a></td>
+                <td>Court, couleur</td>
+                <td>Clair</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="thumb dark">
+                    <img src="logos/pfe-logo-court-inverse.svg" alt="" />
+                  </div>
+                </td>
+                <td>
+                  <a href="logos/pfe-logo-court-inverse.svg" download>pfe-logo-court-inverse.svg</a>
+                </td>
+                <td>Court, inversé</td>
+                <td>Sombre</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="thumb"><img src="logos/pfe-embleme.svg" alt="" /></div>
+                </td>
+                <td><a href="logos/pfe-embleme.svg" download>pfe-embleme.svg</a></td>
+                <td>Emblème, couleur</td>
+                <td>Clair</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="thumb dark"><img src="logos/pfe-embleme-inverse.svg" alt="" /></div>
+                </td>
+                <td>
+                  <a href="logos/pfe-embleme-inverse.svg" download>pfe-embleme-inverse.svg</a>
+                </td>
+                <td>Emblème, inversé</td>
+                <td>Sombre</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="thumb"><img src="logos/pfe-icone.svg" alt="" /></div>
+                </td>
+                <td><a href="logos/pfe-icone.svg" download>pfe-icone.svg</a></td>
+                <td>Icône</td>
+                <td>Tous</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="thumb"><img src="logos/e-estin.svg" alt="" /></div>
+                </td>
+                <td><a href="logos/e-estin.svg" download>e-estin.svg</a></td>
+                <td>Le E seul, pour la documentation</td>
+                <td>Clair</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

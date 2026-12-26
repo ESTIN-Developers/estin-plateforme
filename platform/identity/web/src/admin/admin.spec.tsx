@@ -17,8 +17,12 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
-const { createAccountAction, setAccountEnabledAction, updateAccountAction } =
-  await import('./actions');
+const {
+  createAccountAction,
+  setAccountEnabledAction,
+  updateAccountAction,
+  updateAccountRolesAction,
+} = await import('./actions');
 const { AccountsPage, EditAccountPage, NewAccountPage } = await import('./pages');
 const nextModule = await import('../next');
 
@@ -77,6 +81,18 @@ describe('createAccountsApi', () => {
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe('http://api.test/api/v1/identity/accounts?q=ouali&page=2');
     expect(init.headers.Authorization).toBe('Bearer jeton');
+  });
+
+  it('remplace les rôles par PUT sur la sous-ressource dédiée', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(200, { personId: 'etu-0083', roles: ['teacher', 'administration'] }),
+    );
+    const api = createAccountsApi({ baseUrl: 'http://api.test/api/v1', accessToken: 'jeton' });
+    await api.updateRoles('etu-0083', ['teacher', 'administration']);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe('http://api.test/api/v1/identity/accounts/etu-0083/roles');
+    expect(init.method).toBe('PUT');
+    expect(JSON.parse(init.body as string)).toEqual({ roles: ['teacher', 'administration'] });
   });
 
   it('expose les erreurs par champ (422 et 409)', async () => {
@@ -196,6 +212,41 @@ describe('actions serveur', () => {
     expect(state.message).toBe("Vous n'avez pas les droits nécessaires pour gérer les comptes.");
   });
 
+  it('rôles : envoie les cases cochées et affiche la nouvelle liste', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(200, { personId: 'etu-0083', roles: ['teacher', 'department-head'] }),
+    );
+    const data = form({ personId: 'etu-0083', roles: 'teacher' });
+    data.append('roles', 'department-head');
+    data.append('roles', 'inconnu');
+    const state = await updateAccountRolesAction({ status: 'idle' }, data);
+    expect(state).toEqual({
+      status: 'success',
+      message: 'Rôles enregistrés. Les sessions du compte ont été fermées.',
+      roles: ['teacher', 'department-head'],
+    });
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body as string)).toEqual({
+      roles: ['teacher', 'department-head'],
+    });
+  });
+
+  it('rôles : affiche le refus du dernier administrateur (409)', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(409, {
+        code: 'IDENTITY_LAST_ADMIN',
+        message: 'Impossible de retirer le rôle du dernier administrateur actif.',
+      }),
+    );
+    const state = await updateAccountRolesAction(
+      { status: 'idle' },
+      form({ personId: 'adm-0001', roles: 'teacher' }),
+    );
+    expect(state).toEqual({
+      status: 'error',
+      message: 'Impossible de retirer le rôle du dernier administrateur actif.',
+    });
+  });
+
   it('session expirée : retour à la connexion', async () => {
     fetchMock.mockResolvedValue(jsonResponse(401, { code: 'AUTH_TOKEN_EXPIRED', message: 'x' }));
     await expect(
@@ -285,6 +336,12 @@ describe('pages', () => {
     );
     expect(other).not.toMatch(/<button[^>]*disabled=""[^>]*>Désactiver/);
     expect(other).toContain('value="etu-0083@estin.dz"');
+    expect(other).toContain('Rôles et permissions');
+    for (const role of ['student', 'teacher', 'administration', 'department-head']) {
+      expect(other).toContain(`value="${role}"`);
+    }
+    expect(other).toMatch(/name="roles"[^>]*checked=""[^>]*value="student"/);
+    expect(other).not.toContain('name="role"');
   });
 
   it('compte inconnu : 404', async () => {

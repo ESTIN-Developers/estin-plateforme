@@ -153,9 +153,8 @@ que pour `administration` (ou l'étudiant lui-même en lecture).
 ### Import CSV des étudiants (lot 2)
 
 `POST /imports/students` reçoit un corps `text/csv` (5 000 lignes / 5 Mo au plus), réservé à
-`administration`. `dryRun=true` (défaut) valide et compte sans écrire dans `students` ni
-`enrollments` ; `dryRun=false` applique les lignes valides (`mode=partial`, défaut) ou tout ou rien
-(`mode=atomic`). Le matricule sert de clé d'idempotence. Le rapport d'erreurs ligne par ligne est
+`administration`. `dryRun=false` (d?faut) applique les lignes valides (`mode=partial`, d?faut) ou tout ou rien
+(`mode=atomic`) ; `dryRun=true` valide et compte sans ?crire dans `students` ni `enrollments`. Le matricule sert de clé d'idempotence. Le rapport d'erreurs ligne par ligne est
 relisible via `GET /imports/{importId}`. Documentation complète, colonnes, codes d'erreur et
 exemples : `platform/core-data/docs/import-etudiants.md`.
 
@@ -191,6 +190,14 @@ par défaut). Les rôles sont `student`, `teacher`, `administration`, `departmen
 - **fichiers** : chaque compte dépose et lit les siens ; `administration` lit tout ;
 - `birthDate` / `birthPlace` : `administration` et l'étudiant lui-même ; les clés sont **absentes**
   de la réponse pour les autres rôles (loi 18-07).
+
+## Migrations
+
+- D?ploiement ou base vide : `pnpm --filter @estin/core-data-api db:setup` (applique les migrations versionn?es, puis le seed).
+- Application seule (CI, staging) : `pnpm --filter @estin/core-data-api db:deploy`.
+- Nouvelle migration en d?veloppement : `pnpm --filter @estin/core-data-api db:migrate`.
+- Ne jamais modifier une migration d?j? appliqu?e ; en ajouter une nouvelle.
+- Migrations actuelles : `20261130230558_init`, `20261214090000_id_sequences`, `20261219090000_import_students`.
 
 ## Tests
 
@@ -247,5 +254,5 @@ démonstration sera branché dans le script par le lot 1. Les notifications rel�
 - Nouveautés et exemples : `platform/core-data/NOTES-DE-VERSION.md` (§ 0.6.0)
 - Décisions d'architecture : `docs/adr/0007-service-referentiel.md`,
   `docs/adr/0008-api-ecriture-referentiel.md`, `docs/adr/0009-import-csv-etudiants.md`,
-  `docs/adr/0010-notifications-fichiers.md`
+  `docs/adr/0011-notifications-fichiers.md`
 - Conformité : `platform/core-data/docs/rapport-conformite-lot3.md`

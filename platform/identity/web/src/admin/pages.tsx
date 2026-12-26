@@ -11,7 +11,7 @@ import {
   type AccountView,
   type AccountsApi,
 } from './accounts-api';
-import { AccountStatusForm, CreateAccountForm, EditAccountForm } from './forms';
+import { AccountRolesForm, AccountStatusForm, CreateAccountForm, EditAccountForm } from './forms';
 
 /** Chemin des pages d'administration des comptes dans la coque. */
 export const ADMIN_ACCOUNTS_PATH = '/administration/comptes';
@@ -87,7 +87,7 @@ export async function AccountsPage({
     <section className="identity-admin">
       <PageHeader
         title="Comptes"
-        description="Créer, modifier, désactiver les comptes de la plateforme."
+        description="Créer, modifier, attribuer les rôles et désactiver les comptes de la plateforme."
         actions={
           <a className="ds-button ds-button--primary" href={`${ADMIN_ACCOUNTS_PATH}/nouveau`}>
             Nouveau compte
@@ -130,7 +130,7 @@ export async function AccountsPage({
               },
               { key: 'personId', header: 'Identifiant' },
               { key: 'email', header: 'Adresse' },
-              { key: 'roles', header: 'Rôle', render: roleLabel },
+              { key: 'roles', header: 'Rôles', render: roleLabel },
               {
                 key: 'enabled',
                 header: 'État',
@@ -201,6 +201,7 @@ export async function EditAccountPage({
         description={`${account.personId} · ${roleLabel(account)}`}
       />
       <EditAccountForm account={account} />
+      <AccountRolesForm account={account} />
       <AccountStatusForm account={account} isSelf={account.personId === user.personId} />
       <p>
         <a href={ADMIN_ACCOUNTS_PATH}>Retour à la liste</a>

@@ -200,6 +200,178 @@ const users = accounts.map((a) => ({
   ...(a.roles.length ? { clientRoles: { [API_CLIENT]: a.roles } } : {}),
 }));
 
+// Double authentification (A1-08) : TOTP natif Keycloak obligatoire pour les rôles sensibles.
+// Le flux « browser » intégré n'est pas modifiable : on le reconstruit pour ajouter, après la
+// vérification du mot de passe, un sous-flux conditionnel par rôle sensible qui impose l'OTP
+// (Keycloak déclenche l'enrôlement CONFIGURE_TOTP si l'utilisateur n'a pas encore de facteur).
+// Les identifiants sont fixes pour que l'export généré reste déterministe (`--check`).
+const MFA_BROWSER_FLOW = 'browser-estin-mfa';
+const MFA_FORMS_FLOW = `${MFA_BROWSER_FLOW} forms`;
+const MFA_DEFAULT_2FA_FLOW = `${MFA_BROWSER_FLOW} Browser - Conditional 2FA`;
+const MFA_ADMIN_FLOW = `${MFA_BROWSER_FLOW} MFA administration`;
+const MFA_HEAD_FLOW = `${MFA_BROWSER_FLOW} MFA department-head`;
+const DEV_CLI_DIRECT_GRANT_FLOW = 'estin-dev-cli-direct-grant';
+const DEV_CLI_DIRECT_GRANT_FLOW_ID = '00000000-0007-4000-8000-000000000006';
+const mfaId = (sequence) => `00000000-0007-4000-8000-${String(sequence).padStart(12, '0')}`;
+
+const mfaConfigs = [
+  {
+    id: mfaId(11),
+    alias: 'estin-mfa-role-administration',
+    config: { condUserRole: `${API_CLIENT}.administration`, negate: 'false' },
+  },
+  {
+    id: mfaId(12),
+    alias: 'estin-mfa-role-department-head',
+    config: { condUserRole: `${API_CLIENT}.department-head`, negate: 'false' },
+  },
+  {
+    id: mfaId(13),
+    alias: 'estin-mfa-skip-default-admin',
+    config: { flow_to_check: MFA_DEFAULT_2FA_FLOW, check_result: 'not-executed' },
+  },
+  {
+    id: mfaId(14),
+    alias: 'estin-mfa-skip-default-head',
+    config: { flow_to_check: MFA_DEFAULT_2FA_FLOW, check_result: 'not-executed' },
+  },
+  {
+    id: mfaId(15),
+    alias: 'estin-mfa-skip-admin-head',
+    config: { flow_to_check: MFA_ADMIN_FLOW, check_result: 'not-executed' },
+  },
+];
+
+const authenticatorExecution = (authenticator, requirement, priority, config) => ({
+  authenticator,
+  ...(config ? { authenticatorConfig: config } : {}),
+  authenticatorFlow: false,
+  requirement,
+  priority,
+  autheticatorFlow: false,
+  userSetupAllowed: false,
+});
+
+const subFlowExecution = (flowAlias, requirement, priority) => ({
+  authenticatorFlow: true,
+  requirement,
+  priority,
+  autheticatorFlow: true,
+  flowAlias,
+  userSetupAllowed: false,
+});
+
+const authenticationFlows = [
+  {
+    id: mfaId(1),
+    alias: MFA_BROWSER_FLOW,
+    description:
+      'Connexion navigateur ESTIN avec double authentification pour les rôles sensibles (A1-08)',
+    providerId: 'basic-flow',
+    topLevel: true,
+    builtIn: false,
+    authenticationExecutions: [
+      authenticatorExecution('auth-cookie', 'ALTERNATIVE', 10),
+      authenticatorExecution('auth-spnego', 'DISABLED', 20),
+      authenticatorExecution('identity-provider-redirector', 'ALTERNATIVE', 25),
+      subFlowExecution(MFA_FORMS_FLOW, 'ALTERNATIVE', 30),
+    ],
+  },
+  {
+    id: mfaId(2),
+    alias: MFA_FORMS_FLOW,
+    description: 'Identification puis double authentification conditionnelle par rôle (A1-08)',
+    providerId: 'basic-flow',
+    topLevel: false,
+    builtIn: false,
+    authenticationExecutions: [
+      authenticatorExecution('auth-username-password-form', 'REQUIRED', 10),
+      subFlowExecution(MFA_DEFAULT_2FA_FLOW, 'CONDITIONAL', 20),
+      subFlowExecution(MFA_ADMIN_FLOW, 'CONDITIONAL', 30),
+      subFlowExecution(MFA_HEAD_FLOW, 'CONDITIONAL', 40),
+    ],
+  },
+  {
+    id: mfaId(3),
+    alias: MFA_DEFAULT_2FA_FLOW,
+    description: 'OTP pour les utilisateurs qui ont déjà configuré un facteur',
+    providerId: 'basic-flow',
+    topLevel: false,
+    builtIn: false,
+    authenticationExecutions: [
+      authenticatorExecution('conditional-user-configured', 'REQUIRED', 10),
+      authenticatorExecution('auth-otp-form', 'REQUIRED', 20),
+    ],
+  },
+  {
+    id: mfaId(4),
+    alias: MFA_ADMIN_FLOW,
+    description: '2FA obligatoire pour le rôle administration (enrôlement TOTP si nécessaire)',
+    providerId: 'basic-flow',
+    topLevel: false,
+    builtIn: false,
+    authenticationExecutions: [
+      authenticatorExecution(
+        'conditional-user-role',
+        'REQUIRED',
+        10,
+        'estin-mfa-role-administration',
+      ),
+      authenticatorExecution(
+        'conditional-sub-flow-executed',
+        'REQUIRED',
+        20,
+        'estin-mfa-skip-default-admin',
+      ),
+      authenticatorExecution('auth-otp-form', 'REQUIRED', 30),
+    ],
+  },
+  {
+    id: mfaId(5),
+    alias: MFA_HEAD_FLOW,
+    description: '2FA obligatoire pour le rôle department-head (enrôlement TOTP si nécessaire)',
+    providerId: 'basic-flow',
+    topLevel: false,
+    builtIn: false,
+    authenticationExecutions: [
+      authenticatorExecution(
+        'conditional-user-role',
+        'REQUIRED',
+        10,
+        'estin-mfa-role-department-head',
+      ),
+      authenticatorExecution(
+        'conditional-sub-flow-executed',
+        'REQUIRED',
+        20,
+        'estin-mfa-skip-default-head',
+      ),
+      authenticatorExecution(
+        'conditional-sub-flow-executed',
+        'REQUIRED',
+        30,
+        'estin-mfa-skip-admin-head',
+      ),
+      authenticatorExecution('auth-otp-form', 'REQUIRED', 40),
+    ],
+  },
+  {
+    // Outil de développement uniquement : le client est public et n'existe qu'en dev/staging.
+    // Le flux « direct grant » par défaut exige l'OTP dès qu'un utilisateur en a configuré un ;
+    // ce flux dédié garde les scripts et tests curl utilisables (jamais en production).
+    id: DEV_CLI_DIRECT_GRANT_FLOW_ID,
+    alias: DEV_CLI_DIRECT_GRANT_FLOW,
+    description: 'Direct grant de développement sans OTP (réservé au client estin-dev-cli)',
+    providerId: 'basic-flow',
+    topLevel: true,
+    builtIn: false,
+    authenticationExecutions: [
+      authenticatorExecution('direct-grant-validate-username', 'REQUIRED', 10),
+      authenticatorExecution('direct-grant-validate-password', 'REQUIRED', 20),
+    ],
+  },
+];
+
 const realm = {
   realm: 'estin',
   displayName: 'ESTIN — développement',
@@ -225,6 +397,15 @@ const realm = {
   minimumQuickLoginWaitSeconds: 60,
   // Mots de passe choisis par les utilisateurs (après le mot de passe provisoire, A1-02).
   passwordPolicy: 'length(8) and notUsername(undefined) and notEmail(undefined)',
+  // Double authentification (A1-08) : flux navigateur avec OTP pour les rôles sensibles.
+  // Le flux « direct grant » (estin-dev-cli) reste inchangé : contournement de développement.
+  browserFlow: MFA_BROWSER_FLOW,
+  otpPolicyType: 'totp',
+  otpPolicyAlgorithm: 'HmacSHA1',
+  otpPolicyDigits: 6,
+  otpPolicyLookAheadWindow: 1,
+  otpPolicyPeriod: 30,
+  otpPolicyCodeReusable: false,
   // 5 min : un compte désactivé perd l'accès aux API au plus tard 5 min après (A1-02).
   accessTokenLifespan: 300,
   // Thème de P1 (keycloak/themes/estin) : messages en français. S'il n'est pas monté,
@@ -303,6 +484,7 @@ const realm = {
       serviceAccountsEnabled: false,
       protocol: 'openid-connect',
       fullScopeAllowed: true,
+      authenticationFlowBindingOverrides: { direct_grant: DEV_CLI_DIRECT_GRANT_FLOW_ID },
       protocolMappers: estinMappers,
     },
     {
@@ -331,9 +513,19 @@ const realm = {
       username: `service-account-${ADMIN_CLIENT}`,
       enabled: true,
       serviceAccountClientId: ADMIN_CLIENT,
-      clientRoles: { 'realm-management': ['view-users', 'query-users', 'manage-users'] },
+      clientRoles: {
+        'realm-management': [
+          'view-users',
+          'query-users',
+          'manage-users',
+          'view-clients',
+          'query-clients',
+        ],
+      },
     },
   ],
+  authenticationFlows,
+  authenticatorConfig: mfaConfigs,
   components: {
     'org.keycloak.userprofile.UserProfileProvider': [
       {

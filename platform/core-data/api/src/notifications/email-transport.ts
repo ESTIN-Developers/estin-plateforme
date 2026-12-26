@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 /**
- * Transport d'e-mails différé (ADR-0010).
+ * Transport d'e-mails différé (ADR-0011).
  *
  * Le noyau ne bloque jamais une requête sur l'envoi d'un e-mail : la notification est déposée dans
  * la table `email_outbox`, puis un transport est chargé de l'acheminer. Ici, seule une

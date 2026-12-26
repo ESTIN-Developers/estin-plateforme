@@ -1,4 +1,4 @@
--- Notifications in-app, fichiers et file d'attente d'e-mails (lot 3, ADR-0010).
+-- Notifications in-app, fichiers et file d'attente d'e-mails (lot 3, ADR-0011).
 -- Migration additive : aucune table ni colonne existante n'est modifiée.
 
 -- CreateSequence

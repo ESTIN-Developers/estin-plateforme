@@ -4,9 +4,9 @@
 
 Le noyau gagne deux services transverses : les **notifications in-app** (rappel, décision, résultat)
 et le **dépôt de fichiers** (justificatifs, rapports). Le contrat reste **v1.0.0** : les schémas et
-opérations ont été intégrés par le lot 1, seul éditeur du contrat ; le lot 3 en livre l'implémentation,
-les tests de conformité AJV et de rôle, et le rapport de conformité. Décision :
-`docs/adr/0010-notifications-fichiers.md` (`Proposé`).
+opérations notifications et fichiers, retirés au lot 1 faute d'implémentation, sont réintégrés au
+contrat ; le lot 3 en livre l'implémentation, les tests de conformité AJV et de rôle, et le rapport
+de conformité. Décision : `docs/adr/0011-notifications-fichiers.md` (`Proposé`).
 
 ### Nouveautés
 
@@ -90,6 +90,19 @@ const file = await get<FileObject>('/files/fil-0001');
 - `db:setup` recharge le référentiel mais ne touche ni aux notifications ni aux fichiers.
 - Le rapport de conformité (`docs/rapport-conformite-lot3.md`) détaille la matrice endpoint × rôle.
 
+## Sprint 3, lot 1 (2026-12-22) - contrat v1.0.0 final
+
+- Contrat v1.0.0 : 12 lectures v0.2.0 inchangées, écritures du lot 1, import CSV (`POST /imports/students`, `GET /imports/{importId}`). Redocly 0 erreur, 0 avertissement ; 30 tests de contrat verts.
+- Notifications et fichiers retirés du contrat : non implémentés, ne pas les exposer.
+- Import : `dryRun=false` par défaut (application) ; `dryRun=true` simule sans écrire.
+- Démonstration rejouée deux fois ; 146 tests API verts. Preuves : `docs/preuves-sprint3.md`.
+
+```bash
+# Simuler un import sans rien écrire
+curl -X POST "$BASE/imports/students?dryRun=true&fileName=rentree-2026.csv" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: text/csv; charset=utf-8" --data-binary @students.csv
+```
+
 ## 0.5.0 — Sprint 2, lot 2 (2026-12-15) — import CSV et performance
 
 L'`administration` peut importer une liste d'étudiants en CSV : dry-run, application partielle ou
@@ -99,7 +112,7 @@ Décision : `docs/adr/0009-import-csv-etudiants.md` (`Proposé`).
 
 ### Nouveautés
 
-- `POST /imports/students` (`200`) : corps `text/csv`, `dryRun=true` par défaut, `mode=partial`
+- `POST /imports/students` (`200`) : corps `text/csv`, `dryRun=false` par d?faut (applique), `dryRun=true` pour simuler, `mode=partial`
   par défaut, `fileName` pour l'audit ; 5 000 lignes et 5 Mo au plus. Le job est toujours enregistré.
 - `GET /imports/{importId}` (`200`) : relit le rapport d'un import passé.
 - Parseur CSV sans dépendance : BOM UTF-8, séparateurs `;`/`,`, guillemets et `""`, retours
@@ -134,8 +147,8 @@ Prérequis : le service tourne sur `3333` et `TOKEN` est un jeton `administratio
 export BASE=http://localhost:3333/api/v1/core-data
 export TOKEN='…'
 
-# Dry-run (défaut) : compteurs et erreurs, aucune écriture métier
-curl -X POST "$BASE/imports/students?fileName=rentree-2026.csv" \
+# Simulation (dryRun=true) : compteurs et erreurs, aucune ?criture m?tier
+curl -X POST "$BASE/imports/students?dryRun=true&fileName=rentree-2026.csv" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: text/csv; charset=utf-8" \
   --data-binary @students.csv
@@ -639,16 +652,18 @@ les noms via `GET /students?ids=…` et `GET /teachers?ids=…`.
 
 ### Nouveautés
 - POST /api/v1/core-data/imports/students : import CSV d'étudiants + inscriptions annuelles (réservé dministration).
-  - dryRun=true|false (défaut alse), mode=partial|atomic (défaut partial), ileName optionnel.
+  - dryRun=true|false (d?faut false), mode=partial|atomic (défaut partial), ileName optionnel.
   - Corps 	ext/csv (UTF-8, BOM toléré, séparateur ; ou ,, guillemets doubles), limites 5 Mo / 5000 lignes.
-  - Upsert par egistrationNumber (idempotent) ; identifiant interne etu-NNNN jamais réattribué.
+  - Upsert par 
+egistrationNumber (idempotent) ; identifiant interne etu-NNNN jamais réattribué.
   - Rapport ligne par ligne (line, column, code, message) ; compteurs createdRows/updatedRows/skippedRows/errorCount.
   - mode=atomic : rollback complet si erreur ; mode=partial : applique les lignes valides.
 - GET /api/v1/core-data/imports/{importId} : consultation du rapport (404 si inconnu).
 - Traçabilité : table core_data.import_jobs (imp-NNNN) + migration additive.
 
 ### Performance (index additifs)
-- students(entry_year), enrollments(academic_year_id, status), 	eachers(active), ooms(active).
+- students(entry_year), enrollments(academic_year_id, status), 	eachers(active), 
+ooms(active).
 
 ### Docs / preuves
 - ADR : docs/adr/0009-import-csv-etudiants.md (Proposé).

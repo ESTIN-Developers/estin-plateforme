@@ -1,4 +1,4 @@
-# ADR-0010 - Notifications in-app et fichiers
+# ADR-0011 - Notifications in-app et fichiers
 
 - **Statut** : Proposé
 - **Date** : 2026-12-23

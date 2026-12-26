@@ -1,0 +1,97 @@
+{
+  "name": "@estin/pfe-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Module NestJS « PFE » (API /api/v1/pfe).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@estin/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "postinstall": "prisma generate",
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint . --ignore-pattern \"src/generated/**\"",
+    "test": "vitest run",
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "prisma:generate": "prisma generate",
+    "prisma:validate": "prisma validate",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "prisma db seed"
+  },
+  "dependencies": {
+    "@estin/core-data-contracts": "workspace:*",
+    "@estin/identity-auth": "workspace:*",
+    "@estin/shell-errors": "workspace:*",
+    "@estin/shell-nest": "workspace:*",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "8.23.1"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^12.3.2",
+    "@nestjs/core": "^12.3.2",
+    "@nestjs/platform-express": "^12.3.2"
+  },
+  "devDependencies": {
+    "@nestjs/common": "12.3.2",
+    "@nestjs/core": "12.3.2",
+    "@nestjs/platform-express": "12.3.2",
+    "@nestjs/testing": "12.3.2",
+    "@types/pg": "8.23.1",
+    "@types/supertest": "7.2.1",
+    "prisma": "7.10.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "supertest": "7.3.1",
+    "supports-color": "7.2.0",
+    "tsx": "4.23.5",
+    "yaml": "2.9.0"
+  },
+  "nx": {
+    "tags": [
+      "scope:module",
+      "scope:pfe",
+      "type:backend"
+    ],
+    "targets": {
+      "prisma:generate": {
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/prisma/schema.prisma",
+          "{projectRoot}/prisma.config.ts"
+        ],
+        "outputs": [
+          "{projectRoot}/src/generated/prisma"
+        ]
+      },
+      "build": {
+        "dependsOn": [
+          "^build",
+          "prisma:generate"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "prisma:generate"
+        ],
+        "inputs": [
+          "default",
+          "^production",
+          "{workspaceRoot}/modules/pfe/contracts/**/*",
+          "{workspaceRoot}/modules/pfe/README.md",
+          "{workspaceRoot}/modules/pfe/tools/**/*"
+        ]
+      },
+      "test:db": {
+        "dependsOn": [
+          "prisma:generate"
+        ],
+        "cache": false
+      }
+    }
+  }
+}
