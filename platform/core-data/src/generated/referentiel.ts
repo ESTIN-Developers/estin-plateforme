@@ -301,6 +301,52 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/core-data/notifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Lister les notifications de l'appelant
+     * @description Un appelant ne voit que les notifications dont il est le destinataire.
+     */
+    get: operations['listNotifications'];
+    put?: never;
+    /**
+     * Envoyer une notification in-app
+     * @description `administration` peut notifier tout destinataire ; `teacher` et `department-head` peuvent
+     *     notifier les destinataires de leur département. L'expéditeur est déduit du jeton.
+     */
+    post: operations['createNotification'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/core-data/notifications/{notificationId}/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Marquer une notification comme lue
+     * @description Marque comme lue la notification dont l'appelant est le destinataire. L'opération est
+     *     idempotente ; une notification inconnue ou destinée à un autre compte renvoie `404`.
+     */
+    patch: operations['markNotificationRead'];
+    trace?: never;
+  };
   '/api/v1/core-data/files': {
     parameters: {
       query?: never;
@@ -432,6 +478,11 @@ export interface components {
     GroupId: string;
     /** @example sal-c101 */
     RoomId: string;
+    /**
+     * @description Identifiant d'une notification in-app (`not-XXXX`).
+     * @example not-0001
+     */
+    NotificationId: string;
     /**
      * @description Identifiant d'un fichier déposé (`fil-XXXX`).
      * @example fil-0001
@@ -769,6 +820,40 @@ export interface components {
         | 'MAXIMUM'
         | 'NOT_ALLOWED';
       message: string;
+    };
+    Notification: {
+      id: components['schemas']['NotificationId'];
+      /** @description Identifiant de la personne destinataire. */
+      recipientId: string;
+      /** @description Identifiant de la personne expéditrice. */
+      senderId: string;
+      /** @description Type fonctionnel de la notification. */
+      type: string;
+      title: string;
+      body: string;
+      /** @description Données structurées optionnelles. */
+      metadata?: {
+        [key: string]: unknown;
+      } | null;
+      /** @description Date de lecture, ou `null` si non lue. */
+      readAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    NotificationCreate: {
+      /** @description Identifiant de la personne destinataire. */
+      recipientId: string;
+      type: string;
+      title: string;
+      body: string;
+      /** @description Données structurées optionnelles. */
+      metadata?: {
+        [key: string]: unknown;
+      };
+    };
+    NotificationPage: {
+      data: components['schemas']['Notification'][];
+      pagination: components['schemas']['Pagination'];
     };
     /** @enum {string} */
     FileMimeType:
@@ -1542,6 +1627,89 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+    };
+  };
+  listNotifications: {
+    parameters: {
+      query?: {
+        /** @description Numéro de page, à partir de 1. */
+        page?: components['parameters']['Page'];
+        /** @description Nombre d'éléments par page. */
+        pageSize?: components['parameters']['PageSize'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Page de notifications de l'appelant. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationPage'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      422: components['responses']['ValidationFailed'];
+      500: components['responses']['InternalError'];
+    };
+  };
+  createNotification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NotificationCreate'];
+      };
+    };
+    responses: {
+      /** @description Notification créée. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Notification'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      422: components['responses']['ValidationFailed'];
+      500: components['responses']['InternalError'];
+    };
+  };
+  markNotificationRead: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Identifiant de la notification (`not-XXXX`). */
+        notificationId: components['schemas']['NotificationId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Notification marquée comme lue. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Notification'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+      422: components['responses']['ValidationFailed'];
+      500: components['responses']['InternalError'];
     };
   };
   uploadFile: {

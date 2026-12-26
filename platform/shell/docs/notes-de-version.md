@@ -5,7 +5,7 @@
 Le socle dispose enfin d'une cible de **staging** reproductible : trois images Docker construites et
 publiées par GitHub Actions, un Docker Compose de staging derrière Caddy (HTTPS), les migrations
 Prisma appliquées automatiquement et un smoke test après chaque déploiement depuis `main`.
-Décision : [ADR-0011](../../../docs/adr/0011-deploiement-staging.md) (Proposé).
+Décision : [ADR-0013](../../../docs/adr/0013-deploiement-staging.md) (Proposé).
 
 ### Livré
 
@@ -60,7 +60,7 @@ Sur la VM, le déploiement manuel ou un retour arrière se fait avec
 - Fourniture par la DSI de la VM, du DNS/HTTPS, des secrets GitHub et du fichier `staging.env` ;
   configuration du realm de staging par P1 (URL publique, SMTP le cas échéant).
 - Base PostgreSQL dédiée pour Keycloak si le staging doit dépasser le stade de la recette.
-- Validation de l'ADR-0011 par le comité d'architecture.
+- Validation de l'ADR-0013 par le comité d'architecture.
 
 ## 0.2.0 — Portail aux couleurs de l'ESTIN (2026-10-30)
 

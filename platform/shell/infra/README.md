@@ -50,7 +50,7 @@ documentée par P1, que Keycloak soit appelé directement ou via Caddy.
 
 Le staging exécute les trois services réels dans Docker Compose, derrière une seule adresse HTTPS
 (Caddy) : `@estin/shell-web`, `@estin/shell-api` et `@estin/core-data-api` (avec PostgreSQL et
-Keycloak). Décision : [ADR-0011](../../../docs/adr/0011-deploiement-staging.md) (Proposé).
+Keycloak). Décision : [ADR-0013](../../../docs/adr/0013-deploiement-staging.md) (Proposé).
 
 - **Fichiers** : [`docker-compose.staging.yml`](docker-compose.staging.yml),
   [`staging.env.example`](staging.env.example) (modèle, valeurs fictives),

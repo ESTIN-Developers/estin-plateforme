@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import {
+  CORE_DATA_API_PREFIX,
   CORE_DATA_ID_PATTERNS,
   type FileMimeType,
   type FileObject,
@@ -22,13 +23,13 @@ import { ALL_ROLES } from '../common/auth.js';
 import { APP_CONFIG } from '../config/config.module.js';
 import type { AppConfig } from '../config/env.js';
 import { assertPattern, forbidden, notFound } from '../common/errors.js';
+import type { HeaderWriter } from '../common/http.js';
 import { nextFileId } from '../common/ids.js';
 import { PayloadReader } from '../common/validation.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { FILE_STORAGE, LocalFileStorage, type FileStorage } from './file-storage.js';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
-const MAX_BASE64_LENGTH = Math.ceil(MAX_FILE_BYTES / 3) * 4;
 const FILE_FIELDS = ['fileName', 'mimeType', 'contentBase64'] as const;
 const FILE_MIME_TYPES = [
   'application/pdf',
@@ -106,9 +107,7 @@ function parseFileBody(body: unknown): FileInput {
   const reader = new PayloadReader(body, FILE_FIELDS);
   const fileName = reader.requiredString('fileName', { maxLength: 255 });
   const mimeType = reader.requiredEnum('mimeType', FILE_MIME_TYPES);
-  const contentBase64 = reader.requiredString('contentBase64', {
-    maxLength: MAX_BASE64_LENGTH,
-  });
+  const contentBase64 = reader.requiredString('contentBase64');
 
   const sanitized = fileName === '' ? '' : sanitizeFileName(fileName);
   if (fileName !== '' && sanitized === '') {
@@ -160,7 +159,7 @@ export class FilesService {
 
     await this.storage.write(id, input.content);
     try {
-      const row = await this.prisma.storedFile.create({
+      const row = await this.prisma.fileObject.create({
         data: {
           id,
           ownerId: user.personId,
@@ -168,6 +167,7 @@ export class FilesService {
           mimeType: input.mimeType,
           size: input.content.length,
           sha256,
+          storageKey: id,
         },
       });
       return mapStoredFile(row);
@@ -193,7 +193,7 @@ export class FilesService {
 
   async remove(fileId: string, user: AuthenticatedUser): Promise<void> {
     const row = await this.findReadable(fileId, user);
-    await this.prisma.storedFile.update({
+    await this.prisma.fileObject.update({
       where: { id: row.id },
       data: { deletedAt: new Date() },
     });
@@ -201,7 +201,7 @@ export class FilesService {
 
   private async findReadable(fileId: string, user: AuthenticatedUser): Promise<StoredFileRecord> {
     assertPattern(fileId, CORE_DATA_ID_PATTERNS.file, 'path.fileId');
-    const row = await this.prisma.storedFile.findFirst({
+    const row = await this.prisma.fileObject.findFirst({
       where: { id: fileId, deletedAt: null },
     });
     if (row === null) {
@@ -220,8 +220,14 @@ export class FilesController {
 
   @Roles(...ALL_ROLES)
   @Post()
-  async upload(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser): Promise<FileObject> {
-    return this.service.upload(body, user);
+  async upload(
+    @Body() body: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: HeaderWriter,
+  ): Promise<FileObject> {
+    const created = await this.service.upload(body, user);
+    response.header('Location', `${CORE_DATA_API_PREFIX}/files/${created.id}`);
+    return created;
   }
 
   @Roles(...ALL_ROLES)

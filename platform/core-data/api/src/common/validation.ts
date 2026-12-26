@@ -281,6 +281,25 @@ export class PayloadReader {
     return valid ? result : undefined;
   }
 
+  /** Objet JSON libre (clés non restreintes), optionnel. */
+  jsonObject(
+    name: string,
+    options: { readonly required?: boolean } = {},
+  ): Record<string, unknown> | undefined {
+    const value = this.read(name);
+    if (value === undefined) {
+      if (options.required === true) {
+        this.add(name, 'REQUIRED', 'Ce champ est obligatoire.');
+      }
+      return undefined;
+    }
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+      this.add(name, 'TYPE', 'Ce champ doit être un objet JSON.');
+      return undefined;
+    }
+    return value as Record<string, unknown>;
+  }
+
   /** Sous-objet validé séparément, avec un chemin préfixé. */
   object(name: string, allowed: readonly string[], required = false): PayloadReader | undefined {
     const value = this.read(name);

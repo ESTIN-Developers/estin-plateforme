@@ -3,7 +3,7 @@
 > **Document à l'attention de P3 (infra/staging).** Ce fichier est un **exemple en texte** : P2
 > n'écrit ni dans `.github/` ni dans `platform/shell/`. À intégrer par P3 sur staging (et la
 > production selon la décision DSI), en lien avec l'issue #27 (« déployé sur staging ») et
-> l'ADR-0010 (`docs/adr/0010-politique-sauvegarde-postgresql.md`, statut `Proposé`).
+> l'ADR-0012 (`docs/adr/0012-politique-sauvegarde-postgresql.md`, statut `Proposé`).
 >
 > Aucun secret ni URL réelle dans ce document : utiliser les secrets de l'environnement ou de
 > GitHub (`${{ secrets.… }}`), jamais de valeur en clair dans le dépôt.
@@ -153,5 +153,5 @@ Notes pour P3 :
    chaque `prisma migrate deploy`.
 4. Brancher l'alerte sur le canal DSI et vérifier qu'un échec simulé déclenche bien
    `notify.sh` (journal + webhook).
-5. Faire valider par la DSI les propositions de l'ADR-0010 (RPO, RTO, rétention, chiffrement,
+5. Faire valider par la DSI les propositions de l'ADR-0012 (RPO, RTO, rétention, chiffrement,
    emplacement hors site).

@@ -38,7 +38,7 @@ describe('@estin/core-data-api - fichiers (Sprint 3)', () => {
   });
 
   const cleanup = async (): Promise<void> => {
-    await prisma.storedFile.deleteMany({});
+    await prisma.fileObject.deleteMany({});
   };
 
   beforeAll(async () => {
@@ -158,7 +158,7 @@ describe('@estin/core-data-api - fichiers (Sprint 3)', () => {
       .expect(404);
     expect(content.body).toMatchObject({ code: 'RESOURCE_NOT_FOUND' });
 
-    const row = await prisma.storedFile.findUnique({ where: { id } });
+    const row = await prisma.fileObject.findUnique({ where: { id } });
     expect(row?.deletedAt).not.toBeNull();
   });
 

@@ -18,6 +18,8 @@ Cycle de vie : `Proposé` → `Accepté` ou `Rejeté` → éventuellement `Rempl
 | [0006](0006-gestion-des-comptes.md) | Gestion des comptes : Keycloak seule source, API P1 par compte de service | Proposé |
 | [0007](0007-service-referentiel.md) | Service du référentiel adossé à PostgreSQL (P2) | Proposé |
 | [0008](0008-api-ecriture-referentiel.md) | API d'écriture du référentiel (P2) | Proposé |
-| [0010](0010-politique-sauvegarde-postgresql.md) | Politique de sauvegarde PostgreSQL (P2) | Proposé |
 | [0009](0009-import-csv-etudiants.md) | Import CSV des étudiants (P2) | Proposé |
-| [0011](0011-deploiement-staging.md) | Déploiement de staging (Docker, GHCR, Caddy) | Proposé |
+| [0010](0010-double-authentification.md) | Double authentification : TOTP natif Keycloak pour les rôles sensibles (P1) | Proposé |
+| [0011](0011-notifications-fichiers.md) | Notifications in-app et fichiers du noyau de données (P2) | Proposé |
+| [0012](0012-politique-sauvegarde-postgresql.md) | Politique de sauvegarde PostgreSQL (P2) | Proposé |
+| [0013](0013-deploiement-staging.md) | Déploiement de staging (Docker, GHCR, Caddy) | Proposé |

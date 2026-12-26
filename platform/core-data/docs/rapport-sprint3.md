@@ -14,7 +14,7 @@ Finaliser le contrat v1.0.0 du noyau de données, intégrer l'import CSV des ét
 | Élément | Statut | Référence |
 |---|---|---|
 | Contrat v1.0.0 (12 lectures v0.2.0 inchangées, écritures du lot 1, import CSV) | Livré | `contracts/source/referentiel.openapi.yaml` |
-| Notifications retirées du contrat (non implémentées) ; fichiers réintégrés et implémentés par le lot #31 (PR #54) | Livré | commit `bd10e59`, PR #54 |
+| Notifications et fichiers réintégrés et implémentés par le lot 3 (PR #53) et le service de fichiers (PR #54) | Livré | commit `bd10e59`, PR #53, PR #54 |
 | Import CSV des étudiants intégré (version de l'équipe 2) | Livré | merge `fd83131` |
 | Démonstration rejouée deux fois, dont l'import | Livré | commit `562bde6` (correction de `dryRun=true`) |
 | Documentation : notes de version, procédure de migrations, README, ligne de coordination P2 | Livré | commit `fbeeaee` |
@@ -31,7 +31,7 @@ Finaliser le contrat v1.0.0 du noyau de données, intégrer l'import CSV des ét
 
 ## 4. Décisions prises
 
-- **Notifications retirées du contrat** : aucun code ni test ne les référence. Les fichiers ont été réintroduits et implémentés par le lot #31 (PR #54).
+- **Notifications et fichiers retirés au lot 1** : réintégrés et implémentés ensuite par le lot 3 (PR #53) et le service de fichiers (PR #54).
 - **`dryRun` défaut à `false`** : aligné sur le service et sur le fragment de l'équipe 2. Les notes de version et les exemples ont été corrigés en conséquence.
 - **Import de l'équipe 2** : version la plus récente de leur branche (`f3a34aa`), avec cinq tests existants mis à jour pour correspondre à leur comportement (aucun test supprimé).
 
@@ -43,7 +43,7 @@ Finaliser le contrat v1.0.0 du noyau de données, intégrer l'import CSV des ét
 | Revue de PR #51 et branchement dans `platform/shell/` (issue #32) | P3 | Enregistrer `CoreDataModule`, Compose, Caddy, vérification locale |
 | Preuve CI sur base PostgreSQL vide (issue #10) | P3 | Chantier dédié |
 | Démo staging et acceptation PO (issue #10) | PO | Planifier la Sprint Review |
-| Notifications (issue #30) | PO / architecte | Décider du report, puis fermer ou reprogrammer |
+| Notifications (issue #30) | PO / architecte | Traitées par le lot 3 (PR #53) ; clôturer l'issue |
 | Mesure des index sur volume réel | P2 | Optionnel, à faire si le temps le permet |
 | Lot de rapport et synchronisation de branche | Équipe 2 | Aligner `f3a34aa` sur la version fusionnée |
 | Équipes 3 et 4 : aucune branche livrée | Équipes 3 et 4 | Hors de notre périmètre |

@@ -1,5 +1,47 @@
 # Notes de version — P1 Identité et accès
 
+
+## 0.6.0 — Sprint 3, A1-08 Double authentification TOTP des rôles sensibles (2026-12-22) — brouillon publié
+
+**Ajouté**
+
+- Realm `estin` : flux navigateur `browser-estin-mfa` avec TOTP obligatoire au prochain login pour
+  `administration` et `department-head` ; enrôlement automatique par l'action native
+  `CONFIGURE_TOTP` si le compte n'a pas encore de facteur. L'obligation dépend du rôle (aucune
+  action requise par utilisateur) : un compte créé ou promu plus tard est soumis au prochain login.
+- Politique OTP du realm : TOTP 6 chiffres, SHA-1, 30 s, fenêtre de tolérance 1, code non
+  réutilisable.
+- Thème `estin` : écrans OTP natifs (saisie et configuration) en français.
+- Flux `estin-dev-cli-direct-grant` sur le seul client `estin-dev-cli` : les scripts et tests
+  `curl` gardent le mot de passe seul (développement et staging uniquement ; le flux
+  `direct grant` du realm reste inchangé).
+- [ADR-0010](../../../docs/adr/0010-double-authentification.md) (Proposé) ; documentation
+  [A1-auth.md §10](A1-auth.md#10-double-authentification-totp-a1-08) ; vérification sur Keycloak
+  26.8.1.
+
+**Modifié**
+
+- Connexion navigateur des comptes sensibles (`adm-0001`, `ens-0001`, `ens-0009`, `ens-0017`) :
+  premier login → configuration d'une application d'authentification, puis code à chaque
+  connexion. Les autres rôles ne changent pas.
+- Récupération : un administrateur supprime le credential OTP du compte dans la console Keycloak ;
+  le login navigateur suivant réimpose l'enrôlement. Pas de code de secours ni de courriel dans
+  cette version.
+
+**Exemple d'utilisation pour une équipe métier** — aucun changement de code :
+
+```bash
+# Tests curl inchangés (développement et staging uniquement) :
+TOKEN_URL=http://localhost:8080/realms/estin/protocol/openid-connect/token
+curl -s $TOKEN_URL -d grant_type=password -d client_id=estin-dev-cli \
+  -d username=adm-0001@estin.dz -d password=estin-dev
+```
+
+Dans un navigateur, vos pages appellent toujours `/connexion` : pour un compte à rôle sensible,
+Keycloak ajoute ses pages OTP natives en français avant de revenir sur `/connexion/retour`. Pour
+un test navigateur automatisé sans étape OTP, utiliser un compte non sensible (`etu-0083`,
+`ens-0010`) ou prévoir l'enrôlement.
+
 ## 0.6.0 — Sprint 2, A1-03 Attribution des rôles et permissions (2026-12-15) — brouillon publié
 
 **Ajouté**
@@ -42,6 +84,7 @@ const permissions = effectivePermissions(['teacher', 'department-head']);
 [A1-roles.md](A1-roles.md)) ou via `/administration/comptes/{personId}`. Les jetons déjà émis
 gardent les anciens rôles jusqu'à expiration (5 min au plus) ; les jetons de rafraîchissement sont
 invalides immédiatement.
+
 
 ## 0.5.0 — Sprint 2, A1-04 Réinitialisation du mot de passe par courriel (2026-12-14) — brouillon publié
 

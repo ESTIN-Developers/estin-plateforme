@@ -10,7 +10,7 @@
 
 | Méthode | Chemin | Réponse | Effet |
 |---|---|---|---|
-| `POST` | `/api/v1/core-data/files` | `201` + `FileObject` | dépose un fichier encodé en base64 |
+| `POST` | `/api/v1/core-data/files` | `201` + `Location` + `FileObject` | dépose un fichier encodé en base64 |
 | `GET` | `/api/v1/core-data/files/{fileId}` | `200` + `FileObject` | métadonnées du fichier |
 | `GET` | `/api/v1/core-data/files/{fileId}/content` | `200` + flux binaire | télécharge le contenu |
 | `DELETE` | `/api/v1/core-data/files/{fileId}` | `204` | suppression logique (`deletedAt`) |
@@ -69,7 +69,8 @@ Réponse `FileObject` :
 
 ## Migration et audit
 
-- Migration additive `20261223090000_files` : table `core_data.files`, séquence
-  `core_data.file_id_seq`, index sur `owner_id` et `created_at`.
+- Migration additive `20261222120000_notifications_files` (partagée avec les notifications et
+  l'e-mail différé) : table `core_data.files` avec `storage_key`, séquence
+  `core_data.file_id_seq`, index sur `owner_id`.
 - La suppression est logique : la ligne reste présente avec `deleted_at` renseigné.
 - Aucune donnée réelle : les tests utilisent des contenus fictifs et un dossier temporaire.
