@@ -21,3 +21,5 @@ Cycle de vie : `Proposé` → `Accepté` ou `Rejeté` → éventuellement `Rempl
 | [0009](0009-import-csv-etudiants.md) | Import CSV des étudiants (P2) | Proposé |
 | [0010](0010-double-authentification.md) | Double authentification : TOTP natif Keycloak pour les rôles sensibles (P1) | Proposé |
 | [0011](0011-notifications-fichiers.md) | Notifications in-app et fichiers du noyau de données (P2) | Proposé |
+| [0012](0012-politique-sauvegarde-postgresql.md) | Politique de sauvegarde PostgreSQL (P2) | Proposé |
+| [0013](0013-deploiement-staging.md) | Déploiement de staging (Docker, GHCR, Caddy) | Proposé |

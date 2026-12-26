@@ -49,4 +49,5 @@ export const CORE_DATA_ID_PATTERNS = {
   cohort: /^pro-[0-9]{4}-[0-9][a-z]{2}(-[a-z]{2,10})?$/,
   group: /^grp-[0-9]{4}-[0-9][a-z]{2}(-[a-z]{2,10})?-g[0-9]{1,2}$/,
   room: /^sal-[a-z0-9-]{2,20}$/,
+  file: /^fil-[0-9]{4}$/,
 } as const;

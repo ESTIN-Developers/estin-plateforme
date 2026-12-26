@@ -1,6 +1,6 @@
 # Notes de version — Noyau de données (P2)
 
-## 0.6.0 — Sprint 2, lot 3 (2026-12-23) — notifications in-app, fichiers et conformité
+## 0.6.0 — Sprint 2, lot 3 et Sprint 3, lot 1 (2026-12-23) — notifications in-app, fichiers et conformité
 
 Le noyau gagne deux services transverses : les **notifications in-app** (rappel, décision, résultat)
 et le **dépôt de fichiers** (justificatifs, rapports). Le contrat reste **v1.0.0** : les schémas et
@@ -24,14 +24,18 @@ de conformité. Décision : `docs/adr/0011-notifications-fichiers.md` (`Proposé
 - `GET /files/{fileId}` (`200`) : métadonnées ; `GET /files/{fileId}/content` (`200`) : contenu
   binaire ; `DELETE /files/{fileId}` (`204`) : suppression **logique** (`deletedAt`). Accès :
   propriétaire ou `administration`.
-- Contenu stocké sur disque sous `platform/core-data/storage/` (ajouté au `.gitignore`), métadonnées
-  en base (`files`) ; empreinte `sha256` calculée à la volée.
-- Migration additive `20261222120000_notifications_files` (tables `notifications`, `files`,
-  `email_outbox` ; séquences `not-NNNN`, `fil-NNNN`, `eml-NNNN`).
+- Contenu stocké hors dépôt dans `CORE_DATA_FILES_DIR` (dossier temporaire système
+  `estin-core-data-files` par défaut, volume dédié en dev/staging), avec écriture atomique et
+  nettoyage si la création en base échoue ; métadonnées en base (`files`, clé `storageKey`) ;
+  empreinte `sha256` calculée à la volée.
+- Migration additive `20261222120000_notifications_files` (tables `notifications`, `files`
+  avec `storage_key`, `email_outbox` ; séquences `not-NNNN`, `fil-NNNN`, `eml-NNNN`).
 - Types exportés par `@estin/core-data-contracts` : `Notification`, `NotificationCreate`,
   `NotificationPage`, `FileObject`, `FileCreate`, `FileMimeType`.
-- Service **0.6.0** : tests de conformité AJV et de rôle pour chaque opération ; les 143 tests
-  existants et les 13 réponses golden restent verts. Rapport : `docs/rapport-conformite-lot3.md`.
+- Service **0.6.0** : tests de conformité AJV et de rôle pour chaque opération, plus 7 tests
+  d'intégration du service de fichiers (dépôt, métadonnées, contenu, accès, suppression logique,
+  traversée de chemin, validation) ; les 143 tests existants et les 13 réponses golden restent
+  verts. Documentation : `docs/fichiers.md`, rapport : `docs/rapport-conformite-lot3.md`.
 
 ### Compatibilité
 
@@ -86,14 +90,92 @@ const file = await get<FileObject>('/files/fil-0001');
 ### Comportements et limites connues
 
 - Le SMTP réel et le stockage objet (S3) sont hors périmètre du noyau (console et disque local).
+- Le dossier `CORE_DATA_FILES_DIR` doit être monté sur un volume persistant en staging ; P3 porte
+  le branchement Compose/volume.
 - La suppression d'un fichier est logique : le contenu physique n'est pas effacé dans ce lot.
-- `db:setup` recharge le référentiel mais ne touche ni aux notifications ni aux fichiers.
+- `db:setup` recharge le référentiel et réinitialise les fichiers (`files: 0`, séquence `fil-`
+  remise à 1), sans toucher aux notifications ni aux e-mails différés.
 - Le rapport de conformité (`docs/rapport-conformite-lot3.md`) détaille la matrice endpoint × rôle.
+
+## Exploitation — Sauvegardes PostgreSQL (A2-06, issue #13) (2026-12-22)
+
+Sauvegardes automatiques et restaurations testées du référentiel (schéma `core_data`, extensible
+aux futurs schémas modules) pour la reprise après incident. **Aucun changement de service ni de
+contrat** : `@estin/core-data-api` reste en **0.4.0**, le contrat en **v1.0.0**, les **114 tests**
+et les **13 réponses golden** restent verts. Décision : `docs/adr/0012-politique-sauvegarde-postgresql.md`
+(`Proposé`).
+
+### Nouveautés
+
+- **ADR-0012 « Politique de sauvegarde PostgreSQL »** (`Proposé`) : outil `pg_dump` format custom,
+  un dump par schéma avec liste configurable (`BACKUP_SCHEMAS`, défaut `core_data`), checksum
+  SHA-256, chiffrement OpenSSL optionnel avec passphrase dans un fichier hors dépôt
+  (`BACKUP_PASSPHRASE_FILE`), destination hors dépôt (`BACKUP_DIR`), alerte, limites. La
+  fréquence (quotidienne + avant chaque migration), la rétention (7 quotidiennes + 4
+  hebdomadaires), le chiffrement obligatoire, le RPO (24 h / 0 avant migration) et le RTO (1 h)
+  sont des **propositions à valider par la DSI**.
+- **Scripts** dans `platform/core-data/ops/backup/` :
+  - `backup.sh` — `pg_dump -Fc -n <schéma>` par schéma, nom horodaté UTC, `.sha256`, chiffrement
+    AES-256-CBC + PBKDF2 via OpenSSL (aucune passphrase affichée ni journalisée), rotation
+    quotidienne/hebdomadaire (`weekly/`), journal, code de sortie non nul et alerte en cas
+    d'échec ;
+  - `restore.sh` — vérifie le checksum `.sha256`, déchiffre si nécessaire, `pg_restore` vers une
+    base cible ; **refuse** une base cible non vide ou la base de développement
+    `localhost:5432/estin` sans `--force` ;
+  - `notify.sh` — message sur `stderr` + `alerts.log`, POST JSON vers `BACKUP_ALERT_WEBHOOK_URL`
+    uniquement si la variable est définie (aucune URL réelle dans le dépôt) ;
+  - `backup.ps1` — wrapper PowerShell pour Windows via un conteneur éphémère `postgres:18.6`,
+    sans dépendance supplémentaire ;
+  - `test-restore.sh` — test de bout en bout sur un conteneur jetable `estin-backup-test`
+    (`postgres:18.6`, port libre) ;
+  - `.env.example` (valeurs fictives), `.gitignore` local, `.gitattributes` (`*.sh text eol=lf`).
+- **Test de restauration validé** (exécuté avec Docker) : migrations + *seed*, sauvegarde chiffrée,
+  restauration dans une base vide, comptes identiques sur les **9 tables** (`academic_years` 2,
+  `semesters` 4, `departments` 3, `cohorts` 10, `groups` 12, `students` 106, `enrollments` 106,
+  `teachers` 24, `rooms` 21) et séquences alignées (`student_id_seq`, `teacher_id_seq`),
+  démarrage de `@estin/core-data-api` sur la base restaurée avec
+  `GET /api/v1/core-data/health` → `{"status":"ok","version":"0.4.0"}`, échec sur dump corrompu
+  avec alerte `notify.sh` (journal + POST webhook), refus base non vide, refus base de dev,
+  rotation de rétention (3/2) sans empreinte orpheline.
+- **Documentation** : `platform/core-data/docs/sauvegardes.md` (politique, variables, exemples,
+  restauration pas à pas pour la DSI, procédure de test, conduite à tenir en cas d'alerte) et
+  `platform/core-data/docs/backup-cron-proposition.md` (exemple en texte pour P3 : cron et/ou
+  workflow GitHub Actions + alerte).
+- **Interface** : une ligne ajoutée dans `docs/coordination/interfaces.md` demandant à P3
+  d'intégrer la planification et l'alerte sur staging.
+
+### Exemple d'utilisation
+
+```bash
+# Sauvegarde chiffrée (configuration hors dépôt, voir .env.example)
+export DATABASE_URL='postgresql://estin:estin-dev@localhost:5432/estin?schema=core_data'
+export BACKUP_DIR='/var/backups/estin-exemple'
+export BACKUP_PASSPHRASE_FILE='/run/secrets/estin_backup_passphrase_exemple'
+bash platform/core-data/ops/backup/backup.sh
+
+# Restauration dans une base vide (checksum vérifié, refus si base non vide)
+bash platform/core-data/ops/backup/restore.sh \
+  /var/backups/estin-exemple/core_data/core_data_20261222-020000.dump.enc \
+  'postgresql://estin:<mot_de_passe_cible>@pg-reprise.exemple.invalid:5432/estin_reprise?schema=core_data'
+
+# Test complet de restauration (conteneur jetable estin-backup-test uniquement)
+bash platform/core-data/ops/backup/test-restore.sh
+```
+
+### Limites et suites
+
+- Pas de PITR/WAL : le RPO dépend de la fréquence retenue ; le dump pré-migration couvre le RPO 0
+  avant migration.
+- La planification (cron ou workflow GitHub Actions) et l'alerte sur **staging** restent à la
+  charge de **P3** (demande dans `docs/coordination/interfaces.md`, dépend de l'issue #27
+  « déployé sur staging »).
+- La politique (RPO, RTO, chiffrement obligatoire, rétention, emplacement hors site, canal
+  d'alerte) reste à valider par la **DSI** (ADR-0012 `Proposé`).
 
 ## Sprint 3, lot 1 (2026-12-22) - contrat v1.0.0 final
 
 - Contrat v1.0.0 : 12 lectures v0.2.0 inchangées, écritures du lot 1, import CSV (`POST /imports/students`, `GET /imports/{importId}`). Redocly 0 erreur, 0 avertissement ; 30 tests de contrat verts.
-- Notifications et fichiers retirés du contrat : non implémentés, ne pas les exposer.
+- Notifications et fichiers retirés du contrat : non implémentés, ne pas les exposer (réintégrés ensuite et implémentés par le lot 3 / PR #53 et le service de fichiers #31 / PR #54).
 - Import : `dryRun=false` par défaut (application) ; `dryRun=true` simule sans écrire.
 - Démonstration rejouée deux fois ; 146 tests API verts. Preuves : `docs/preuves-sprint3.md`.
 

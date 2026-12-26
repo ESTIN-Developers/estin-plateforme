@@ -1,0 +1,14 @@
+# Sauvegardes locales, clés/passphrases et journaux : jamais dans le dépôt.
+*.dump
+*.dump.enc
+*.sha256
+*.log
+.env
+.env.*
+!.env.example
+secrets/
+keys/
+backups/
+logs/
+tmp/
+passphrase*

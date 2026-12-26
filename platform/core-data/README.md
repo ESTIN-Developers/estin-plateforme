@@ -45,7 +45,7 @@ Détail d'exploitation : [api/README.md](api/README.md).
 - [x] Import CSV int?gr? (lot 2) : dry-run, application partielle et atomique, rapport relisible
 - [x] D?monstration rejou?e deux fois, dont l'import
 - [x] Preuves : `docs/preuves-sprint3.md` (146 tests API, import 1 000 lignes en 1,5 s)
-- [x] Notifications et fichiers retir?s du contrat (non livr?s)
+- [x] Notifications in-app et fichiers r?introduits et impl?ment?s par le lot 3 (PR #53) et le service de fichiers (PR #54)
 - [ ] Branchement dans l'h?te et Compose - P3 (issue #32) ; snippet, image et bloc Compose dans `docs/integration-p3.md`
 - [ ] Mesure des index sur un volume r?el (le jeu de d?monstration est trop petit)
 - [x] PR #20 et PR #23 fusionn?es dans `main` (22 d?c. 2026) ; liste de migrations ? jour (issue #10)
@@ -58,6 +58,24 @@ Détail d'exploitation : [api/README.md](api/README.md).
 - [x] Documentation : `api/README.md`, `NOTES-DE-VERSION.md` 0.4.0, ADR-0008 (`Proposé`), lignes P2 d'`interfaces.md`
 - [x] Démonstration rejouable : `platform/core-data/scripts/demo-sprint2.ps1` (répétée deux fois)
 - [ ] Lots 2 et 3 (import CSV, notifications, fichiers) — équipiers A et B
+
+## Livrables — Sauvegardes automatiques (A2-06, issue #13)
+
+- [x] Politique de sauvegarde et de restauration : ADR-0012 (`Proposé`), fréquence/rétention/
+      chiffrement/RPO/RTO proposés à la validation DSI
+- [x] Scripts `platform/core-data/ops/backup/` : `backup.sh` (un dump custom par schéma,
+      checksum SHA-256, chiffrement OpenSSL optionnel, rotation 7/4, journal), `restore.sh`
+      (garde-fous base non vide et base de dev), `notify.sh` (journal + webhook optionnel),
+      `backup.ps1` (wrapper Windows via Docker), `test-restore.sh`
+- [x] Test de restauration de bout en bout exécuté avec Docker (conteneur jetable
+      `estin-backup-test`) : 9 tables et séquences identiques, service démarré sur la base
+      restaurée (`/api/v1/core-data/health`), dump corrompu + alerte, refus base non vide,
+      rotation — voir [docs/sauvegardes.md](docs/sauvegardes.md)
+- [x] Documentation DSI et proposition P3 :
+      [docs/sauvegardes.md](docs/sauvegardes.md),
+      [docs/backup-cron-proposition.md](docs/backup-cron-proposition.md)
+- [ ] Planification et alerte sur staging — **P3** (demande dans `interfaces.md`, issue #27)
+- [ ] Validation de la politique par la **DSI** (ADR-0012 `Proposé`)
 
 ## Mission
 
@@ -102,7 +120,8 @@ Suite du Sprint 0 :
 | `data/` | Jeu de données fictives (JSON), **généré** : ne pas éditer à la main |
 | `mock/` | Maquettes (Prism, serveur alimenté par les données) et jetons de test |
 | `scripts/` | Génération du contrat publié et des types, linter du contrat, génération et vérification des données |
-| `docs/` | Modèle de données, convention d'identifiants |
+| `ops/backup/` | Scripts de sauvegarde/restauration PostgreSQL, alerte, wrapper Windows, test de bout en bout |
+| `docs/` | Modèle de données, convention d'identifiants, fichiers (`fichiers.md`), sauvegardes (`sauvegardes.md`), proposition de planification P3 (`backup-cron-proposition.md`) |
 | `NOTES-DE-VERSION.md` | Notes de version et exemples d'utilisation pour les équipes métier |
 
 Démarrage rapide du service (PostgreSQL requis) :
@@ -131,8 +150,15 @@ Commandes du paquet (depuis la racine, `pnpm --filter @estin/core-data-contracts
 Commandes du service : `pnpm --filter @estin/core-data-api <build|lint|test|db:setup|db:seed|start>`.
 
 Décisions structurantes proposées : [ADR-0004 — Identifiants et forme de l'API du référentiel](../../docs/adr/0004-identifiants-referentiel.md),
-[ADR-0007 — Service du référentiel adossé à PostgreSQL](../../docs/adr/0007-service-referentiel.md) et
-[ADR-0008 — API d'écriture du référentiel](../../docs/adr/0008-api-ecriture-referentiel.md) (`Proposé`).
+[ADR-0007 — Service du référentiel adossé à PostgreSQL](../../docs/adr/0007-service-referentiel.md),
+[ADR-0008 — API d'écriture du référentiel](../../docs/adr/0008-api-ecriture-referentiel.md) et
+[ADR-0012 — Politique de sauvegarde PostgreSQL](../../docs/adr/0012-politique-sauvegarde-postgresql.md) (`Proposé`).
+
+Sauvegardes et reprise après incident : `platform/core-data/ops/backup/` et
+[docs/sauvegardes.md](docs/sauvegardes.md). Test de bout en bout rejouable :
+`bash platform/core-data/ops/backup/test-restore.sh` (conteneur jetable `estin-backup-test`
+uniquement, image `postgres:18.6`). Planification et alerte sur staging : proposition à P3 dans
+[docs/backup-cron-proposition.md](docs/backup-cron-proposition.md).
 
 ## Interfaces
 
@@ -141,8 +167,10 @@ Décisions structurantes proposées : [ADR-0004 — Identifiants et forme de l'A
   commun de P3 (`platform/shell/errors/`), espace de travail pnpm + Nx de P3.
 - **Attend** : que P1 refasse ses comptes de test à partir du jeu de données (proposition dans
   [docs/conventions-identifiants.md](docs/conventions-identifiants.md)) et réaligne le realm sur
-  `dep-0001`…`dep-0003` ; que P3 branche le service dans l'API hôte/le Compose et fournisse
-  PostgreSQL en CI ; la validation du modèle et des ADR par le comité.
+  `dep-0001`…`dep-0003` ; que P3 branche le service dans l'API hôte/le Compose, fournisse
+  PostgreSQL en CI et intègre la planification + l'alerte des sauvegardes sur staging (issue #27) ;
+  la validation du modèle, de l'ADR-0012 et de la politique de sauvegarde (RPO/RTO, rétention,
+  chiffrement) par le comité et la DSI.
 
 Les accords se notent dans [docs/coordination/interfaces.md](../../docs/coordination/interfaces.md).
 
