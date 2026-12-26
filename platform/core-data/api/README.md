@@ -63,12 +63,24 @@ création par l'API donne `etu-0107` et `ens-0025`, le premier import `imp-0001`
 | Salles | `GET /rooms` | `GET /rooms/{id}` | `POST /rooms` → `201` + `Location` | `PATCH /rooms/{roomId}` → `200` |
 | Enseignants | `GET /teachers` | `GET /teachers/{teacherId}` | `POST /teachers` → `201` + `Location` | `PATCH /teachers/{teacherId}` → `200` |
 | Étudiants | `GET /students` | `GET /students/{studentId}` | `POST /students` → `201` + `Location` | `PATCH /students/{studentId}` → `200` |
-| Imports CSV | — | `GET /imports/{importId}` | `POST /imports/students` → `200` + rapport | — |
+| Imports étudiants (CSV) | — | `GET /imports/{importId}` | `POST /imports/students` (CSV) → `200` rapport | — |
 
 Les listes paginées renvoient `{ data: [...], pagination: {...} }`. Filtres et tris sont ceux du
 contrat : `page`, `pageSize` (100 au plus), `q`, `ids` (100 au plus), `sort`, puis les filtres
 propres à chaque ressource. `?capacity=` est accepté comme alias de `?minCapacity=` pour les
 salles. Tout paramètre de liste inconnu est refusé en `422 VALIDATION_FAILED`.
+
+### Import CSV étudiants (Lot 2)
+
+- `POST /imports/students?dryRun=<bool>&mode=<partial|atomic>&fileName=<nom>` : corps `text/csv` (UTF-8, `;` ou `,`, BOM toléré, 5 Mo / 5000 lignes max). Retourne un rapport `ImportReport`.
+- `GET /imports/{importId}` : relit le rapport (`imp-NNNN`).
+- Accès : rôle `administration` uniquement.
+- `dryRun=true` : validation + compteurs, aucune écriture métier.
+- `mode=partial` : applique les lignes valides, rapporte les erreurs.
+- `mode=atomic` : tout ou rien (rollback complet à la première erreur).
+- Upsert par `registrationNumber` (idempotent) ; identifiant interne `etu-NNNN` jamais réattribué.
+- Rapport ligne par ligne : `line`, `column`, `code` (`REQUIRED|TYPE|FORMAT|MIN_LENGTH|MAX_LENGTH|MINIMUM|MAXIMUM|NOT_ALLOWED`), `message`.
+- Documentation : `platform/core-data/docs/import-etudiants.md`. Fragment OpenAPI pour Lot 1 : `platform/core-data/docs/import-openapi-fragment.yaml`. Snippet démo : `platform/core-data/docs/import-demo-snippet.md`.
 
 ### Écriture : payloads et règles
 
@@ -139,9 +151,8 @@ que pour `administration` (ou l'étudiant lui-même en lecture).
 ### Import CSV des étudiants (lot 2)
 
 `POST /imports/students` reçoit un corps `text/csv` (5 000 lignes / 5 Mo au plus), réservé à
-`administration`. `dryRun=true` (défaut) valide et compte sans écrire dans `students` ni
-`enrollments` ; `dryRun=false` applique les lignes valides (`mode=partial`, défaut) ou tout ou rien
-(`mode=atomic`). Le matricule sert de clé d'idempotence. Le rapport d'erreurs ligne par ligne est
+`administration`. `dryRun=false` (d?faut) applique les lignes valides (`mode=partial`, d?faut) ou tout ou rien
+(`mode=atomic`) ; `dryRun=true` valide et compte sans ?crire dans `students` ni `enrollments`. Le matricule sert de clé d'idempotence. Le rapport d'erreurs ligne par ligne est
 relisible via `GET /imports/{importId}`. Documentation complète, colonnes, codes d'erreur et
 exemples : `platform/core-data/docs/import-etudiants.md`.
 
@@ -174,6 +185,14 @@ par défaut). Les rôles sont `student`, `teacher`, `administration`, `departmen
   uniquement ; `student`, `teacher` et `department-head` reçoivent `403 AUTH_FORBIDDEN` ;
 - `birthDate` / `birthPlace` : `administration` et l'étudiant lui-même ; les clés sont **absentes**
   de la réponse pour les autres rôles (loi 18-07).
+
+## Migrations
+
+- D?ploiement ou base vide : `pnpm --filter @estin/core-data-api db:setup` (applique les migrations versionn?es, puis le seed).
+- Application seule (CI, staging) : `pnpm --filter @estin/core-data-api db:deploy`.
+- Nouvelle migration en d?veloppement : `pnpm --filter @estin/core-data-api db:migrate`.
+- Ne jamais modifier une migration d?j? appliqu?e ; en ajouter une nouvelle.
+- Migrations actuelles : `20261130230558_init`, `20261214090000_id_sequences`, `20261219090000_import_students`.
 
 ## Tests
 

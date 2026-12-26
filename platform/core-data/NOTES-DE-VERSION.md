@@ -1,5 +1,18 @@
 # Notes de version — Noyau de données (P2)
 
+## Sprint 3, lot 1 (2026-12-22) - contrat v1.0.0 final
+
+- Contrat v1.0.0 : 12 lectures v0.2.0 inchang?es, ?critures du lot 1, import CSV (`POST /imports/students`, `GET /imports/{importId}`). Redocly 0 erreur, 0 avertissement ; 30 tests de contrat verts.
+- Notifications et fichiers retir?s du contrat : non impl?ment?s, ne pas les exposer.
+- Import : `dryRun=false` par d?faut (application) ; `dryRun=true` simule sans ?crire.
+- D?monstration rejou?e deux fois ; 146 tests API verts. Preuves : `docs/preuves-sprint3.md`.
+
+```bash
+# Simuler un import sans rien ?crire
+curl -X POST "$BASE/imports/students?dryRun=true&fileName=rentree-2026.csv" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: text/csv; charset=utf-8" --data-binary @students.csv
+```
+
 ## 0.5.0 — Sprint 2, lot 2 (2026-12-15) — import CSV et performance
 
 L'`administration` peut importer une liste d'étudiants en CSV : dry-run, application partielle ou
@@ -9,7 +22,7 @@ Décision : `docs/adr/0009-import-csv-etudiants.md` (`Proposé`).
 
 ### Nouveautés
 
-- `POST /imports/students` (`200`) : corps `text/csv`, `dryRun=true` par défaut, `mode=partial`
+- `POST /imports/students` (`200`) : corps `text/csv`, `dryRun=false` par d?faut (applique), `dryRun=true` pour simuler, `mode=partial`
   par défaut, `fileName` pour l'audit ; 5 000 lignes et 5 Mo au plus. Le job est toujours enregistré.
 - `GET /imports/{importId}` (`200`) : relit le rapport d'un import passé.
 - Parseur CSV sans dépendance : BOM UTF-8, séparateurs `;`/`,`, guillemets et `""`, retours
@@ -44,8 +57,8 @@ Prérequis : le service tourne sur `3333` et `TOKEN` est un jeton `administratio
 export BASE=http://localhost:3333/api/v1/core-data
 export TOKEN='…'
 
-# Dry-run (défaut) : compteurs et erreurs, aucune écriture métier
-curl -X POST "$BASE/imports/students?fileName=rentree-2026.csv" \
+# Simulation (dryRun=true) : compteurs et erreurs, aucune ?criture m?tier
+curl -X POST "$BASE/imports/students?dryRun=true&fileName=rentree-2026.csv" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: text/csv; charset=utf-8" \
   --data-binary @students.csv
@@ -544,3 +557,29 @@ les noms via `GET /students?ids=…` et `GET /teachers?ids=…`.
 - Sécurité provisoire : rôles proposés par P2 en attendant ceux de P1 ; jeton non vérifié par les maquettes.
 - Format d'erreur : copie locale du schéma `Error`, à remplacer par celui publié par P3.
 - Pas d'écriture, pas d'historique des inscriptions, pas de matières (voir le modèle).
+
+## 0.5.0 (proposé) — Sprint 3, lot 2 (2026-12-19) — Import CSV étudiants
+
+### Nouveautés
+- POST /api/v1/core-data/imports/students : import CSV d'étudiants + inscriptions annuelles (réservé dministration).
+  - dryRun=true|false (d?faut false), mode=partial|atomic (défaut partial), ileName optionnel.
+  - Corps 	ext/csv (UTF-8, BOM toléré, séparateur ; ou ,, guillemets doubles), limites 5 Mo / 5000 lignes.
+  - Upsert par egistrationNumber (idempotent) ; identifiant interne etu-NNNN jamais réattribué.
+  - Rapport ligne par ligne (line, column, code, message) ; compteurs createdRows/updatedRows/skippedRows/errorCount.
+  - mode=atomic : rollback complet si erreur ; mode=partial : applique les lignes valides.
+- GET /api/v1/core-data/imports/{importId} : consultation du rapport (404 si inconnu).
+- Traçabilité : table core_data.import_jobs (imp-NNNN) + migration additive.
+
+### Performance (index additifs)
+- students(entry_year), enrollments(academic_year_id, status), 	eachers(active), ooms(active).
+
+### Docs / preuves
+- ADR : docs/adr/0009-import-csv-etudiants.md (Proposé).
+- Guide : platform/core-data/docs/import-etudiants.md.
+- Fixtures : platform/core-data/data/fixtures/import/students-valid.csv, students-invalid.csv, students-1000.csv.
+- Fragment OpenAPI pour Lot 1 : platform/core-data/docs/import-openapi-fragment.yaml (contrat non modifié ici).
+- Snippet démo : platform/core-data/docs/import-demo-snippet.md.
+
+### Compatibilité
+- Aucun changement des 12 lectures ni des écritures v1.0.0 existantes ; ajout de routes additive.
+- Aucune nouvelle dépendance npm ; parseur CSV interne.

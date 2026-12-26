@@ -1,101 +1,173 @@
 import {
+  Body,
   Controller,
   Get,
-  Headers,
   HttpCode,
   Injectable,
   Module,
   Param,
   Post,
   Query,
-  Req,
 } from '@nestjs/common';
+import { CORE_DATA_ID_PATTERNS } from '@estin/core-data-contracts';
 import { CurrentUser, Roles, type AuthenticatedUser } from '@estin/identity-auth';
-import type { FieldError, FieldRule } from '@estin/shell-errors';
-import { assertPattern, invalid, invalidFields, notFound } from '../common/errors.js';
+import { ApiException } from '@estin/shell-nest';
+import { ErrorCode } from '@estin/shell-errors';
+import { assertPattern, notFound } from '../common/errors.js';
 import { nextImportJobId, nextStudentId } from '../common/ids.js';
-import { QueryReader, toSearchParams, unique } from '../common/query.js';
-import { Prisma, type ImportJob } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { EnrollmentWrite, StudentWrite } from '../students/student-rules.js';
-import type { CsvError } from './csv.js';
-import { parseCsv } from './csv.js';
-import {
-  IMPORT_HEADERS,
-  IMPORT_JOB_PATTERN,
-  IMPORT_MODES,
-  IMPORT_REQUIRED_HEADERS,
-  MAX_IMPORT_BYTES,
-  MAX_IMPORT_ROWS,
-  parseImportRow,
-  type ImportModeValue,
-  type ImportReport,
-  type ImportRowDraft,
-  type ImportRowError,
-} from './import-rules.js';
+import { parseStudentsCsv } from './csv.js';
 
-interface CsvRequest {
-  readonly rawBody?: Buffer;
-  readonly body?: unknown;
+const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_ROWS = 5000;
+const STUDENT_STATUSES = ['enrolled', 'suspended', 'withdrawn', 'graduated'] as const;
+const SEXES = ['F', 'M'] as const;
+
+type ImportMode = 'partial' | 'atomic';
+type ImportStatus = 'validated' | 'completed' | 'failed';
+
+export interface ImportRowError {
+  line: number;
+  column?: string;
+  code: string;
+  message: string;
 }
 
-interface RowState {
-  readonly draft: ImportRowDraft;
-  readonly errors: ImportRowError[];
-  existingId?: string;
+interface ImportReport {
+  id: string;
+  dryRun: boolean;
+  mode: ImportMode;
+  status: ImportStatus;
+  fileName: string | null;
+  totalRows: number;
+  createdRows: number;
+  updatedRows: number;
+  skippedRows: number;
+  errorCount: number;
+  errors: ImportRowError[];
 }
 
-interface ImportOptions {
-  readonly dryRun: boolean;
-  readonly mode: ImportModeValue;
-  readonly fileName: string;
+interface Candidate {
+  line: number;
+  registrationNumber: string;
+  lastName: string;
+  firstName: string;
+  lastNameAr?: string;
+  firstNameAr?: string;
+  sex: (typeof SEXES)[number];
+  birthDate: Date;
+  birthPlace: string;
+  institutionalEmail: string;
+  entryYear: number;
+  academicYearId: string;
+  cohortId: string;
+  groupId: string;
+  status: (typeof STUDENT_STATUSES)[number];
 }
 
-const FILE_ERROR_CODES = new Set([
-  'FILE_EMPTY',
-  'HEADER_MISSING',
-  'HEADER_NOT_ALLOWED',
-  'CSV_INVALID',
-]);
-
-function isFileError(error: CsvError): boolean {
-  return FILE_ERROR_CODES.has(error.code);
+function badRequest(message: string, detail?: Record<string, unknown>): never {
+  throw ApiException.fromCatalogue(ErrorCode.VALIDATION_FAILED, detail, message);
 }
 
-function csvErrorToField(error: CsvError): FieldError {
-  let rule: FieldRule = 'FORMAT';
-  if (error.code === 'HEADER_MISSING') {
-    rule = 'REQUIRED';
-  } else if (error.code === 'HEADER_NOT_ALLOWED') {
-    rule = 'NOT_ALLOWED';
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function asTextBody(body: unknown): string {
+  if (typeof body === 'string') return body;
+  if (Buffer.isBuffer(body)) return body.toString('utf8');
+  if (isPlainObject(body) && typeof body.csv === 'string') return body.csv;
+  badRequest('Le corps de la requête doit contenir un CSV (Content-Type: text/csv).', {
+    fields: [
+      {
+        path: 'contentType',
+        rule: 'NOT_ALLOWED',
+        message: 'Content-Type attendu : text/csv ou text/plain.',
+      },
+    ],
+  });
+}
+
+function parseBoolean(value: unknown, name: string, def: boolean): boolean {
+  if (value === undefined || value === null || value === '') return def;
+  if (value === 'true' || value === true) return true;
+  if (value === 'false' || value === false) return false;
+  badRequest(`Le paramètre ${name} doit valoir true ou false.`, {
+    fields: [
+      { path: `query.${name}`, rule: 'TYPE', message: 'La valeur doit être true ou false.' },
+    ],
+  });
+}
+
+function parseMode(value: unknown): ImportMode {
+  if (value === undefined || value === null || value === '' || value === 'partial')
+    return 'partial';
+  if (value === 'atomic') return 'atomic';
+  badRequest('Le paramètre mode est invalide.', {
+    fields: [
+      { path: 'query.mode', rule: 'NOT_ALLOWED', message: 'Valeurs possibles : partial, atomic.' },
+    ],
+  });
+}
+
+function parseFileName(value: unknown): string | null {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string') {
+    badRequest('Le paramètre fileName est invalide.', {
+      fields: [
+        {
+          path: 'query.fileName',
+          rule: 'TYPE',
+          message: 'Le nom de fichier doit être une chaîne.',
+        },
+      ],
+    });
   }
-  return {
-    path: error.column === '' ? 'file' : `file.${error.column}`,
-    rule,
-    message: error.message,
-  };
+  const name = value.trim();
+  if (name.length === 0) return null;
+  if (name.length > 255) {
+    badRequest('Le paramètre fileName est trop long.', {
+      fields: [
+        {
+          path: 'query.fileName',
+          rule: 'MAX_LENGTH',
+          message: 'Le nom de fichier doit contenir au plus 255 caractères.',
+        },
+      ],
+    });
+  }
+  return name;
 }
 
-function asJson(value: readonly ImportRowError[]): Prisma.InputJsonValue {
-  return value as unknown as Prisma.InputJsonValue;
+function isEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-function reportFromJob(job: ImportJob): ImportReport {
-  return {
-    id: job.id,
-    fileName: job.fileName,
-    dryRun: job.dryRun,
-    mode: job.mode,
-    status: job.status,
-    totalRows: job.totalRows,
-    createdRows: job.createdRows,
-    updatedRows: job.updatedRows,
-    skippedRows: job.skippedRows,
-    errorCount: job.errorCount,
-    errors: job.errors as unknown as ImportRowError[],
-    createdAt: job.createdAt.toISOString(),
-    finishedAt: job.finishedAt?.toISOString() ?? null,
-  };
+function parseDate(value: string): Date | null {
+  const match = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(value);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  )
+    return null;
+  return date;
+}
+
+function pushError(
+  errors: ImportRowError[],
+  line: number,
+  column: string,
+  code: string,
+  message: string,
+): void {
+  errors.push({ line, column, code, message });
 }
 
 @Injectable()
@@ -103,474 +175,603 @@ export class ImportsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async importStudents(
-    request: CsvRequest,
-    contentType: string | undefined,
-    search: URLSearchParams,
+    body: unknown,
+    query: Record<string, unknown>,
     user: AuthenticatedUser,
   ): Promise<ImportReport> {
-    const reader = new QueryReader(search, ['dryRun', 'mode', 'fileName']);
-    const options: ImportOptions = {
-      dryRun: reader.bool('dryRun', true) ?? true,
-      mode: reader.enum('mode', IMPORT_MODES) ?? 'partial',
-      fileName: reader.string('fileName', { maxLength: 255 }) ?? 'students.csv',
-    };
-
-    const mediaType = (contentType ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
-    if (mediaType !== 'text/csv') {
-      invalid('contentType', 'NOT_ALLOWED', 'Le corps doit être au format text/csv.');
+    const raw = asTextBody(body);
+    const size = Buffer.byteLength(raw, 'utf8');
+    if (size > MAX_BYTES) {
+      badRequest('Le fichier CSV dépasse la taille maximale autorisée (5 Mo).', {
+        fields: [{ path: 'file', rule: 'MAX_LENGTH', message: 'La taille maximale est de 5 Mo.' }],
+      });
     }
 
-    const body = this.readBody(request);
-    const parsed = parseCsv(body, {
-      requiredHeaders: IMPORT_REQUIRED_HEADERS,
-      allowedHeaders: IMPORT_HEADERS,
-    });
+    const dryRun = parseBoolean(query.dryRun, 'dryRun', false);
+    const mode = parseMode(query.mode);
+    const fileName = parseFileName(query.fileName);
 
-    const fileErrors = parsed.errors.filter(isFileError);
-    if (fileErrors.length > 0) {
-      invalidFields(fileErrors.map(csvErrorToField));
-    }
+    const parsed = parseStudentsCsv(raw);
+    const errors: ImportRowError[] = parsed.errors.map((e) => ({
+      line: e.line,
+      ...(e.column ? { column: e.column } : {}),
+      code: e.code,
+      message: e.message,
+    }));
 
-    const parserRowErrors = parsed.errors.filter((error) => !isFileError(error));
-    if (parsed.rows.length > MAX_IMPORT_ROWS) {
-      invalid(
-        'file',
-        'MAX_LENGTH',
-        `Le fichier ne peut pas dépasser ${MAX_IMPORT_ROWS} lignes de données.`,
+    if (parsed.rows.length > MAX_ROWS) {
+      badRequest(
+        `Le fichier contient trop de lignes (${parsed.rows.length}). Maximum : ${MAX_ROWS}.`,
+        {
+          fields: [
+            {
+              path: 'file',
+              rule: 'MAX_LENGTH',
+              message: `Le fichier doit contenir au plus ${MAX_ROWS} lignes de données.`,
+            },
+          ],
+        },
       );
     }
-    if (parsed.rows.length === 0 && parserRowErrors.length === 0) {
-      invalid('file', 'REQUIRED', 'Le fichier ne contient aucune ligne de données.');
+
+    // Erreurs structurelles (en-tête manquant / fichier vide / format global) : refus 422.
+    const structuralErrors = errors.filter((e) => e.line <= 1);
+    if (structuralErrors.length > 0 && parsed.rows.length === 0) {
+      badRequest('Le fichier CSV est invalide.', {
+        fields: structuralErrors.map((e) => ({
+          path: e.column ? `header.${e.column}` : 'file',
+          rule: e.code,
+          message: e.message,
+        })),
+      });
     }
 
-    const job = await this.createJob(options, user);
-    const states: RowState[] = parsed.rows.map((row) => {
-      const draft = parseImportRow(row);
-      return { draft, errors: [...draft.errors] };
-    });
+    const candidates: Candidate[] = [];
+    const headerErrors = errors.filter((e) => e.line <= 1 && !e.message.includes('aucune ligne'));
+    if (parsed.headers.length > 0 && headerErrors.length === 0) {
+      const seenReg = new Map<string, number>();
+      const seenEmail = new Map<string, number>();
+      for (const row of parsed.rows) {
+        const rowErrsBefore = errors.length;
+        const get = (name: string) => (row.values[name] ?? '').trim();
+        const reg = get('registrationNumber');
+        const lastName = get('lastName');
+        const firstName = get('firstName');
+        const lastNameAr = get('lastNameAr');
+        const firstNameAr = get('firstNameAr');
+        const sex = get('sex');
+        const birthDateRaw = get('birthDate');
+        const birthPlace = get('birthPlace');
+        const email = get('institutionalEmail').toLowerCase();
+        const entryYearRaw = get('entryYear');
+        const academicYearId = get('academicYearId');
+        const cohortId = get('cohortId');
+        const groupId = get('groupId');
+        const status = get('status');
 
-    this.addDuplicateErrors(states);
-    await this.assertReferences(states);
+        const req = (name: string, value: string) => {
+          if (value.length === 0)
+            pushError(errors, row.line, name, 'REQUIRED', 'Ce champ est obligatoire.');
+        };
+        req('registrationNumber', reg);
+        req('lastName', lastName);
+        req('firstName', firstName);
+        req('sex', sex);
+        req('birthDate', birthDateRaw);
+        req('birthPlace', birthPlace);
+        req('institutionalEmail', email);
+        req('entryYear', entryYearRaw);
+        req('academicYearId', academicYearId);
+        req('cohortId', cohortId);
+        req('groupId', groupId);
+        req('status', status);
 
-    const countBeforeApply = this.countRows(states);
-    let status: 'completed' | 'failed' = 'completed';
-    let createdRows = countBeforeApply.created;
-    let updatedRows = countBeforeApply.updated;
-
-    if (options.dryRun) {
-      createdRows = countBeforeApply.created;
-      updatedRows = countBeforeApply.updated;
-    } else if (options.mode === 'atomic') {
-      if (this.hasErrors(states, parserRowErrors)) {
-        status = 'failed';
-        createdRows = 0;
-        updatedRows = 0;
-      } else {
-        try {
-          await this.prisma.$transaction(async (tx) => {
-            for (const state of states) {
-              await this.writeRow(tx, state);
-            }
-          });
-        } catch (error) {
-          status = 'failed';
-          createdRows = 0;
-          updatedRows = 0;
-          const line = this.firstApplicableLine(states);
-          const message = error instanceof Error ? error.message : 'Erreur inconnue.';
-          parserRowErrors.push({
-            line,
-            column: '',
-            code: 'UNEXPECTED',
-            message: `L'import atomique a échoué : ${message}`,
-          });
+        if (reg.length > 0 && !/^[0-9]{4}-[0-9]{4}$/.test(reg)) {
+          pushError(
+            errors,
+            row.line,
+            'registrationNumber',
+            'FORMAT',
+            'Le matricule doit être au format AAAA-NNNN.',
+          );
         }
-      }
-    } else {
-      createdRows = 0;
-      updatedRows = 0;
-      const applicable = states.filter(
-        (state) => state.errors.length === 0 && state.draft.input !== undefined,
-      );
-      const chunkSize = 100;
-      for (let offset = 0; offset < applicable.length; offset += chunkSize) {
-        const chunk = applicable.slice(offset, offset + chunkSize);
-        try {
-          await this.prisma.$transaction(async (tx) => {
-            for (const state of chunk) {
-              await this.writeRow(tx, state);
-            }
-          });
-          for (const state of chunk) {
-            if (state.existingId === undefined) {
-              createdRows += 1;
-            } else {
-              updatedRows += 1;
-            }
-          }
-        } catch {
-          for (const state of chunk) {
-            try {
-              await this.prisma.$transaction(async (tx) => {
-                await this.writeRow(tx, state);
-              });
-              if (state.existingId === undefined) {
-                createdRows += 1;
-              } else {
-                updatedRows += 1;
-              }
-            } catch (error) {
-              const message = error instanceof Error ? error.message : 'Erreur inconnue.';
-              state.errors.push({
-                line: state.draft.line,
-                column: '',
-                code: 'UNEXPECTED',
-                message: `La ligne n'a pas pu être appliquée : ${message}`,
-              });
+        let entryYear = Number.NaN;
+        if (entryYearRaw.length > 0) {
+          if (!/^[0-9]{4}$/.test(entryYearRaw)) {
+            pushError(
+              errors,
+              row.line,
+              'entryYear',
+              'TYPE',
+              "L'année d'entrée doit être un entier à 4 chiffres.",
+            );
+          } else {
+            entryYear = Number(entryYearRaw);
+            if (entryYear < 2000 || entryYear > 2100) {
+              pushError(
+                errors,
+                row.line,
+                'entryYear',
+                'MINIMUM',
+                "L'année d'entrée doit être comprise entre 2000 et 2100.",
+              );
             }
           }
         }
+        if (
+          /^[0-9]{4}-[0-9]{4}$/.test(reg) &&
+          Number.isInteger(entryYear) &&
+          reg.slice(0, 4) !== String(entryYear)
+        ) {
+          pushError(
+            errors,
+            row.line,
+            'entryYear',
+            'FORMAT',
+            "L'année d'entrée doit correspondre aux 4 premiers chiffres du matricule.",
+          );
+        }
+        if (sex.length > 0 && !SEXES.includes(sex as (typeof SEXES)[number])) {
+          pushError(errors, row.line, 'sex', 'NOT_ALLOWED', 'Valeurs possibles : F, M.');
+        }
+        let birthDate: Date | null = null;
+        if (birthDateRaw.length > 0) {
+          birthDate = parseDate(birthDateRaw);
+          if (birthDate === null) {
+            pushError(
+              errors,
+              row.line,
+              'birthDate',
+              'FORMAT',
+              'La date doit être au format AAAA-MM-JJ et être valide.',
+            );
+          } else {
+            const today = new Date();
+            const todayUtc = new Date(
+              Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
+            );
+            if (birthDate.getTime() > todayUtc.getTime())
+              pushError(
+                errors,
+                row.line,
+                'birthDate',
+                'MAXIMUM',
+                'La date ne peut pas être dans le futur.',
+              );
+            if (birthDate.getTime() < Date.UTC(1900, 0, 1))
+              pushError(
+                errors,
+                row.line,
+                'birthDate',
+                'MINIMUM',
+                'La date ne peut pas être antérieure à 1900.',
+              );
+          }
+        }
+        if (email.length > 0 && !isEmail(email)) {
+          pushError(
+            errors,
+            row.line,
+            'institutionalEmail',
+            'FORMAT',
+            'Adresse électronique invalide.',
+          );
+        }
+        if (
+          status.length > 0 &&
+          !STUDENT_STATUSES.includes(status as (typeof STUDENT_STATUSES)[number])
+        ) {
+          pushError(
+            errors,
+            row.line,
+            'status',
+            'NOT_ALLOWED',
+            'Valeurs possibles : enrolled, suspended, withdrawn, graduated.',
+          );
+        }
+        if (academicYearId.length > 0 && !CORE_DATA_ID_PATTERNS.academicYear.test(academicYearId)) {
+          pushError(
+            errors,
+            row.line,
+            'academicYearId',
+            'FORMAT',
+            "L'identifiant d'année universitaire est invalide.",
+          );
+        }
+        if (cohortId.length > 0 && !CORE_DATA_ID_PATTERNS.cohort.test(cohortId)) {
+          pushError(
+            errors,
+            row.line,
+            'cohortId',
+            'FORMAT',
+            "L'identifiant de promotion est invalide.",
+          );
+        }
+        if (groupId.length > 0 && !CORE_DATA_ID_PATTERNS.group.test(groupId)) {
+          pushError(errors, row.line, 'groupId', 'FORMAT', "L'identifiant de groupe est invalide.");
+        }
+
+        if (reg.length > 0) {
+          const prev = seenReg.get(reg);
+          if (prev !== undefined) {
+            pushError(
+              errors,
+              row.line,
+              'registrationNumber',
+              'NOT_ALLOWED',
+              `Matricule en doublon dans le fichier (déjà présent ligne ${prev}).`,
+            );
+          } else {
+            seenReg.set(reg, row.line);
+          }
+        }
+        if (email.length > 0) {
+          const prev = seenEmail.get(email);
+          if (prev !== undefined) {
+            pushError(
+              errors,
+              row.line,
+              'institutionalEmail',
+              'NOT_ALLOWED',
+              `Adresse électronique en doublon dans le fichier (déjà présente ligne ${prev}).`,
+            );
+          } else {
+            seenEmail.set(email, row.line);
+          }
+        }
+
+        if (errors.length === rowErrsBefore && birthDate !== null) {
+          candidates.push({
+            line: row.line,
+            registrationNumber: reg,
+            lastName,
+            firstName,
+            ...(lastNameAr.length > 0 ? { lastNameAr } : {}),
+            ...(firstNameAr.length > 0 ? { firstNameAr } : {}),
+            sex: sex as Candidate['sex'],
+            birthDate,
+            birthPlace,
+            institutionalEmail: email,
+            entryYear,
+            academicYearId,
+            cohortId,
+            groupId,
+            status: status as Candidate['status'],
+          });
+        }
       }
     }
 
-    const allErrors = this.allErrors(states, parserRowErrors);
-    const totalRows = new Set([
-      ...parsed.rows.map((row) => row.line),
-      ...parserRowErrors.map((error) => error.line),
-    ]).size;
-    const skippedRows = new Set(allErrors.map((error) => error.line)).size;
+    const validCandidateLines = new Set<number>();
+    if (candidates.length > 0) {
+      const yearIds = [...new Set(candidates.map((c) => c.academicYearId))];
+      const cohortIds = [...new Set(candidates.map((c) => c.cohortId))];
+      const groupIds = [...new Set(candidates.map((c) => c.groupId))];
+      const regNos = [...new Set(candidates.map((c) => c.registrationNumber))];
+      const emails = [...new Set(candidates.map((c) => c.institutionalEmail))];
 
-    const updated = await this.prisma.importJob.update({
-      where: { id: job.id },
-      data: {
-        status,
+      const [years, cohorts, groups, existingByReg, existingByEmail] = await Promise.all([
+        this.prisma.academicYear.findMany({ where: { id: { in: yearIds } }, select: { id: true } }),
+        this.prisma.cohort.findMany({
+          where: { id: { in: cohortIds } },
+          select: { id: true, academicYearId: true },
+        }),
+        this.prisma.group.findMany({
+          where: { id: { in: groupIds } },
+          select: { id: true, cohortId: true },
+        }),
+        this.prisma.student.findMany({
+          where: { registrationNumber: { in: regNos } },
+          select: { id: true, registrationNumber: true, institutionalEmail: true },
+        }),
+        this.prisma.student.findMany({
+          where: { institutionalEmail: { in: emails } },
+          select: { id: true, registrationNumber: true, institutionalEmail: true },
+        }),
+      ]);
+      const yearSet = new Set(years.map((y) => y.id));
+      const cohortMap = new Map(cohorts.map((c) => [c.id, c]));
+      const groupMap = new Map(groups.map((g) => [g.id, g]));
+      const byReg = new Map(existingByReg.map((s) => [s.registrationNumber, s]));
+      const byEmail = new Map(existingByEmail.map((s) => [s.institutionalEmail, s]));
+
+      for (const c of candidates) {
+        const before = errors.length;
+        if (!yearSet.has(c.academicYearId))
+          pushError(
+            errors,
+            c.line,
+            'academicYearId',
+            'NOT_ALLOWED',
+            'Année universitaire inconnue.',
+          );
+        const cohort = cohortMap.get(c.cohortId);
+        if (!cohort) pushError(errors, c.line, 'cohortId', 'NOT_ALLOWED', 'Promotion inconnue.');
+        else if (cohort.academicYearId !== c.academicYearId)
+          pushError(
+            errors,
+            c.line,
+            'cohortId',
+            'NOT_ALLOWED',
+            "La promotion n'appartient pas à cette année universitaire.",
+          );
+        const group = groupMap.get(c.groupId);
+        if (!group) pushError(errors, c.line, 'groupId', 'NOT_ALLOWED', 'Groupe inconnu.');
+        else if (group.cohortId !== c.cohortId)
+          pushError(
+            errors,
+            c.line,
+            'groupId',
+            'NOT_ALLOWED',
+            "Le groupe n'appartient pas à cette promotion.",
+          );
+
+        const existingReg = byReg.get(c.registrationNumber);
+        const existingEmail = byEmail.get(c.institutionalEmail);
+        if (existingEmail && (!existingReg || existingEmail.id !== existingReg.id)) {
+          pushError(
+            errors,
+            c.line,
+            'institutionalEmail',
+            'NOT_ALLOWED',
+            "L'adresse électronique est déjà utilisée par un autre étudiant.",
+          );
+        }
+        // keep existingReg for upsert; email conflict with a different student is the only hard conflict.
+        if (errors.length === before) validCandidateLines.add(c.line);
+      }
+    }
+
+    const validCandidates = candidates.filter((c) => validCandidateLines.has(c.line));
+    const totalRows = parsed.rows.length;
+    const errorCount = errors.length;
+
+    const applyRows =
+      mode === 'atomic' ? (errorCount === 0 ? validCandidates : []) : validCandidates;
+    const skippedRows = totalRows - applyRows.length;
+
+    if (dryRun) {
+      let createdRows = 0;
+      let updatedRows = 0;
+      if (applyRows.length > 0) {
+        const regs = applyRows.map((c) => c.registrationNumber);
+        const existing = await this.prisma.student.findMany({
+          where: { registrationNumber: { in: regs } },
+          select: { registrationNumber: true },
+        });
+        const existingSet = new Set(existing.map((s) => s.registrationNumber));
+        for (const c of applyRows) {
+          if (existingSet.has(c.registrationNumber)) updatedRows += 1;
+          else createdRows += 1;
+        }
+      }
+      return this.saveReport({
+        dryRun,
+        mode,
+        status: 'validated',
+        fileName,
         totalRows,
         createdRows,
         updatedRows,
         skippedRows,
-        errorCount: allErrors.length,
-        errors: asJson(allErrors),
-        finishedAt: new Date(),
-      },
-    });
-    return reportFromJob(updated);
+        errorCount,
+        errors,
+        requestedBy: user.personId ?? null,
+      });
+    }
+
+    if (mode === 'atomic' && errorCount > 0) {
+      return this.saveReport({
+        dryRun,
+        mode,
+        status: 'failed',
+        fileName,
+        totalRows,
+        createdRows: 0,
+        updatedRows: 0,
+        skippedRows: totalRows,
+        errorCount,
+        errors,
+        requestedBy: user.personId ?? null,
+      });
+    }
+
+    if (applyRows.length === 0) {
+      return this.saveReport({
+        dryRun,
+        mode,
+        status: errorCount > 0 ? 'failed' : 'completed',
+        fileName,
+        totalRows,
+        createdRows: 0,
+        updatedRows: 0,
+        skippedRows: totalRows,
+        errorCount,
+        errors,
+        requestedBy: user.personId ?? null,
+      });
+    }
+
+    try {
+      const result = await this.prisma.$transaction(async (tx) => {
+        let created = 0;
+        let updated = 0;
+        const regs = applyRows.map((c) => c.registrationNumber);
+        const existing = await tx.student.findMany({
+          where: { registrationNumber: { in: regs } },
+          select: { id: true, registrationNumber: true },
+        });
+        const existingByReg = new Map(existing.map((s) => [s.registrationNumber, s]));
+        for (const c of applyRows) {
+          const found = existingByReg.get(c.registrationNumber);
+          if (found) {
+            await tx.student.update({
+              where: { id: found.id },
+              data: {
+                lastName: c.lastName,
+                firstName: c.firstName,
+                lastNameAr: c.lastNameAr ?? null,
+                firstNameAr: c.firstNameAr ?? null,
+                sex: c.sex,
+                birthDate: c.birthDate,
+                birthPlace: c.birthPlace,
+                institutionalEmail: c.institutionalEmail,
+                entryYear: c.entryYear,
+              },
+            });
+            await tx.enrollment.upsert({
+              where: {
+                studentId_academicYearId: { studentId: found.id, academicYearId: c.academicYearId },
+              },
+              create: {
+                studentId: found.id,
+                academicYearId: c.academicYearId,
+                cohortId: c.cohortId,
+                groupId: c.groupId,
+                status: c.status,
+              },
+              update: { cohortId: c.cohortId, groupId: c.groupId, status: c.status },
+            });
+            updated += 1;
+          } else {
+            const id = await nextStudentId(tx);
+            await tx.student.create({
+              data: {
+                id,
+                registrationNumber: c.registrationNumber,
+                lastName: c.lastName,
+                firstName: c.firstName,
+                lastNameAr: c.lastNameAr ?? null,
+                firstNameAr: c.firstNameAr ?? null,
+                sex: c.sex,
+                birthDate: c.birthDate,
+                birthPlace: c.birthPlace,
+                institutionalEmail: c.institutionalEmail,
+                entryYear: c.entryYear,
+              },
+            });
+            await tx.enrollment.create({
+              data: {
+                studentId: id,
+                academicYearId: c.academicYearId,
+                cohortId: c.cohortId,
+                groupId: c.groupId,
+                status: c.status,
+              },
+            });
+            existingByReg.set(c.registrationNumber, {
+              id,
+              registrationNumber: c.registrationNumber,
+            });
+            created += 1;
+          }
+        }
+        return { created, updated };
+      });
+      return this.saveReport({
+        dryRun,
+        mode,
+        status: 'completed',
+        fileName,
+        totalRows,
+        createdRows: result.created,
+        updatedRows: result.updated,
+        skippedRows,
+        errorCount,
+        errors,
+        requestedBy: user.personId ?? null,
+      });
+    } catch (error) {
+      if (mode === 'atomic') {
+        const msg = error instanceof Error ? error.message : "Erreur lors de l'import.";
+        return this.saveReport({
+          dryRun,
+          mode,
+          status: 'failed',
+          fileName,
+          totalRows,
+          createdRows: 0,
+          updatedRows: 0,
+          skippedRows: totalRows,
+          errorCount: errorCount + 1,
+          errors: [...errors, { line: 0, code: 'NOT_ALLOWED', message: msg }],
+          requestedBy: user.personId ?? null,
+        });
+      }
+      throw error;
+    }
   }
 
-  async get(importId: string): Promise<ImportReport> {
-    assertPattern(importId, IMPORT_JOB_PATTERN, 'path.importId');
-    const job = await this.prisma.importJob.findUnique({ where: { id: importId } });
-    if (job === null) {
-      notFound(importId);
-    }
-    return reportFromJob(job);
+  async getImport(importId: string): Promise<ImportReport> {
+    assertPattern(importId, /^imp-[0-9]{4}$/, 'path.importId');
+    const row = await this.prisma.importJob.findUnique({ where: { id: importId } });
+    if (row === null) notFound(importId);
+    return this.toReport(row);
   }
 
-  private readBody(request: CsvRequest): string {
-    const raw = request.rawBody;
-    const fallback =
-      typeof request.body === 'string' ? Buffer.from(request.body, 'utf8') : undefined;
-    const body = raw ?? fallback;
-    if (body === undefined || body.length === 0) {
-      invalid('file', 'REQUIRED', 'Le corps CSV est obligatoire.');
-    }
-    if (body.length > MAX_IMPORT_BYTES) {
-      invalid('file', 'MAX_LENGTH', 'Le fichier ne peut pas dépasser 5 Mo.');
-    }
-    return body.toString('utf8');
-  }
-
-  private createJob(options: ImportOptions, user: AuthenticatedUser): Promise<ImportJob> {
-    return this.prisma.$transaction(async (tx) => {
+  private async saveReport(input: {
+    dryRun: boolean;
+    mode: ImportMode;
+    status: ImportStatus;
+    fileName: string | null;
+    totalRows: number;
+    createdRows: number;
+    updatedRows: number;
+    skippedRows: number;
+    errorCount: number;
+    errors: ImportRowError[];
+    requestedBy: string | null;
+  }): Promise<ImportReport> {
+    const created = await this.prisma.$transaction(async (tx) => {
       const id = await nextImportJobId(tx);
       return tx.importJob.create({
         data: {
           id,
-          fileName: options.fileName,
-          dryRun: options.dryRun,
-          mode: options.mode,
-          status: 'pending',
-          requestedBy: user.personId,
+          kind: 'students',
+          fileName: input.fileName,
+          dryRun: input.dryRun,
+          mode: input.mode,
+          status: input.status,
+          totalRows: input.totalRows,
+          createdRows: input.createdRows,
+          updatedRows: input.updatedRows,
+          skippedRows: input.skippedRows,
+          errorCount: input.errorCount,
+          errors: input.errors as unknown as Prisma.InputJsonValue,
+          requestedBy: input.requestedBy,
+          finishedAt: new Date(),
         },
       });
     });
+    return this.toReport(created);
   }
 
-  private addDuplicateErrors(states: RowState[]): void {
-    const registrations = new Map<string, number>();
-    const emails = new Map<string, number>();
-    for (const state of states) {
-      const input = state.draft.input;
-      if (input === undefined) {
-        continue;
-      }
-      if (input.registrationNumber !== undefined) {
-        const previous = registrations.get(input.registrationNumber);
-        if (previous === undefined) {
-          registrations.set(input.registrationNumber, state.draft.line);
-        } else {
-          state.errors.push({
-            line: state.draft.line,
-            column: 'registrationNumber',
-            code: 'DUPLICATE_IN_FILE',
-            message: `Ce matricule apparaît déjà à la ligne ${previous}.`,
-          });
-        }
-      }
-      if (input.institutionalEmail !== undefined) {
-        const previous = emails.get(input.institutionalEmail);
-        if (previous === undefined) {
-          emails.set(input.institutionalEmail, state.draft.line);
-        } else {
-          state.errors.push({
-            line: state.draft.line,
-            column: 'institutionalEmail',
-            code: 'DUPLICATE_IN_FILE',
-            message: `Cette adresse apparaît déjà à la ligne ${previous}.`,
-          });
-        }
-      }
-    }
-  }
-
-  private async assertReferences(states: RowState[]): Promise<void> {
-    const inputs = states
-      .map((state) => state.draft.input)
-      .filter(
-        (input): input is StudentWrite & { enrollment: EnrollmentWrite } =>
-          input !== undefined && input.enrollment !== undefined,
-      );
-    const academicYearIds = unique(
-      inputs.map((input) => input.enrollment.academicYearId).filter((id) => id !== ''),
-    );
-    const cohortIds = unique(
-      inputs.map((input) => input.enrollment.cohortId).filter((id) => id !== ''),
-    );
-    const groupIds = unique(
-      inputs.map((input) => input.enrollment.groupId).filter((id) => id !== ''),
-    );
-
-    const [years, cohorts, groups] = await Promise.all([
-      this.prisma.academicYear.findMany({
-        where: { id: { in: academicYearIds } },
-        select: { id: true },
-      }),
-      this.prisma.cohort.findMany({
-        where: { id: { in: cohortIds } },
-        select: { id: true, academicYearId: true },
-      }),
-      this.prisma.group.findMany({
-        where: { id: { in: groupIds } },
-        select: { id: true, cohortId: true },
-      }),
-    ]);
-    const yearIds = new Set(years.map((year) => year.id));
-    const cohortById = new Map(cohorts.map((cohort) => [cohort.id, cohort]));
-    const groupById = new Map(groups.map((group) => [group.id, group]));
-
-    const registrations = unique(
-      inputs
-        .map((input) => input.registrationNumber ?? '')
-        .filter((registration) => registration !== ''),
-    );
-    const emails = unique(
-      inputs.map((input) => input.institutionalEmail ?? '').filter((email) => email !== ''),
-    );
-    const existingStudents =
-      registrations.length === 0 && emails.length === 0
-        ? []
-        : await this.prisma.student.findMany({
-            where: {
-              OR: [
-                { registrationNumber: { in: registrations } },
-                { institutionalEmail: { in: emails } },
-              ],
-            },
-            select: { id: true, registrationNumber: true, institutionalEmail: true },
-          });
-    const byRegistration = new Map(
-      existingStudents.map((student) => [student.registrationNumber, student]),
-    );
-    const byEmail = new Map(
-      existingStudents.map((student) => [student.institutionalEmail, student]),
-    );
-
-    for (const state of states) {
-      const input = state.draft.input;
-      if (input === undefined || input.enrollment === undefined) {
-        continue;
-      }
-      const enrollment = input.enrollment;
-      if (!yearIds.has(enrollment.academicYearId)) {
-        state.errors.push({
-          line: state.draft.line,
-          column: 'academicYearId',
-          code: 'ACADEMIC_YEAR_NOT_FOUND',
-          message: 'Année universitaire inconnue.',
-        });
-      }
-      const cohort = cohortById.get(enrollment.cohortId);
-      if (cohort === undefined) {
-        state.errors.push({
-          line: state.draft.line,
-          column: 'cohortId',
-          code: 'COHORT_NOT_FOUND',
-          message: 'Promotion inconnue.',
-        });
-      } else if (cohort.academicYearId !== enrollment.academicYearId) {
-        state.errors.push({
-          line: state.draft.line,
-          column: 'cohortId',
-          code: 'COHORT_YEAR_MISMATCH',
-          message: "La promotion n'appartient pas à cette année universitaire.",
-        });
-      }
-      const group = groupById.get(enrollment.groupId);
-      if (group === undefined) {
-        state.errors.push({
-          line: state.draft.line,
-          column: 'groupId',
-          code: 'GROUP_NOT_FOUND',
-          message: 'Groupe inconnu.',
-        });
-      } else if (group.cohortId !== enrollment.cohortId) {
-        state.errors.push({
-          line: state.draft.line,
-          column: 'groupId',
-          code: 'GROUP_COHORT_MISMATCH',
-          message: "Le groupe n'appartient pas à cette promotion.",
-        });
-      }
-
-      if (input.registrationNumber === undefined) {
-        continue;
-      }
-      const existing = byRegistration.get(input.registrationNumber);
-      state.existingId = existing?.id;
-      const emailOwner = byEmail.get(input.institutionalEmail ?? '');
-      if (emailOwner !== undefined && emailOwner.id !== existing?.id) {
-        state.errors.push({
-          line: state.draft.line,
-          column: 'institutionalEmail',
-          code: 'EMAIL_CONFLICT',
-          message: 'Cette adresse est déjà utilisée par un autre étudiant.',
-        });
-      }
-      if (existing === undefined && emailOwner !== undefined) {
-        state.existingId = undefined;
-      }
-    }
-  }
-
-  private countRows(states: RowState[]): { created: number; updated: number } {
-    let created = 0;
-    let updated = 0;
-    for (const state of states) {
-      if (state.errors.length > 0 || state.draft.input === undefined) {
-        continue;
-      }
-      if (state.existingId === undefined) {
-        created += 1;
-      } else {
-        updated += 1;
-      }
-    }
-    return { created, updated };
-  }
-
-  private hasErrors(states: RowState[], parserErrors: readonly ImportRowError[]): boolean {
-    return parserErrors.length > 0 || states.some((state) => state.errors.length > 0);
-  }
-
-  private firstApplicableLine(states: RowState[]): number {
-    return states[0]?.draft.line ?? 1;
-  }
-
-  private allErrors(states: RowState[], parserErrors: readonly ImportRowError[]): ImportRowError[] {
-    return [...states.flatMap((state) => state.errors), ...parserErrors];
-  }
-
-  private async writeRow(tx: Prisma.TransactionClient, state: RowState): Promise<void> {
-    const input = state.draft.input;
-    const enrollment = input?.enrollment;
-    if (
-      input === undefined ||
-      enrollment === undefined ||
-      input.registrationNumber === undefined ||
-      input.lastName === undefined ||
-      input.firstName === undefined ||
-      input.sex === undefined ||
-      input.birthDate === undefined ||
-      input.birthPlace === undefined ||
-      input.institutionalEmail === undefined ||
-      input.entryYear === undefined
-    ) {
-      throw new Error('Ligne incomplète après validation.');
-    }
-
-    if (state.existingId === undefined) {
-      const id = await nextStudentId(tx);
-      await tx.student.create({
-        data: {
-          id,
-          registrationNumber: input.registrationNumber,
-          lastName: input.lastName,
-          firstName: input.firstName,
-          lastNameAr: input.lastNameAr ?? null,
-          firstNameAr: input.firstNameAr ?? null,
-          sex: input.sex,
-          birthDate: input.birthDate,
-          birthPlace: input.birthPlace,
-          institutionalEmail: input.institutionalEmail,
-          entryYear: input.entryYear,
-        },
-      });
-      await tx.enrollment.create({
-        data: {
-          studentId: id,
-          academicYearId: enrollment.academicYearId,
-          cohortId: enrollment.cohortId,
-          groupId: enrollment.groupId,
-          status: enrollment.status,
-        },
-      });
-      return;
-    }
-
-    await tx.student.update({
-      where: { id: state.existingId },
-      data: {
-        registrationNumber: input.registrationNumber,
-        lastName: input.lastName,
-        firstName: input.firstName,
-        lastNameAr: input.lastNameAr ?? null,
-        firstNameAr: input.firstNameAr ?? null,
-        sex: input.sex,
-        birthDate: input.birthDate,
-        birthPlace: input.birthPlace,
-        institutionalEmail: input.institutionalEmail,
-        entryYear: input.entryYear,
-      },
-    });
-    await tx.enrollment.upsert({
-      where: {
-        studentId_academicYearId: {
-          studentId: state.existingId,
-          academicYearId: enrollment.academicYearId,
-        },
-      },
-      create: {
-        studentId: state.existingId,
-        academicYearId: enrollment.academicYearId,
-        cohortId: enrollment.cohortId,
-        groupId: enrollment.groupId,
-        status: enrollment.status,
-      },
-      update: {
-        cohortId: enrollment.cohortId,
-        groupId: enrollment.groupId,
-        status: enrollment.status,
-      },
-    });
+  private toReport(row: {
+    id: string;
+    dryRun: boolean;
+    mode: string;
+    status: string;
+    fileName: string | null;
+    totalRows: number;
+    createdRows: number;
+    updatedRows: number;
+    skippedRows: number;
+    errorCount: number;
+    errors: unknown;
+  }): ImportReport {
+    return {
+      id: row.id,
+      dryRun: row.dryRun,
+      mode: row.mode as ImportMode,
+      status: row.status as ImportStatus,
+      fileName: row.fileName,
+      totalRows: row.totalRows,
+      createdRows: row.createdRows,
+      updatedRows: row.updatedRows,
+      skippedRows: row.skippedRows,
+      errorCount: row.errorCount,
+      errors: Array.isArray(row.errors) ? (row.errors as ImportRowError[]) : [],
+    };
   }
 }
 
@@ -582,24 +783,19 @@ export class ImportsController {
   @Post('students')
   @HttpCode(200)
   async importStudents(
-    @Req() request: CsvRequest,
-    @Headers('content-type') contentType: string | undefined,
-    @Query() query: Record<string, string | string[] | undefined>,
+    @Body() body: unknown,
+    @Query() query: Record<string, unknown>,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<{ data: ImportReport }> {
-    const report = await this.service.importStudents(
-      request,
-      contentType,
-      toSearchParams(query),
-      user,
-    );
+    const report = await this.service.importStudents(body, query, user);
     return { data: report };
   }
 
   @Roles('administration')
   @Get(':importId')
-  async get(@Param('importId') importId: string): Promise<{ data: ImportReport }> {
-    return { data: await this.service.get(importId) };
+  async getImport(@Param('importId') importId: string): Promise<{ data: ImportReport }> {
+    const report = await this.service.getImport(importId);
+    return { data: report };
   }
 }
 

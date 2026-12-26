@@ -70,9 +70,10 @@ Proposé). Le détail du parcours et la vérification manuelle sont dans
 - Thème de connexion `estin` ([`themes/estin/`](themes/estin/login/)) : textes en français,
   message générique pour des identifiants invalides, message explicite pour un compte désactivé.
   À monter sur `/opt/keycloak/themes` (sinon : thème par défaut de Keycloak).
-- Client confidentiel `estin-identity-admin` (A1-02) : compte de service de l'API des comptes,
-  droits `view-users`, `query-users`, `manage-users`. Aucun secret dans le
-  fichier : Keycloak en génère un à l'import ; le copier depuis la console (Clients →
+- Client confidentiel `estin-identity-admin` (A1-02) : compte de service de l'API des comptes et
+  des rôles (A1-03), droits `view-users`, `query-users`, `manage-users`, `view-clients`,
+  `query-clients` (lecture des rôles du client `estin-api` et de leurs titulaires). Aucun secret
+  dans le fichier : Keycloak en génère un à l'import ; le copier depuis la console (Clients →
   `estin-identity-admin` → Credentials) dans `IDENTITY_ADMIN_CLIENT_SECRET` de l'API.
 - Politique de mot de passe : 8 caractères minimum, différent de l'identifiant et de l'adresse.
   Elle s'applique aussi aux comptes importés : le mot de passe de test `estin-dev` doit la respecter,

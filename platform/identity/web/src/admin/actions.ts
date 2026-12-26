@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { isPlatformRole, type PlatformRole } from '@estin/identity-core';
 import { DEFAULT_PATHS } from '../config';
 import { getAccessToken } from '../next';
 import { AccountsApiError, createAccountsApi, DEFAULT_IDENTITY_API_URL } from './accounts-api';
@@ -28,7 +29,7 @@ function sessionLost(error: unknown): boolean {
 }
 
 const CREATE_FIELDS = ['personId', 'firstName', 'lastName', 'email', 'role', 'departmentId'];
-const UPDATE_FIELDS = ['firstName', 'lastName', 'email', 'role'];
+const UPDATE_FIELDS = ['firstName', 'lastName', 'email'];
 
 /** Création : renvoie le mot de passe provisoire à afficher une fois. */
 export async function createAccountAction(
@@ -58,7 +59,7 @@ export async function createAccountAction(
   }
 }
 
-/** Modification du nom, de l'adresse ou du rôle. */
+/** Modification du nom, du prénom ou de l'adresse. */
 export async function updateAccountAction(
   _previous: AccountFormState,
   form: FormData,
@@ -72,6 +73,30 @@ export async function updateAccountAction(
   } catch (error) {
     if (sessionLost(error)) redirect(`${DEFAULT_PATHS.loginPage}?erreur=session-ended`);
     return errorState(error, values);
+  }
+}
+
+/** Remplacement complet des rôles d'un compte (A1-03). */
+export async function updateAccountRolesAction(
+  _previous: AccountFormState,
+  form: FormData,
+): Promise<AccountFormState> {
+  const personId = String(form.get('personId') ?? '');
+  const roles = form
+    .getAll('roles')
+    .filter((value): value is string => typeof value === 'string')
+    .filter(isPlatformRole) as PlatformRole[];
+  const api = await accountsApi();
+  try {
+    const result = await api.updateRoles(personId, roles);
+    return {
+      status: 'success',
+      message: 'Rôles enregistrés. Les sessions du compte ont été fermées.',
+      roles: result.roles,
+    };
+  } catch (error) {
+    if (sessionLost(error)) redirect(`${DEFAULT_PATHS.loginPage}?erreur=session-ended`);
+    return errorState(error);
   }
 }
 
