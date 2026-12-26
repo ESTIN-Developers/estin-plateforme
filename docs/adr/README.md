@@ -20,3 +20,4 @@ Cycle de vie : `Proposé` → `Accepté` ou `Rejeté` → éventuellement `Rempl
 | [0008](0008-api-ecriture-referentiel.md) | API d'écriture du référentiel (P2) | Proposé |
 | [0009](0009-import-csv-etudiants.md) | Import CSV des étudiants (P2) | Proposé |
 | [0010](0010-double-authentification.md) | Double authentification : TOTP natif Keycloak pour les rôles sensibles (P1) | Proposé |
+| [0011](0011-notifications-fichiers.md) | Notifications in-app et fichiers du noyau de données (P2) | Proposé |

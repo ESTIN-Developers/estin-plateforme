@@ -1,8 +1,8 @@
 # `@estin/core-data-api` — service du référentiel (P2)
 
 Service NestJS qui remplace la maquette `4011` par une API adossée à PostgreSQL, en **lecture et
-écriture** pour les étudiants, les enseignants et les salles, avec **import CSV des étudiants**. Il
-implémente le contrat
+écriture** pour les étudiants, les enseignants et les salles, avec **import CSV des étudiants**, des
+**notifications in-app** et un **dépôt de fichiers**. Il implémente le contrat
 `platform/core-data/contracts/referentiel.openapi.yaml` (**v1.0.0**, additif par rapport à la
 v0.2.0 : les 12 opérations de lecture sont inchangées). Le service écoute sur le port **3333**,
 sous `/api/v1/core-data`.
@@ -64,6 +64,8 @@ création par l'API donne `etu-0107` et `ens-0025`, le premier import `imp-0001`
 | Enseignants | `GET /teachers` | `GET /teachers/{teacherId}` | `POST /teachers` → `201` + `Location` | `PATCH /teachers/{teacherId}` → `200` |
 | Étudiants | `GET /students` | `GET /students/{studentId}` | `POST /students` → `201` + `Location` | `PATCH /students/{studentId}` → `200` |
 | Imports étudiants (CSV) | — | `GET /imports/{importId}` | `POST /imports/students` (CSV) → `200` rapport | — |
+| Notifications | `GET /notifications` (les siennes) | `PATCH /notifications/{id}/read` | `POST /notifications` → `201` | — |
+| Fichiers | — | `GET /files/{id}` + `GET /files/{id}/content` | `POST /files` → `201` + `Location` | `DELETE /files/{id}` → `204` |
 
 Les listes paginées renvoient `{ data: [...], pagination: {...} }`. Filtres et tris sont ceux du
 contrat : `page`, `pageSize` (100 au plus), `q`, `ids` (100 au plus), `sort`, puis les filtres
@@ -183,6 +185,9 @@ par défaut). Les rôles sont `student`, `teacher`, `administration`, `departmen
 - fiche étudiant : le personnel, ou l'étudiant lui-même ;
 - **écriture** (`POST`/`PATCH` étudiants, enseignants, salles, `POST` import) : `administration`
   uniquement ; `student`, `teacher` et `department-head` reçoivent `403 AUTH_FORBIDDEN` ;
+- **notifications** : chaque compte lit les siennes ; l'envoi est réservé à `teacher`,
+  `department-head` et `administration` (`teacher`/`department-head` limités à leur département) ;
+- **fichiers** : chaque compte dépose et lit les siens ; `administration` lit tout ;
 - `birthDate` / `birthPlace` : `administration` et l'étudiant lui-même ; les clés sont **absentes**
   de la réponse pour les autres rôles (loi 18-07).
 
@@ -246,6 +251,8 @@ démonstration sera branché dans le script par le lot 1. Les notifications rel�
 - Contrat : `platform/core-data/contracts/source/referentiel.openapi.yaml` (fragment d'import intégré)
 - Modèle et conventions : `platform/core-data/docs/`
 - Import CSV : `platform/core-data/docs/import-etudiants.md`
-- Nouveautés et exemples : `platform/core-data/NOTES-DE-VERSION.md` (§ 0.5.0)
+- Nouveautés et exemples : `platform/core-data/NOTES-DE-VERSION.md` (§ 0.6.0)
 - Décisions d'architecture : `docs/adr/0007-service-referentiel.md`,
-  `docs/adr/0008-api-ecriture-referentiel.md`, `docs/adr/0009-import-csv-etudiants.md`
+  `docs/adr/0008-api-ecriture-referentiel.md`, `docs/adr/0009-import-csv-etudiants.md`,
+  `docs/adr/0011-notifications-fichiers.md`
+- Conformité : `platform/core-data/docs/rapport-conformite-lot3.md`
