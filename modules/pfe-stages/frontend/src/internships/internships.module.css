@@ -1,0 +1,155 @@
+/* Groupes de champs de la déclaration. */
+.group {
+  border: 0;
+  padding: 0;
+  margin: 0 0 var(--ds-space-4);
+  min-width: 0;
+}
+.group legend {
+  padding: 0;
+  margin-bottom: var(--ds-space-3);
+  font-size: var(--ds-font-size-lg);
+  font-weight: 600;
+}
+
+/* Convention de stage, à l'écran puis sur papier. */
+.agreement {
+  max-width: 48rem;
+  padding: var(--ds-space-8);
+  background: var(--ds-color-surface);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius);
+  overflow-wrap: anywhere;
+}
+.agreement p {
+  margin: 0;
+}
+.agreement section,
+.closing {
+  margin-top: var(--ds-space-6);
+}
+.agreement h2 {
+  margin: 0 0 var(--ds-space-2);
+  font-size: var(--ds-font-size-md);
+}
+.head {
+  text-align: center;
+}
+.references {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-4);
+  font-size: var(--ds-font-size-sm);
+}
+.head h1 {
+  margin: var(--ds-space-4) 0 0;
+  font-size: var(--ds-font-size-xl);
+  text-transform: uppercase;
+}
+.agreement .partyTitle {
+  font-size: var(--ds-font-size-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.student {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) 1fr;
+  gap: var(--ds-space-1) var(--ds-space-6);
+  margin: 0;
+}
+.student dd {
+  margin: 0;
+  font-weight: 600;
+}
+.blank {
+  display: inline-block;
+  min-width: 10rem;
+  border-bottom: 1px dotted var(--ds-color-text-muted);
+}
+.articles ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.articles li {
+  margin-bottom: var(--ds-space-2);
+}
+.signatures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--ds-space-4);
+  margin-top: var(--ds-space-6);
+}
+.signatures p {
+  min-height: 7rem;
+  padding-top: var(--ds-space-2);
+  border-top: 1px solid var(--ds-color-text-muted);
+  font-size: var(--ds-font-size-sm);
+  font-weight: 600;
+}
+
+@media (max-width: 30rem) {
+  .agreement {
+    padding: var(--ds-space-4);
+  }
+  .student {
+    grid-template-columns: 1fr;
+  }
+  .student dd {
+    margin-bottom: var(--ds-space-2);
+  }
+  .signatures {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@page {
+  size: A4;
+  margin: 18mm 16mm;
+}
+
+/*
+ * La coque n'a pas de feuille d'impression : tant que la convention est affichée, son en-tête et ses
+ * menus sont masqués. `:has(.agreement)` empêche ces règles d'agir sur les autres pages.
+ */
+@media print {
+  .screenOnly {
+    display: none;
+  }
+  .agreement {
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    font-size: 10pt;
+  }
+  .agreement h2 {
+    break-after: avoid;
+  }
+  .agreement .articles {
+    margin-top: 0;
+    break-before: page;
+  }
+  /* Un article entier par page : aucun titre ne reste seul en bas. */
+  .articles li,
+  .closing {
+    break-inside: avoid;
+  }
+  :global(body):has(.agreement) {
+    background: var(--ds-color-surface);
+  }
+  :global(.ds-app-shell):has(.agreement) {
+    display: block;
+    min-height: 0;
+  }
+  :global(.ds-app-shell__main):has(.agreement) {
+    padding: 0;
+  }
+  :global(body):has(.agreement) nav,
+  :global(body):has(.agreement) :global(.ds-app-shell__header),
+  :global(body):has(.agreement) :global(.ds-skip-link) {
+    display: none;
+  }
+}

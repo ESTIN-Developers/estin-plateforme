@@ -1,0 +1,25 @@
+import type { Subject } from '../subjects/types';
+
+export const subject = (changes: Partial<Subject> = {}): Subject => ({
+  id: '11111111-1111-4111-8111-111111111111',
+  title: 'Détection d’intrusions',
+  description: 'Détecter des intrusions dans le trafic du réseau de l’école.',
+  problem: 'Comment détecter tôt ?',
+  objectives: 'Un prototype évalué.',
+  technologies: ['Python'],
+  prerequisites: '',
+  constraints: '',
+  domain: 'cybersecurity',
+  capacity: 2,
+  specialties: ['cybersecurity'],
+  academicYear: '2026-2027',
+  status: 'draft',
+  reason: null,
+  supervisorId: 'ens-0010',
+  sourceId: null,
+  submittedAt: null,
+  decidedAt: null,
+  createdAt: '2026-10-01T08:00:00.000Z',
+  updatedAt: '2026-10-01T08:00:00.000Z',
+  ...changes,
+});
