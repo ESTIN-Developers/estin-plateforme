@@ -375,8 +375,8 @@ model Notification {
 }
 
 // --- Fichiers (v1.0.0) ---
-// Métadonnées d'un fichier déposé. Le contenu binaire est stocké sur disque sous
-// `platform/core-data/storage/` (clé `storageKey`), jamais en base. La suppression est logique
+// Métadonnées d'un fichier déposé. Le contenu binaire est stocké hors dépôt dans
+// `CORE_DATA_FILES_DIR` (clé `storageKey`), jamais en base. La suppression est logique
 // (`deletedAt`) : le contenu n'est plus servi ensuite.
 model FileObject {
   id         String    @id @db.VarChar(40) // fil-XXXX

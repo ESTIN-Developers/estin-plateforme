@@ -43,8 +43,8 @@ tests existants.
    inadapté à des fichiers de plusieurs mégaoctets. Rejeté.
 2. **Stockage objet (S3/GCS)** - robuste en production, mais suppose une brique d'hébergement P3
    absente aujourd'hui. Différé.
-3. **Métadonnées en base, contenu sur disque local (`storage/`)** - conforme au socle minimal,
-   aucune dépendance, remplaçable par un stockage objet ultérieurement. **Retenu.**
+3. **Métadonnées en base, contenu sur disque local (`CORE_DATA_FILES_DIR`)** - conforme au socle
+   minimal, aucune dépendance, remplaçable par un stockage objet ultérieurement. **Retenu.**
 
 ## Décision
 
@@ -83,8 +83,10 @@ tests existants.
   exposés).
 - Le corps de dépôt est du JSON `{ fileName, mimeType, contentBase64 }` (5 Mo décodés au plus ;
   types `pdf`, `png`, `jpeg`, `docx`, `txt`). Le nom est **nettoyé** (dernier segment du chemin,
-  segments `.`/`..` retirés) pour empêcher toute traversée ; le contenu est stocké sous
-  `platform/core-data/storage/<fil-NNNN>`, jamais dans la base.
+  segments `.`/`..` retirés) pour empêcher toute traversée ; le contenu est stocké hors dépôt sous
+  `CORE_DATA_FILES_DIR/<fil-NNNN>` (dossier temporaire système `estin-core-data-files` par défaut,
+  volume dédié en dev/staging), en écriture atomique, jamais dans la base. Le dossier est nettoyé
+  si la création de la ligne échoue.
 - Suppression **logique** (`deletedAt`) : le fichier n'est plus servi ensuite (`404`). Le contenu
   physique n'est pas effacé dans ce lot.
 
@@ -101,8 +103,9 @@ le lot 3 n'édite ni la source ni les fichiers générés. Les types sont réexp
 - Une migration additive crée les tables `core_data.notifications`, `core_data.files` et
   `core_data.email_outbox`, ainsi que les séquences `not-NNNN`, `fil-NNNN` et `eml-NNNN` ; aucune
   table existante n'est modifiée.
-- Le stockage local `platform/core-data/storage/` est ajouté au `.gitignore` ; il est recréé à la
-  volée par le service.
+- Le dossier `CORE_DATA_FILES_DIR` est hors dépôt par défaut (dossier temporaire système) ; un
+  volume dédié est monté en dev/staging. `platform/core-data/storage/` reste ignoré si ce dossier
+  est configuré dans le dépôt en développement.
 - Le corps JSON du service est relevé à 8 Mo (le dépôt d'un fichier de 5 Mo encode ~6,7 Mo en
   base64), limite locale à `@estin/core-data-api` (main.ts et test-app), pas une décision P3.
 - Chaque opération a un test de conformité AJV et un test de rôle ; les 143 tests existants et les

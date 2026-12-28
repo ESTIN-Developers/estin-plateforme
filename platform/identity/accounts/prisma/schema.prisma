@@ -1,0 +1,40 @@
+// Schéma Prisma du journal d'audit — schéma PostgreSQL `identity_audit` (P1, A1-06).
+// Le journal est alimenté par `AccountAuditSink` (voir src/audit.ts) et lu par
+// `GET /api/v1/identity/audit-events` (réservé au rôle `administration`).
+// Aucun autre module ne lit cette table (principe 4 du cadre de travail) et il
+// n'existe volontairement aucune clé étrangère : les personnes relèvent de P2,
+// les comptes de Keycloak — seuls leurs identifiants fictifs sont recopiés ici.
+// `changes` ne contient que des diffs avant → après en liste blanche, jamais de
+// mot de passe ni de secret. Journal append-only : aucune mise à jour ni suppression.
+//
+// Application : `pnpm --filter @estin/identity-accounts db:deploy`
+// (variable IDENTITY_AUDIT_DATABASE_URL, fournie par l'infra de P3).
+
+generator client {
+  provider = "prisma-client"
+  // Le client appartient au paquet comptes, généré par `db:generate` (cible Nx
+  // `build`/`test`/`lint` en dépend), jamais commité (voir .gitignore du paquet).
+  output = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas = ["identity_audit"]
+}
+
+model AuditEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  action     String   @db.VarChar(40)
+  actor      String   @db.VarChar(40)
+  target     String   @db.VarChar(40)
+  changes    Json
+  requestId  String?  @map("request_id")
+  occurredAt DateTime @default(now()) @map("occurred_at")
+
+  @@index([occurredAt(sort: Desc)])
+  @@index([actor, occurredAt(sort: Desc)])
+  @@index([target, occurredAt(sort: Desc)])
+  @@index([action, occurredAt(sort: Desc)])
+  @@map("audit_events")
+  @@schema("identity_audit")
+}

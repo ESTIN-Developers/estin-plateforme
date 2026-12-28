@@ -29,6 +29,7 @@ const EXPECTED = {
   enrollments: 106,
   rooms: 21,
   import_jobs: 0,
+  files: 0,
 };
 
 const load = (name) => JSON.parse(readFileSync(join(DATA, `${name}.json`), 'utf8'));
@@ -76,6 +77,7 @@ async function main() {
     // Recharge complète et déterministe du référentiel.
     await client.query(`
       TRUNCATE TABLE
+        core_data.files,
         core_data.import_jobs,
         core_data.enrollments,
         core_data.groups,
@@ -85,8 +87,7 @@ async function main() {
         core_data.departments,
         core_data.semesters,
         core_data.academic_years,
-        core_data.rooms,
-        core_data.import_jobs
+        core_data.rooms
       RESTART IDENTITY CASCADE
     `);
 
@@ -268,7 +269,8 @@ async function main() {
         (SELECT count(*) FROM core_data.students)       AS students,
         (SELECT count(*) FROM core_data.enrollments)    AS enrollments,
         (SELECT count(*) FROM core_data.rooms)          AS rooms,
-        (SELECT count(*) FROM core_data.import_jobs)    AS import_jobs
+        (SELECT count(*) FROM core_data.import_jobs)    AS import_jobs,
+        (SELECT count(*) FROM core_data.files)          AS files
     `);
 
     const actual = Object.fromEntries(
@@ -310,6 +312,9 @@ async function main() {
     `);
     await client.query(`
       SELECT setval('core_data.import_job_id_seq', 1, false)
+    `);
+    await client.query(`
+      SELECT setval('core_data.file_id_seq', 1, false)
     `);
 
     await client.query('COMMIT');

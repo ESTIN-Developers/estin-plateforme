@@ -1,13 +1,19 @@
 /**
  * Configuration du service, lue depuis l'environnement au démarrage.
  *
- * Pas de dépendance à `@nestjs/config` : le service n'a que quatre variables, une validation
+ * Pas de dépendance à `@nestjs/config` : le service n'a que quelques variables, une validation
  * explicite suffit et évite d'ajouter un paquet dont le verrou est géré par P3.
  */
+
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
 const LOG_LEVELS: readonly LogLevel[] = ['debug', 'info', 'warn', 'error'];
+
+/** Dossier de stockage local des fichiers, hors dépôt par défaut. */
+export const DEFAULT_FILES_DIR = join(tmpdir(), 'estin-core-data-files');
 
 export interface AppConfig {
   /** Port HTTP du service (3333 par défaut, pour ne pas masquer la maquette 4011). */
@@ -17,6 +23,8 @@ export interface AppConfig {
   /** Émetteur Keycloak de P1 (vérification des jetons par `@estin/identity-auth`). */
   readonly identityIssuerUrl: string;
   readonly logLevel: LogLevel;
+  /** Dossier de stockage des contenus de fichiers (volume dédié en dev/staging). */
+  readonly filesDir: string;
 }
 
 const DEFAULT_IDENTITY_ISSUER_URL = 'http://localhost:8080/realms/estin';
@@ -51,11 +59,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     errors.push(`LOG_LEVEL doit valoir ${LOG_LEVELS.join(', ')}.`);
   }
 
+  const rawFilesDir = env.CORE_DATA_FILES_DIR?.trim();
+  const filesDir =
+    rawFilesDir === undefined || rawFilesDir === '' ? DEFAULT_FILES_DIR : resolve(rawFilesDir);
+
   if (errors.length > 0) {
     throw new Error(`Configuration invalide :\n- ${errors.join('\n- ')}`);
   }
 
-  return { port, databaseUrl, identityIssuerUrl, logLevel };
+  return { port, databaseUrl, identityIssuerUrl, logLevel, filesDir };
 }
 
 function isAbsoluteUrl(value: string): boolean {
