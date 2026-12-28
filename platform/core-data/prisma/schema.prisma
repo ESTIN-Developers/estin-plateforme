@@ -353,3 +353,61 @@ model ImportJob {
   @@map("import_jobs")
   @@schema("core_data")
 }
+
+// --- Notifications in-app (v1.0.0) ---
+// Une notification in-app est adressée à un compte (`recipientId`) par un expéditeur (`senderId`).
+// Les identifiants sont des chaînes opaques du référentiel (ADR-0004) : aucune clé étrangère, car
+// les comptes sont répartis entre `students`, `teachers` et les comptes d'administration (sans table).
+model Notification {
+  id          String    @id @db.VarChar(40) // not-XXXX
+  recipientId String    @map("recipient_id") @db.VarChar(40)
+  senderId    String    @map("sender_id") @db.VarChar(40)
+  type        String    @db.VarChar(50)
+  title       String    @db.VarChar(200)
+  body        String    @db.VarChar(4000)
+  metadata    Json?
+  readAt      DateTime? @map("read_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([recipientId, readAt])
+  @@map("notifications")
+  @@schema("core_data")
+}
+
+// --- Fichiers (v1.0.0) ---
+// Métadonnées d'un fichier déposé. Le contenu binaire est stocké sur disque sous
+// `platform/core-data/storage/` (clé `storageKey`), jamais en base. La suppression est logique
+// (`deletedAt`) : le contenu n'est plus servi ensuite.
+model FileObject {
+  id         String    @id @db.VarChar(40) // fil-XXXX
+  ownerId    String    @map("owner_id") @db.VarChar(40)
+  fileName   String    @map("file_name") @db.VarChar(255)
+  mimeType   String    @map("mime_type") @db.VarChar(255)
+  size       Int
+  sha256     String    @db.VarChar(64)
+  storageKey String    @map("storage_key") @db.VarChar(255)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  deletedAt  DateTime? @map("deleted_at")
+
+  @@index([ownerId])
+  @@map("files")
+  @@schema("core_data")
+}
+
+// --- E-mail différé (outbox, v1.0.0) ---
+// File d'attente d'e-mails à envoyer (transport différé). La création d'une notification ne bloque
+// jamais sur le SMTP : le message est déposé ici puis traité par un transport (`EmailTransport`).
+// L'envoi SMTP réel est hors périmètre du noyau (console uniquement pour l'instant).
+model EmailOutbox {
+  id          String    @id @db.VarChar(40) // eml-XXXX
+  recipientId String    @map("recipient_id") @db.VarChar(40)
+  subject     String    @db.VarChar(200)
+  body        String    @db.VarChar(4000)
+  status      String    @default("pending") @db.VarChar(20)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  sentAt      DateTime? @map("sent_at")
+
+  @@index([status])
+  @@map("email_outbox")
+  @@schema("core_data")
+}

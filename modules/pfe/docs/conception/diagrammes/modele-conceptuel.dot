@@ -1,0 +1,105 @@
+// Modèle conceptuel : entités métier et associations, sans les colonnes techniques.
+// Source écrite à la main ; conception/outils/generer.sh en tire modele-conceptuel.svg.
+// Notation en pattes d'oie : barre = un, cercle = zéro possible, patte = plusieurs.
+digraph modele_conceptuel {
+  graph [rankdir=LR, nodesep=0.45, ranksep=0.9, pad=0.25, bgcolor="transparent", fontname="Arial"];
+  node [shape=plain, fontname="Arial", fontsize=11, fontcolor="#171717"];
+  edge [dir=both, color="#4F4F4C", penwidth=1.1, arrowsize=0.9, fontname="Arial", fontsize=10.5, fontcolor="#1D3F8F"];
+
+  utilisateur [label=<<TABLE BORDER="1" COLOR="#6F6F6B" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF">
+    <TR><TD BGCOLOR="#1D3F8F" ALIGN="LEFT"><FONT COLOR="#FFFFFF"><B>Utilisateur</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT"><U>email</U></TD></TR>
+    <TR><TD ALIGN="LEFT">rôle (scolarité, enseignant, étudiant)</TD></TR>
+    <TR><TD ALIGN="LEFT">nom, prénom, actif</TD></TR>
+    <TR><TD ALIGN="LEFT">échecs, bloqué jusqu'à</TD></TR></TABLE>>];
+
+  session [label=<<TABLE BORDER="1" COLOR="#6F6F6B" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF">
+    <TR><TD BGCOLOR="#1D3F8F" ALIGN="LEFT"><FONT COLOR="#FFFFFF"><B>Session</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT"><U>empreinte du jeton</U></TD></TR>
+    <TR><TD ALIGN="LEFT">dernière activité, expire le</TD></TR></TABLE>>];
+
+  avis [label=<<TABLE BORDER="1" COLOR="#6F6F6B" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF">
+    <TR><TD BGCOLOR="#1D3F8F" ALIGN="LEFT"><FONT COLOR="#FFFFFF"><B>Avis</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT">texte, lien, lu</TD></TR></TABLE>>];
+
+  journal [label=<<TABLE BORDER="1" COLOR="#6F6F6B" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF">
+    <TR><TD BGCOLOR="#1D3F8F" ALIGN="LEFT"><FONT COLOR="#FFFFFF"><B>Entrée du journal</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT">catégorie, action, objet</TD></TR>
+    <TR><TD ALIGN="LEFT">cote du dossier, détail</TD></TR></TABLE>>];
+
+  etudiant [label=<<TABLE BORDER="1" COLOR="#6F6F6B" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF">
+    <TR><TD BGCOLOR="#1D3F8F" ALIGN="LEFT"><FONT COLOR="#FFFFFF"><B>Étudiant</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT"><U>matricule</U></TD></TR>
+    <TR><TD ALIGN="LEFT">niveau, spécialité, groupe</TD></TR></TABLE>>];
+
+  enseignant [label=<<TABLE BORDER="1" COLOR="#6F6F6B" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF">
+    <TR><TD BGCOLOR="#1D3F8F" ALIGN="LEFT"><FONT COLOR="#FFFFFF"><B>Enseignant</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT">titre, domaine, bureau</TD></TR>
+    <TR><TD ALIGN="LEFT">juré autorisé</TD></TR></TABLE>>];
+
+  campagne [label=<<TABLE BORDER="1" COLOR="#6F6F6B" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF">
+    <TR><TD BGCOLOR="#1D3F8F" ALIGN="LEFT"><FONT COLOR="#FFFFFF"><B>Campagne</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT"><U>année</U></TD></TR>
+    <TR><TD ALIGN="LEFT">calendrier, limites, active</TD></TR></TABLE>>];
+
+  sujet [label=<<TABLE BORDER="1" COLOR="#6F6F6B" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF">
+    <TR><TD BGCOLOR="#1D3F8F" ALIGN="LEFT"><FONT COLOR="#FFFFFF"><B>Sujet</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT"><U>cote</U></TD></TR>
+    <TR><TD ALIGN="LEFT">titre, domaine, description</TD></TR>
+    <TR><TD ALIGN="LEFT">capacité, statut</TD></TR></TABLE>>];
+
+  candidature [label=<<TABLE BORDER="1" COLOR="#6F6F6B" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF">
+    <TR><TD BGCOLOR="#1D3F8F" ALIGN="LEFT"><FONT COLOR="#FFFFFF"><B>Candidature</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT">message, statut, motif</TD></TR>
+    <TR><TD ALIGN="LEFT">envoyée le, décidée le</TD></TR></TABLE>>];
+
+  affectation [label=<<TABLE BORDER="1" COLOR="#6F6F6B" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF">
+    <TR><TD BGCOLOR="#1D3F8F" ALIGN="LEFT"><FONT COLOR="#FFFFFF"><B>Affectation (dossier)</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT">affectée le, archivée le</TD></TR></TABLE>>];
+
+  piece [label=<<TABLE BORDER="1" COLOR="#6F6F6B" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF">
+    <TR><TD BGCOLOR="#1D3F8F" ALIGN="LEFT"><FONT COLOR="#FFFFFF"><B>Pièce</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT">type, version</TD></TR>
+    <TR><TD ALIGN="LEFT">fichier, taille, empreinte</TD></TR></TABLE>>];
+
+  soutenance [label=<<TABLE BORDER="1" COLOR="#6F6F6B" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF">
+    <TR><TD BGCOLOR="#1D3F8F" ALIGN="LEFT"><FONT COLOR="#FFFFFF"><B>Soutenance</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT"><U>cote</U></TD></TR>
+    <TR><TD ALIGN="LEFT">début, fin, statut</TD></TR>
+    <TR><TD ALIGN="LEFT">décision, note, observations</TD></TR></TABLE>>];
+
+  salle [label=<<TABLE BORDER="1" COLOR="#6F6F6B" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF">
+    <TR><TD BGCOLOR="#1D3F8F" ALIGN="LEFT"><FONT COLOR="#FFFFFF"><B>Salle</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT"><U>nom</U></TD></TR>
+    <TR><TD ALIGN="LEFT">bâtiment, capacité, disponible</TD></TR></TABLE>>];
+
+  jury [label=<<TABLE BORDER="1" COLOR="#6F6F6B" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#FFFFFF">
+    <TR><TD BGCOLOR="#1D3F8F" ALIGN="LEFT"><FONT COLOR="#FFFFFF"><B>Membre du jury</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT">rôle (président, examinateur,</TD></TR>
+    <TR><TD ALIGN="LEFT">encadrant)</TD></TR></TABLE>>];
+
+  // Comptes
+  utilisateur -> etudiant [label="est", arrowtail=teetee, arrowhead=teeodot];
+  utilisateur -> enseignant [label="est", arrowtail=teetee, arrowhead=teeodot];
+  utilisateur -> session [label="ouvre", arrowtail=teetee, arrowhead=crowodot];
+  utilisateur -> avis [label="reçoit", arrowtail=teetee, arrowhead=crowodot];
+  utilisateur -> journal [label="est l'auteur de", arrowtail=teeodot, arrowhead=crowodot];
+
+  // Sujets et candidatures
+  campagne -> sujet [label="regroupe", arrowtail=teetee, arrowhead=crowodot];
+  enseignant -> sujet [label="propose", arrowtail=teetee, arrowhead=crowodot];
+  etudiant -> candidature [label="envoie", arrowtail=teetee, arrowhead=crowodot];
+  sujet -> candidature [label="reçoit", arrowtail=teetee, arrowhead=crowodot];
+
+  // Affectation et dossier
+  etudiant -> affectation [label="est affecté par", arrowtail=teetee, arrowhead=teeodot];
+  sujet -> affectation [label="accueille\n(selon sa capacité)", arrowtail=teetee, arrowhead=crowodot];
+  candidature -> affectation [label="donne lieu à", arrowtail=teeodot, arrowhead=teeodot];
+  affectation -> piece [label="contient\n(chaque dépôt = version)", arrowtail=teetee, arrowhead=crowodot];
+  affectation -> soutenance [label="est soutenue lors de", arrowtail=teetee, arrowhead=teeodot];
+
+  // Soutenance
+  salle -> soutenance [label="accueille", arrowtail=teetee, arrowhead=crowodot];
+  soutenance -> jury [label="réunit 3", arrowtail=teetee, arrowhead=crowtee];
+  enseignant -> jury [label="siège", arrowtail=teetee, arrowhead=crowodot];
+}

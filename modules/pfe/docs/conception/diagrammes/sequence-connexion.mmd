@@ -1,0 +1,54 @@
+sequenceDiagram
+  autonumber
+  actor U as Utilisateur
+  participant N as Navigateur
+  participant W as Application web<br/>(Next.js, action serveur)
+  participant A as API (NestJS)<br/>AuthService
+  participant B as PostgreSQL
+
+  U->>N: Saisit son adresse et son mot de passe
+  N->>W: POST formulaire « Se connecter »
+  W->>A: POST /api/v1/auth/connexion {email, motDePasse}
+  Note over A: Au plus 10 essais par minute et par adresse IP (429)<br/>ValidationPipe : sinon 400 avec l'erreur de chaque champ
+  A->>B: SELECT * FROM users WHERE email = ?
+  B-->>A: compte (ou aucun)
+
+  alt Compte inconnu, désactivé ou sans mot de passe
+    Note over A: Vérifie une empreinte factice :<br/>même durée qu'un vrai essai
+    A-->>W: 401 AUTH.IDENTIFIANTS_INVALIDES
+  else Compte bloqué (bloque_jusqua dans le futur)
+    A-->>W: 423 AUTH.COMPTE_BLOQUE (heure de fin du blocage)
+  else Mot de passe faux (scrypt)
+    alt 5e échec
+      A->>B: UPDATE users SET echecs_connexion = 0,<br/>bloque_jusqua = maintenant + 15 min
+      A->>B: INSERT INTO journal (ACCES, « Compte bloqué »)
+      A-->>W: 423 AUTH.COMPTE_BLOQUE
+    else Échecs 1 à 4
+      A->>B: UPDATE users SET echecs_connexion = echecs_connexion + 1
+      A-->>W: 401 AUTH.IDENTIFIANTS_INVALIDES
+    end
+  else Mot de passe correct
+    Note over A: Jeton aléatoire de 32 octets :<br/>seule son empreinte SHA-256 est stockée
+    A->>B: BEGIN · UPDATE users (echecs = 0, blocage levé, derniere_connexion)<br/>INSERT INTO sessions (token_hash, expires_at = +12 h) · COMMIT
+    A-->>W: 200 {jeton, expireLe, utilisateur}
+    Note over W: Cookie pfe_session : httpOnly, SameSite=Lax,<br/>Secure en production
+    W-->>N: 303 vers la page demandée ou l'espace du profil
+  end
+  W-->>N: En cas de refus : résumé d'erreurs,<br/>message sous le champ concerné
+
+  Note over U,B: Chaque page suivante
+  N->>W: GET /etudiant (cookie pfe_session)
+  W->>A: GET /api/v1/auth/moi (Authorization: Bearer jeton)
+  A->>B: SELECT session et compte WHERE token_hash = SHA-256(jeton)
+  alt Session révoquée ou compte désactivé
+    A-->>W: 401 AUTH.SESSION_INVALIDE
+    W-->>N: 303 vers /connexion?raison=session
+  else Plus de 12 h, ou 30 min sans activité
+    A-->>W: 401 AUTH.SESSION_EXPIREE
+    W-->>N: 303 vers /connexion?raison=expiree
+  else Session valide
+    A->>B: UPDATE sessions SET last_seen_at (au plus une fois par minute)
+    A-->>W: 200 profil
+    Note over W: Rôle différent de l'espace demandé : /acces-refuse
+    W-->>N: Page de l'espace
+  end

@@ -1,4 +1,9 @@
-import { isPlatformRole, type PlatformRole } from '@estin/identity-core';
+import {
+  PLATFORM_ROLES,
+  canonicalRoles,
+  isPlatformRole,
+  type PlatformRole,
+} from '@estin/identity-core';
 import { ASSIGNABLE_ROLES, primaryRole, type Account } from './account.js';
 import {
   AccountConflictError,
@@ -167,6 +172,51 @@ export class KeycloakAccountDirectory implements AccountDirectory {
     return this.toAccount(fresh);
   }
 
+  async setRoles(personId: string, roles: readonly PlatformRole[]) {
+    const user = await this.findUser(personId);
+    if (!user) {
+      throw new AccountNotFoundError(personId);
+    }
+    const client = await this.rolesClient();
+    const path = `/users/${encodeURIComponent(user.id)}/role-mappings/clients/${client}`;
+    const current = await this.json<RoleRepresentation[]>('GET', path);
+    const desired = new Set<PlatformRole>(canonicalRoles(roles));
+    const currentNames = new Set(current.map((role) => role.name));
+    // Retirez d'abord (principe du moindre privilège), puis ajoutez ce qui manque.
+    const toRemove = current.filter((role) => isPlatformRole(role.name) && !desired.has(role.name));
+    if (toRemove.length > 0) {
+      await this.send('DELETE', path, { body: toRemove });
+    }
+    const toAdd = [...desired].filter((role) => !currentNames.has(role));
+    if (toAdd.length > 0) {
+      await this.send('POST', path, {
+        body: await Promise.all(toAdd.map((role) => this.role(role))),
+      });
+    }
+    const fresh = await this.findUser(personId);
+    if (!fresh) {
+      throw new AccountNotFoundError(personId);
+    }
+    return this.toAccount(fresh);
+  }
+
+  async countEnabledAccountsWithRole(role: PlatformRole): Promise<number> {
+    const client = await this.rolesClient();
+    const pageSize = 100;
+    let count = 0;
+    for (let first = 0; ; first += pageSize) {
+      const users = await this.json<UserRepresentation[]>(
+        'GET',
+        `/clients/${encodeURIComponent(client)}/roles/${encodeURIComponent(role)}/users`,
+        { query: { first: String(first), max: String(pageSize), briefRepresentation: 'false' } },
+      );
+      count += users.filter((user) => user.enabled && personIdOf(user)).length;
+      if (users.length < pageSize) {
+        return count;
+      }
+    }
+  }
+
   async endSessions(personId: string) {
     const user = await this.findUser(personId);
     if (!user) {
@@ -209,22 +259,34 @@ export class KeycloakAccountDirectory implements AccountDirectory {
       'GET',
       `/users/${encodeURIComponent(userId)}/role-mappings/clients/${client}`,
     );
-    return mappings.map((r) => r.name).filter(isPlatformRole);
+    const names = new Set(mappings.map((r) => r.name).filter(isPlatformRole));
+    return PLATFORM_ROLES.filter((role) => names.has(role));
   }
 
-  /** Retire les rôles principaux actuels et pose le nouveau ; conserve `department-head`. */
+  /**
+   * Retire les rôles principaux actuels et pose le nouveau ; conserve `department-head`.
+   * Si `department-head` est conservé, `teacher` l'est aussi (invariant A1-03).
+   */
   private async replacePrimaryRole(userId: string, role: string): Promise<void> {
     const client = await this.rolesClient();
     const path = `/users/${encodeURIComponent(userId)}/role-mappings/clients/${client}`;
     const current = await this.json<RoleRepresentation[]>('GET', path);
+    const currentNames = new Set(current.map((r) => r.name));
+    const desired = new Set<string>([role]);
+    if (currentNames.has('department-head')) {
+      desired.add('teacher');
+    }
     const toRemove = current.filter(
-      (r) => (ASSIGNABLE_ROLES as readonly string[]).includes(r.name) && r.name !== role,
+      (r) => (ASSIGNABLE_ROLES as readonly string[]).includes(r.name) && !desired.has(r.name),
     );
     if (toRemove.length > 0) {
       await this.send('DELETE', path, { body: toRemove });
     }
-    if (!current.some((r) => r.name === role)) {
-      await this.send('POST', path, { body: [await this.role(role)] });
+    const toAdd = [...desired].filter((name) => !currentNames.has(name));
+    if (toAdd.length > 0) {
+      await this.send('POST', path, {
+        body: await Promise.all(toAdd.map((name) => this.role(name))),
+      });
     }
   }
 

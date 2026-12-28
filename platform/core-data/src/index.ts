@@ -30,6 +30,12 @@ export type TeacherCreate = Schemas['TeacherCreate'];
 export type TeacherUpdate = Schemas['TeacherUpdate'];
 export type RoomCreate = Schemas['RoomCreate'];
 export type RoomUpdate = Schemas['RoomUpdate'];
+export type Notification = Schemas['Notification'];
+export type NotificationCreate = Schemas['NotificationCreate'];
+export type NotificationPage = Schemas['NotificationPage'];
+export type FileObject = Schemas['FileObject'];
+export type FileCreate = Schemas['FileCreate'];
+export type FileMimeType = Schemas['FileMimeType'];
 
 /** Préfixe de toutes les routes du référentiel. */
 export const CORE_DATA_API_PREFIX = '/api/v1/core-data';

@@ -121,12 +121,45 @@ services:
       IDENTITY_AUDIENCE: ${IDENTITY_AUDIENCE:?IDENTITY_AUDIENCE est obligatoire}
       LOG_LEVEL: ${CORE_DATA_LOG_LEVEL:?CORE_DATA_LOG_LEVEL est obligatoire}
 
+  # Migrations des modules métier servis par l'API hôte : un one-shot par module, comme ci-dessus.
+  pfe-migrate:
+    image: ${SHELL_API_IMAGE:?SHELL_API_IMAGE est obligatoire}:${STAGING_IMAGE_TAG:?STAGING_IMAGE_TAG est obligatoire}
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PFE_DATABASE_URL: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}?schema=pfe
+    working_dir: /app/node_modules/@estin/pfe-backend
+    command: ['node', '/app/node_modules/prisma/build/index.js', 'migrate', 'deploy']
+
+  pfe-stages-migrate:
+    image: ${SHELL_API_IMAGE:?SHELL_API_IMAGE est obligatoire}:${STAGING_IMAGE_TAG:?STAGING_IMAGE_TAG est obligatoire}
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PFE_STAGES_DATABASE_URL: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}?schema=pfe_stages
+    working_dir: /app/node_modules/@estin/pfe-stages-backend
+    command: ['node', '/app/node_modules/prisma/build/index.js', 'migrate', 'deploy']
+
   shell-api:
     image: ${SHELL_API_IMAGE:?SHELL_API_IMAGE est obligatoire}:${STAGING_IMAGE_TAG:?STAGING_IMAGE_TAG est obligatoire}
     restart: unless-stopped
     depends_on:
       keycloak:
         condition: service_healthy
+      pfe-migrate:
+        condition: service_completed_successfully
+      pfe-stages-migrate:
+        condition: service_completed_successfully
+    volumes:
+      # Fichiers déposés : à sauvegarder avec la base.
+      - pfe-files:/data/pfe
+      - pfe-stages-files:/data/pfe-stages
     environment:
       NODE_ENV: production
       PORT: 3333
@@ -137,6 +170,12 @@ services:
       IDENTITY_AUDIENCE: ${IDENTITY_AUDIENCE:?}
       IDENTITY_ADMIN_CLIENT_ID: ${IDENTITY_ADMIN_CLIENT_ID:?IDENTITY_ADMIN_CLIENT_ID est obligatoire}
       IDENTITY_ADMIN_CLIENT_SECRET: ${IDENTITY_ADMIN_CLIENT_SECRET:?IDENTITY_ADMIN_CLIENT_SECRET est obligatoire}
+      # Modules métier : référentiel (P2), un schéma PostgreSQL et un dossier de fichiers par module.
+      CORE_DATA_URL: ${CORE_DATA_INTERNAL_URL:?CORE_DATA_INTERNAL_URL est obligatoire}
+      PFE_DATABASE_URL: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}?schema=pfe
+      PFE_STORAGE_DIR: /data/pfe
+      PFE_STAGES_DATABASE_URL: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}?schema=pfe_stages
+      PFE_STAGES_STORAGE_DIR: /data/pfe-stages
 
   shell-web:
     image: ${SHELL_WEB_IMAGE:?SHELL_WEB_IMAGE est obligatoire}:${STAGING_IMAGE_TAG:?STAGING_IMAGE_TAG est obligatoire}
@@ -222,3 +261,5 @@ configs:
 volumes:
   postgres-data:
   keycloak-data:
+  pfe-files:
+  pfe-stages-files:

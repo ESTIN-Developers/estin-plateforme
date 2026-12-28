@@ -1,4 +1,4 @@
-import type { PlatformRole } from '@estin/identity-core';
+import { canonicalRoles, type PlatformRole } from '@estin/identity-core';
 import { ASSIGNABLE_ROLES, primaryRole, type Account } from '../account.js';
 import {
   AccountConflictError,
@@ -99,13 +99,30 @@ export class InMemoryAccountDirectory implements AccountDirectory {
     if (changes.email !== undefined) account.email = changes.email;
     if (changes.enabled !== undefined) account.enabled = changes.enabled;
     if (changes.role !== undefined) {
-      account.roles = [
+      account.roles = canonicalRoles([
         ...account.roles.filter((r) => !(ASSIGNABLE_ROLES as readonly string[]).includes(r)),
         changes.role,
-      ];
+        ...(account.roles.includes('department-head') && changes.role !== 'teacher'
+          ? (['teacher'] as const)
+          : []),
+      ]);
       account.role = primaryRole(account.roles);
     }
     return strip(account);
+  }
+
+  async setRoles(personId: string, roles: readonly PlatformRole[]) {
+    const account = this.accounts.get(personId);
+    if (!account) throw new AccountNotFoundError(personId);
+    account.roles = canonicalRoles(roles);
+    account.role = primaryRole(account.roles);
+    return strip(account);
+  }
+
+  async countEnabledAccountsWithRole(role: PlatformRole) {
+    return [...this.accounts.values()].filter(
+      (account) => account.enabled && account.roles.includes(role),
+    ).length;
   }
 
   async endSessions(personId: string) {

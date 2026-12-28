@@ -97,6 +97,19 @@ beforeAll(async () => {
     if (req.method === 'GET' && path === '/clients') {
       return send(200, url.searchParams.get('clientId') === 'estin-api' ? [API_CLIENT] : []);
     }
+    if (
+      req.method === 'GET' &&
+      (match = /^\/clients\/uuid-estin-api\/roles\/([^/]+)\/users$/.exec(path))
+    ) {
+      const roleName = decodeURIComponent(match![1]!);
+      if (!ROLES.some((r) => r.name === roleName)) return send(404);
+      const matching = list
+        .filter((u) => roleMappings.get(u.id)?.has(roleName))
+        .map(({ credentials: _c, ...u }) => u);
+      const first = Number(url.searchParams.get('first') ?? 0);
+      const max = Number(url.searchParams.get('max') ?? 100);
+      return send(200, matching.slice(first, first + max));
+    }
     if ((match = /^\/clients\/uuid-estin-api\/roles\/([^/]+)$/.exec(path))) {
       const role = ROLES.find((r) => r.name === decodeURIComponent(match![1]!));
       return role ? send(200, role) : send(404);
@@ -308,10 +321,32 @@ describe('KeycloakAccountDirectory', () => {
     });
   });
 
-  it('remplace le rôle principal et conserve department-head', async () => {
+  it('remplace le rôle principal et conserve department-head + teacher', async () => {
     const account = await directory.update('ens-0009', { role: 'administration' });
-    expect(account.roles.sort()).toEqual(['administration', 'department-head']);
+    expect(account.roles).toEqual(['teacher', 'administration', 'department-head']);
     expect(account.role).toBe('administration');
+  });
+
+  it('remplace l’ensemble des rôles applicatifs et préserve les autres mappings', async () => {
+    const user = [...users.values()].find((u) => u.username === 'ens-0009')!;
+    roleMappings.get(user.id)!.add('role-metier-hors-plateforme');
+    const account = await directory.setRoles('ens-0009', ['student', 'administration']);
+    expect(account.roles).toEqual(['student', 'administration']);
+    expect(account.role).toBe('administration');
+    expect([...roleMappings.get(user.id)!].sort()).toEqual([
+      'administration',
+      'role-metier-hors-plateforme',
+      'student',
+    ]);
+    await expect(directory.setRoles('etu-9999', [])).rejects.toBeInstanceOf(AccountNotFoundError);
+  });
+
+  it('compte les titulaires actifs d’un rôle sans compter le compte de service', async () => {
+    expect(await directory.countEnabledAccountsWithRole('department-head')).toBe(1);
+    expect(await directory.countEnabledAccountsWithRole('administration')).toBe(0);
+    const user = [...users.values()].find((u) => u.username === 'ens-0009')!;
+    users.set(user.id, { ...user, enabled: false });
+    expect(await directory.countEnabledAccountsWithRole('department-head')).toBe(0);
   });
 
   it('met fin aux sessions d’un compte', async () => {

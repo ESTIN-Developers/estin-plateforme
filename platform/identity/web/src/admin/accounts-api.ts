@@ -28,6 +28,11 @@ export interface AccountPageView {
   total: number;
 }
 
+export interface AccountRolesView {
+  personId: string;
+  roles: PlatformRole[];
+}
+
 export interface NewAccountInput {
   personId: string;
   firstName: string;
@@ -133,6 +138,9 @@ export function createAccountsApi(options: AccountsApiOptions) {
     },
     update(personId: string, changes: AccountChangesInput) {
       return call<AccountView>('PATCH', `/${encodeURIComponent(personId)}`, changes);
+    },
+    updateRoles(personId: string, roles: readonly PlatformRole[]) {
+      return call<AccountRolesView>('PUT', `/${encodeURIComponent(personId)}/roles`, { roles });
     },
   };
 }

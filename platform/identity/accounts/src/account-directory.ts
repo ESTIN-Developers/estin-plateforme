@@ -1,3 +1,4 @@
+import type { PlatformRole } from '@estin/identity-core';
 import type { Account, AssignableRole } from './account.js';
 
 export interface NewAccount {
@@ -36,6 +37,13 @@ export interface AccountDirectory {
   create(account: NewAccount): Promise<Account>;
   /** Lève `AccountConflictError` si la nouvelle adresse est déjà prise. */
   update(personId: string, changes: AccountChanges): Promise<Account>;
+  /**
+   * Remplace l'ensemble des rôles applicatifs du compte (A1-03). Les autres mappings Keycloak
+   * (rôles de realm, autres clients, rôles inconnus du client applicatif) sont conservés.
+   */
+  setRoles(personId: string, roles: readonly PlatformRole[]): Promise<Account>;
+  /** Nombre de comptes actifs (activés et rattachés à une personne) portant ce rôle. */
+  countEnabledAccountsWithRole(role: PlatformRole): Promise<number>;
   /** Met fin à toutes les sessions du compte (jetons de rafraîchissement inutilisables). */
   endSessions(personId: string): Promise<void>;
 }

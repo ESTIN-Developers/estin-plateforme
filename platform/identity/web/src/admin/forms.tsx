@@ -2,8 +2,13 @@
 
 import { useActionState } from 'react';
 import { Alert, Button, TextField } from '@estin/shell-ui';
-import { ALLOWED_EMAIL_DOMAIN, ROLE_LABELS } from '@estin/identity-core';
-import { createAccountAction, setAccountEnabledAction, updateAccountAction } from './actions';
+import { ALLOWED_EMAIL_DOMAIN, ROLE_CATALOG, ROLE_LABELS } from '@estin/identity-core';
+import {
+  createAccountAction,
+  setAccountEnabledAction,
+  updateAccountAction,
+  updateAccountRolesAction,
+} from './actions';
 import { ASSIGNABLE_ROLES, type AccountView } from './accounts-api';
 import { INITIAL_FORM_STATE, type AccountFormState } from './form-state';
 
@@ -117,7 +122,7 @@ export function CreateAccountForm({ action = createAccountAction }: { action?: F
   );
 }
 
-/** Modification du nom, de l'adresse et du rôle. */
+/** Modification du nom et de l'adresse (les rôles ont leur propre formulaire, A1-03). */
 export function EditAccountForm({
   account,
   action = updateAccountAction,
@@ -156,9 +161,56 @@ export function EditAccountForm({
         defaultValue={values['email'] ?? current.email}
         error={errors['email']}
       />
-      <RoleSelect value={values['role'] ?? current.role} error={errors['role']} />
       <Button type="submit" loading={pending}>
         Enregistrer
+      </Button>
+    </form>
+  );
+}
+
+/** Attribution des rôles (A1-03) ; les permissions découlent des rôles cochés. */
+export function AccountRolesForm({
+  account,
+  action = updateAccountRolesAction,
+}: {
+  account: AccountView;
+  action?: FormAction;
+}) {
+  const [state, formAction, pending] = useActionState(action, INITIAL_FORM_STATE);
+  const errors = state.fieldErrors ?? {};
+  const currentRoles = state.roles ?? account.roles;
+  return (
+    <form action={formAction} className="identity-account-form identity-account-roles" noValidate>
+      <h2>Rôles et permissions</h2>
+      <p className="ds-field__hint">
+        Les permissions sont déduites des rôles. Un changement effectif ferme les sessions du compte
+        ; le jeton d’accès déjà émis reste valable 5 minutes au plus.
+      </p>
+      <StatusMessage state={state} />
+      <input type="hidden" name="personId" value={account.personId} />
+      <fieldset key={currentRoles.join(',')} className="identity-account-roles__choices">
+        <legend>Rôles applicatifs</legend>
+        {ROLE_CATALOG.map((role) => (
+          <label key={role.code} className="identity-account-roles__choice">
+            <input
+              type="checkbox"
+              name="roles"
+              value={role.code}
+              defaultChecked={currentRoles.includes(role.code)}
+            />
+            <span>
+              <strong>{role.label}</strong> — {role.description}
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      {errors['roles'] && (
+        <span className="ds-field__error" role="alert">
+          {errors['roles']}
+        </span>
+      )}
+      <Button type="submit" loading={pending}>
+        Enregistrer les rôles
       </Button>
     </form>
   );

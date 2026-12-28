@@ -1,0 +1,3022 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conception · plateforme PFE</title>
+    <link rel="icon" href="../design-system/logos/pfe-icone.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Public+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* Tokens repris de Sceau (design-system/index.html) */
+      :root {
+        --font: 'Public Sans', 'Helvetica Neue', Arial, sans-serif;
+        --font-ref: 'Courier Prime', 'Courier New', monospace;
+        --page: #f3f3f1;
+        --surface: #ffffff;
+        --raised: #ebebe8;
+        --rule: #d6d6d2;
+        --rule-strong: #6f6f6b;
+        --text: #171717;
+        --text-2: #4f4f4c;
+        --muted: #6b6b67;
+        --ink: #1d3f8f;
+        --ink-dark: #132b63;
+        --ink-tint: #e4e9f5;
+        --focus: #ffd32a;
+        --r-1: 2px;
+        --r-2: 4px;
+        --pfe-bleu: #0b3973;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--text);
+        font: 400 1rem/1.5 var(--font);
+        -webkit-font-smoothing: antialiased;
+        font-variant-numeric: tabular-nums;
+      }
+      h1,
+      h2,
+      h3,
+      h4 {
+        margin: 0;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+      p {
+        margin: 0;
+      }
+      a {
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        text-decoration-thickness: 1px;
+      }
+      a:hover {
+        color: var(--ink-dark);
+        text-decoration-thickness: 2px;
+      }
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid transparent;
+        background-color: var(--focus);
+        box-shadow:
+          0 -2px var(--focus),
+          0 4px var(--text);
+        color: var(--text);
+        text-decoration: none;
+      }
+      img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+      }
+      .ref {
+        font-family: var(--font-ref);
+        font-size: 0.9375rem;
+      }
+      .t2 {
+        color: var(--text-2);
+      }
+      .small {
+        font-size: 0.875rem;
+      }
+      /* Mise en page de la documentation (comme Sceau) */
+      .doc {
+        display: grid;
+        grid-template-columns: 248px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+      .doc-nav {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: auto;
+        padding: 24px 16px 32px;
+        background: var(--surface);
+        border-right: 1px solid var(--rule);
+      }
+      .doc-nav .home {
+        display: block;
+        padding: 0 8px 24px;
+      }
+      .doc-nav .home img {
+        width: 120px;
+      }
+      .doc-nav h2 {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--muted);
+        margin: 24px 8px 8px;
+      }
+      .doc-nav a.n {
+        display: flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 4px 8px;
+        margin-bottom: 2px;
+        color: var(--text);
+        text-decoration: none;
+        font-size: 0.9375rem;
+        line-height: 1.3;
+      }
+      .doc-nav a.n:hover {
+        background: var(--page);
+      }
+      .doc-nav a.sub {
+        padding-left: 20px;
+        font-size: 0.875rem;
+        color: var(--text-2);
+      }
+      main {
+        padding: 48px 48px 96px;
+        max-width: 1180px;
+        min-width: 0;
+      }
+      section {
+        padding-top: 48px;
+        margin-top: 48px;
+        border-top: 1px solid var(--rule);
+      }
+      section:first-of-type {
+        border: 0;
+        margin: 0;
+        padding: 0;
+      }
+      .page-title {
+        font-size: 2.25rem;
+        line-height: 1.15;
+      }
+      .lead {
+        font-size: 1.1875rem;
+        line-height: 1.55;
+        color: var(--text-2);
+        max-width: 42em;
+        margin-top: 16px;
+      }
+      .sec-title {
+        font-size: 1.5rem;
+        margin-bottom: 8px;
+      }
+      .sec-desc {
+        color: var(--text-2);
+        max-width: 46em;
+        margin-bottom: 24px;
+      }
+      .sub-title {
+        font-size: 1.125rem;
+        margin: 40px 0 12px;
+      }
+      .spec {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--surface);
+        border: 1px solid var(--rule);
+      }
+      .spec th {
+        text-align: left;
+        font-weight: 600;
+        font-size: 0.875rem;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--rule-strong);
+        white-space: nowrap;
+      }
+      .spec td {
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--rule);
+        vertical-align: top;
+        font-size: 0.9375rem;
+      }
+      .spec tr:last-child td {
+        border-bottom: 0;
+      }
+      .defile {
+        overflow-x: auto;
+      }
+      /* Diagrammes */
+      .diag {
+        margin: 0 0 32px;
+        background: var(--surface);
+        border: 1px solid var(--rule);
+      }
+      .diag .cadre {
+        display: block;
+        padding: 24px;
+        overflow-x: auto;
+        border-bottom: 1px solid var(--rule);
+      }
+      .diag .cadre img {
+        margin: 0 auto;
+      }
+      .diag figcaption {
+        padding: 12px 20px;
+        font-size: 0.9375rem;
+        color: var(--text-2);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 24px;
+        justify-content: space-between;
+      }
+      .diag figcaption b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .diag figcaption a {
+        white-space: nowrap;
+      }
+      .legende {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px 24px;
+        margin: 0 0 24px;
+        padding: 0;
+        list-style: none;
+        font-size: 0.9375rem;
+      }
+      .legende li {
+        padding-top: 8px;
+        border-top: 2px solid var(--rule);
+      }
+      .legende b {
+        display: block;
+        font-weight: 600;
+      }
+      .regles {
+        margin: 0 0 24px;
+        padding-left: 20px;
+        max-width: 52em;
+      }
+      .regles li {
+        margin-bottom: 6px;
+      }
+      /* Dictionnaire et script */
+      .chiffres {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 32px;
+        margin: 0 0 8px;
+        color: var(--text-2);
+      }
+      .chiffres b {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--text);
+        margin-right: 4px;
+      }
+      .table-dd {
+        margin-bottom: 32px;
+        scroll-margin-top: 16px;
+      }
+      h4.domaine {
+        font-size: 1rem;
+        font-weight: 500;
+        color: var(--muted);
+        margin: 40px 0 16px;
+        padding-top: 12px;
+        border-top: 4px solid var(--pfe-bleu);
+      }
+      .table-dd h5 {
+        margin: 0 0 4px;
+        font-size: 1rem;
+        font-weight: 600;
+        display: flex;
+        gap: 12px;
+        align-items: baseline;
+        flex-wrap: wrap;
+      }
+      .table-dd h5 .ref {
+        font-weight: 700;
+        color: var(--ink-dark);
+      }
+      .table-dd .sec-desc {
+        margin-bottom: 12px;
+      }
+      .spec.dd td {
+        font-size: 0.875rem;
+        padding: 8px 12px;
+      }
+      .spec.dd th {
+        padding: 8px 12px;
+      }
+      .spec.dd td.ref,
+      .spec.dd td.cles {
+        white-space: nowrap;
+      }
+      .spec.dd td.ref {
+        font-size: 0.875rem;
+      }
+      .index-tables {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        margin: 0 0 8px;
+        font-family: var(--font-ref);
+        font-size: 0.875rem;
+      }
+      .index-tables .t2 {
+        font-family: var(--font);
+        min-width: 17em;
+      }
+      details {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+      }
+      summary {
+        cursor: pointer;
+        padding: 12px 20px;
+        font-weight: 500;
+      }
+      pre.code {
+        margin: 0;
+        padding: 20px;
+        border-top: 1px solid var(--rule);
+        overflow: auto;
+        max-height: 720px;
+        font: 400 0.8125rem/1.5 var(--font-ref);
+        color: var(--text);
+        background: var(--page);
+      }
+      pre.commandes {
+        margin: 0 0 16px;
+        padding: 16px 20px;
+        overflow: auto;
+        font: 400 0.875rem/1.6 var(--font-ref);
+        background: var(--surface);
+        border: 1px solid var(--rule);
+      }
+      @media (max-width: 960px) {
+        .doc {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .doc-nav {
+          position: static;
+          height: auto;
+          border-right: 0;
+          border-bottom: 1px solid var(--rule);
+        }
+        main {
+          padding: 32px 16px 64px;
+        }
+        .diag .cadre {
+          padding: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="doc">
+      <nav class="doc-nav" aria-label="Sommaire">
+        <a class="home" href="#haut" aria-label="Conception, haut de page"
+          ><img src="../design-system/logos/pfe-logo-court.svg" alt="PFE"
+        /></a>
+        <h2>Conception</h2>
+        <a class="n" href="#acteurs">Acteurs</a>
+        <a class="n" href="#cas">Cas d'utilisation</a>
+        <a class="n sub" href="#cas-ensemble">Vue d'ensemble</a>
+        <a class="n sub" href="#cas-commun">Authentification</a>
+        <a class="n sub" href="#cas-etudiant">Étudiant</a>
+        <a class="n sub" href="#cas-enseignant">Enseignant</a>
+        <a class="n sub" href="#cas-scolarite-suivi">Scolarité, suivi</a>
+        <a class="n sub" href="#cas-scolarite-soutenances">Scolarité, soutenances</a>
+        <a class="n" href="#sequences">Séquences de connexion</a>
+        <a class="n" href="#donnees">Modèle de données</a>
+        <a class="n sub" href="#conceptuel">Modèle conceptuel</a>
+        <a class="n sub" href="#logique">Modèle logique</a>
+        <a class="n sub" href="#regles">Règles tenues par la base</a>
+        <a class="n" href="#tables">Tables SQL</a>
+        <a class="n sub" href="#types">Types énumérés</a>
+        <a class="n sub" href="#dictionnaire">Dictionnaire</a>
+        <a class="n sub" href="#script">Script complet</a>
+        <a class="n" href="#regenerer">Régénérer</a>
+        <h2>Voir aussi</h2>
+        <a class="n" href="../design-system/index.html">Sceau, système de design</a>
+        <a class="n" href="../design-system/identite.html">Identité visuelle</a>
+        <a class="n" href="../design-system/prototype/index.html">Prototype</a>
+      </nav>
+
+      <main id="haut">
+        <section>
+          <h1 class="page-title">Conception</h1>
+          <p class="lead">
+            Les cas d'utilisation de chaque profil, les deux façons de se connecter, le modèle de
+            données et les tables finales de PostgreSQL. Tout est tiré de l'application telle
+            qu'elle fonctionne : les routes de l'API, ses règles et une base passée par toutes les
+            migrations.
+          </p>
+        </section>
+
+        <section id="acteurs">
+          <h2 class="sec-title">Acteurs</h2>
+          <p class="sec-desc">
+            Les comptes viennent des listes de l'école, importées par la scolarité : personne ne
+            crée son propre compte. Les acteurs secondaires sont des systèmes extérieurs appelés par
+            la plateforme.
+          </p>
+          <div class="defile">
+            <table class="spec">
+              <thead>
+                <tr>
+                  <th scope="col">Acteur</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Ce qu'il fait sur la plateforme</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Étudiant</td>
+                  <td>Principal</td>
+                  <td>
+                    Consulte le catalogue, postule à des sujets, dépose le mémoire final et le
+                    rapport de plagiat, suit son dossier et sa soutenance
+                  </td>
+                </tr>
+                <tr>
+                  <td>Enseignant (encadrant)</td>
+                  <td>Principal</td>
+                  <td>
+                    Propose des sujets, choisit ses étudiants parmi les candidatures, dépose
+                    l'autorisation de soutenance, siège aux jurys
+                  </td>
+                </tr>
+                <tr>
+                  <td>Président du jury</td>
+                  <td>Principal, spécialise l'enseignant</td>
+                  <td>Dépose le rapport de soutenance avec la décision et la note</td>
+                </tr>
+                <tr>
+                  <td>Scolarité</td>
+                  <td>Principal</td>
+                  <td>
+                    Vérifie les sujets, suit les affectations et les dossiers, programme les
+                    soutenances, archive les dossiers, paramètre la campagne, les comptes et les
+                    courriels
+                  </td>
+                </tr>
+                <tr>
+                  <td>Google</td>
+                  <td>Secondaire</td>
+                  <td>
+                    Confirme l'identité d'un compte de l'école (@estin.dz) par OpenID Connect, quand
+                    la connexion avec Google est activée
+                  </td>
+                </tr>
+                <tr>
+                  <td>Serveur de courriel</td>
+                  <td>Secondaire</td>
+                  <td>
+                    Reçoit les courriels de la plateforme : lien de réinitialisation, événements
+                    choisis par la scolarité, courriel d'essai
+                  </td>
+                </tr>
+                <tr>
+                  <td>Antivirus (ClamAV)</td>
+                  <td>Secondaire</td>
+                  <td>
+                    Analyse chaque fichier déposé ou importé avant qu'il soit enregistré ou lu
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="cas">
+          <h2 class="sec-title">Cas d'utilisation</h2>
+          <p class="sec-desc">
+            Un diagramme d'ensemble, puis un par espace. Les décisions, dépôts et programmations
+            créent aussi des avis ; les diagrammes ne montrent l'inclusion « Notifier par avis et
+            courriel » que là où elle compte le plus.
+          </p>
+          <ul class="legende">
+            <li>
+              <b>Trait plein</b>L'acteur déclenche le cas, ou le système extérieur y participe
+            </li>
+            <li><b>«include»</b>Le cas de base passe toujours par le cas inclus</li>
+            <li><b>«extend»</b>Le cas qui étend s'ajoute au cas de base sous condition</li>
+            <li>
+              <b>Flèche à pointe creuse</b>Généralisation : l'acteur spécialisé fait tout ce que
+              fait l'acteur général
+            </li>
+          </ul>
+
+          <figure class="diag" id="cas-ensemble">
+            <a class="cadre" href="diagrammes/cas-ensemble.svg"
+              ><img
+                src="diagrammes/cas-ensemble.svg"
+                alt="Diagramme de cas d'utilisation, vue d'ensemble : l'étudiant consulte le catalogue, postule, dépose ses pièces et suit son dossier ; l'enseignant propose des sujets, traite les candidatures et dépose l'autorisation et le rapport de soutenance ; la scolarité vérifie les sujets, suit les affectations, programme les soutenances, archive, paramètre et consulte le journal. Les dépôts incluent le contrôle du fichier par l'antivirus, les décisions incluent la notification par courriel."
+            /></a>
+            <figcaption>
+              <span
+                ><b>Vue d'ensemble.</b> Les cas principaux de chaque profil. L'authentification et
+                les avis, communs à tous, sont détaillés dans le diagramme suivant</span
+              ><a href="diagrammes/cas-ensemble.svg">Ouvrir en taille réelle</a>
+            </figcaption>
+          </figure>
+
+          <figure class="diag" id="cas-commun">
+            <a class="cadre" href="diagrammes/cas-commun.svg"
+              ><img
+                src="diagrammes/cas-commun.svg"
+                alt="Diagramme de cas d'utilisation communs : étudiant, enseignant et scolarité spécialisent l'utilisateur, qui se connecte avec son mot de passe, se déconnecte, consulte ses avis et télécharge une pièce. La connexion avec Google et la réinitialisation du mot de passe étendent la connexion ; la session est vérifiée à chaque page."
+            /></a>
+            <figcaption>
+              <span
+                ><b>Authentification et parties communes.</b> Cinq échecs bloquent le compte 15
+                minutes ; une session dure 12 heures au plus et se ferme après 30 minutes sans
+                activité ; le lien de réinitialisation vaut une heure ; Google ne crée jamais de
+                compte</span
+              ><a href="diagrammes/cas-commun.svg">Ouvrir en taille réelle</a>
+            </figcaption>
+          </figure>
+
+          <figure class="diag" id="cas-etudiant">
+            <a class="cadre" href="diagrammes/cas-etudiant.svg"
+              ><img
+                src="diagrammes/cas-etudiant.svg"
+                alt="Diagramme de cas d'utilisation de l'étudiant : consulter et filtrer le catalogue, consulter un sujet, postuler en passant par la vérification d'éligibilité, suivre et retirer ses candidatures, consulter son dossier, déposer le mémoire et le rapport de plagiat avec contrôle du fichier par l'antivirus, remplacer une pièce, consulter sa soutenance."
+            /></a>
+            <figcaption>
+              <span
+                ><b>Espace étudiant.</b> Au plus N candidatures en cours (3 par défaut), aucune une
+                fois affecté, ni sur un sujet clos ou complet. Les pièces sont des PDF, remplaçables
+                jusqu'à la programmation de la soutenance</span
+              ><a href="diagrammes/cas-etudiant.svg">Ouvrir en taille réelle</a>
+            </figcaption>
+          </figure>
+
+          <figure class="diag" id="cas-enseignant">
+            <a class="cadre" href="diagrammes/cas-enseignant.svg"
+              ><img
+                src="diagrammes/cas-enseignant.svg"
+                alt="Diagramme de cas d'utilisation de l'enseignant : rédiger, soumettre, corriger, supprimer et clôturer un sujet, consulter les candidatures reçues puis accepter, ce qui affecte l'étudiant, ou refuser, suivre ses encadrés, déposer l'autorisation de soutenance, consulter ses jurys. Le président du jury, qui spécialise l'enseignant, dépose le rapport de soutenance avec la décision et la note."
+            /></a>
+            <figcaption>
+              <span
+                ><b>Espace enseignant.</b> Accepter une candidature affecte l'étudiant et retire ses
+                autres candidatures ; quand le sujet est complet, il est clos et les candidatures
+                restantes sont refusées</span
+              ><a href="diagrammes/cas-enseignant.svg">Ouvrir en taille réelle</a>
+            </figcaption>
+          </figure>
+
+          <figure class="diag" id="cas-scolarite-suivi">
+            <a class="cadre" href="diagrammes/cas-scolarite-suivi.svg"
+              ><img
+                src="diagrammes/cas-scolarite-suivi.svg"
+                alt="Diagramme de cas d'utilisation de la scolarité pour le suivi : tableau de bord et export de l'état des affectations, prise en charge et décision sur un sujet, contrôle et annulation des affectations, suivi des dossiers et rappel de pièce manquante, archivage, journal et son export. Décisions, annulations, rappels et archivages notifient par avis et courriel."
+            /></a>
+            <figcaption>
+              <span
+                ><b>Scolarité : sujets, affectations et dossiers.</b> Une affectation ne s'annule
+                que tant qu'aucune pièce n'est déposée ; l'archivage fige toutes les pièces du
+                dossier</span
+              ><a href="diagrammes/cas-scolarite-suivi.svg">Ouvrir en taille réelle</a>
+            </figcaption>
+          </figure>
+
+          <figure class="diag" id="cas-scolarite-soutenances">
+            <a class="cadre" href="diagrammes/cas-scolarite-soutenances.svg"
+              ><img
+                src="diagrammes/cas-scolarite-soutenances.svg"
+                alt="Diagramme de cas d'utilisation de la scolarité pour les soutenances et les paramètres : programmer une soutenance avec vérification des conflits, la déplacer ou l'annuler, déposer le rapport, paramétrer la campagne, gérer salles et plages, importer les comptes avec contrôle antivirus, débloquer un compte ou autoriser un juré, régler les courriels et envoyer un courriel d'essai."
+            /></a>
+            <figcaption>
+              <span
+                ><b>Scolarité : soutenances et paramètres.</b> Salle, jury et étudiant sont vérifiés
+                pendant la saisie, puis de nouveau dans une transaction verrouillée à la
+                confirmation. Président et examinateur doivent être autorisés à siéger ; l'encadrant
+                est le troisième membre</span
+              ><a href="diagrammes/cas-scolarite-soutenances.svg">Ouvrir en taille réelle</a>
+            </figcaption>
+          </figure>
+        </section>
+
+        <section id="sequences">
+          <h2 class="sec-title">Séquences de connexion</h2>
+          <p class="sec-desc">
+            Deux chemins mènent à une session : le mot de passe, et Google quand l'école l'a activé.
+            Les deux finissent par le même cookie de session, posé par l'application web ; le
+            navigateur ne parle jamais directement à l'API d'authentification.
+          </p>
+          <ul class="regles">
+            <li>
+              Le jeton de session n'existe en clair que dans le cookie httpOnly ; la base n'en garde
+              que l'empreinte SHA-256
+            </li>
+            <li>
+              Un compte inconnu coûte le même temps qu'un mauvais mot de passe : la réponse ne dit
+              pas si l'adresse existe
+            </li>
+            <li>
+              Les routes d'authentification acceptent au plus 10 essais par minute et par adresse IP
+            </li>
+            <li>
+              Avec Google : PKCE (S256), <span class="ref">state</span> lié au navigateur,
+              <span class="ref">nonce</span>, domaine estin.dz et adresse vérifiée exigés ; une
+              demande sert une fois, dans les 10 minutes
+            </li>
+          </ul>
+
+          <figure class="diag" id="sequence-connexion">
+            <a class="cadre" href="diagrammes/sequence-connexion.svg"
+              ><img
+                src="diagrammes/sequence-connexion.svg"
+                alt="Diagramme de séquence de la connexion par mot de passe entre l'utilisateur, le navigateur, l'application web, l'API et PostgreSQL : refus pour un compte inconnu, bloqué ou un mauvais mot de passe, blocage au cinquième échec, ouverture de session et pose du cookie, puis vérification de la session à chaque page."
+                style="width: 1100px"
+            /></a>
+            <figcaption>
+              <span
+                ><b>Connexion avec le mot de passe,</b> puis contrôle de la session à chaque
+                page</span
+              ><a href="diagrammes/sequence-connexion.svg">Ouvrir en taille réelle</a>
+            </figcaption>
+          </figure>
+
+          <figure class="diag" id="sequence-connexion-google">
+            <a class="cadre" href="diagrammes/sequence-connexion-google.svg"
+              ><img
+                src="diagrammes/sequence-connexion-google.svg"
+                alt="Diagramme de séquence de la connexion avec Google : l'API prépare la demande, le navigateur part chez Google puis revient avec un code, l'API consomme la demande, échange le code, contrôle le jeton d'identité, refuse les comptes hors de l'école, non vérifiés, inconnus ou désactivés, sinon ouvre la session."
+                style="width: 1100px"
+            /></a>
+            <figcaption>
+              <span
+                ><b>Connexion avec Google</b> (OpenID Connect, code d'autorisation avec PKCE)</span
+              ><a href="diagrammes/sequence-connexion-google.svg">Ouvrir en taille réelle</a>
+            </figcaption>
+          </figure>
+        </section>
+
+        <section id="donnees">
+          <h2 class="sec-title">Modèle de données</h2>
+          <p class="sec-desc">
+            Le modèle conceptuel montre les entités du métier et leurs associations ; le modèle
+            logique montre chaque table et chaque colonne, tiré de la base.
+          </p>
+          <ul class="legende">
+            <li><b>Deux barres</b>Exactement un</li>
+            <li><b>Barre et cercle</b>Zéro ou un</li>
+            <li><b>Patte d'oie et barre</b>Un ou plusieurs</li>
+            <li><b>Patte d'oie et cercle</b>Zéro, un ou plusieurs</li>
+          </ul>
+
+          <figure class="diag" id="conceptuel">
+            <a class="cadre" href="diagrammes/modele-conceptuel.svg"
+              ><img
+                src="diagrammes/modele-conceptuel.svg"
+                alt="Modèle conceptuel : un utilisateur est étudiant ou enseignant, ouvre des sessions, reçoit des avis et écrit des entrées du journal. Une campagne regroupe des sujets proposés par des enseignants ; un étudiant envoie des candidatures à des sujets ; une affectation lie un étudiant à un sujet, vient d'une candidature, contient des pièces et mène à une soutenance dans une salle, avec trois membres du jury."
+            /></a>
+            <figcaption>
+              <span
+                ><b>Modèle conceptuel.</b> L'affectation porte le dossier du PFE. Les auteurs des
+                actions (affecté par, déposé par, programmé par) et les tables techniques sont dans
+                le modèle logique</span
+              ><a href="diagrammes/modele-conceptuel.svg">Ouvrir en taille réelle</a>
+            </figcaption>
+          </figure>
+
+          <figure class="diag" id="logique">
+            <a class="cadre" href="diagrammes/modele-logique.svg"
+              ><img
+                src="diagrammes/modele-logique.svg"
+                alt="Modèle logique : les 18 tables avec leurs colonnes, leurs types, clés primaires, clés étrangères et colonnes uniques, reliées par leurs clés étrangères. Le détail de chaque colonne est dans le dictionnaire de données."
+            /></a>
+            <figcaption>
+              <span
+                ><b>Modèle logique.</b> PK clé primaire, FK clé étrangère, UK unique, ? colonne qui
+                peut rester vide</span
+              ><a href="diagrammes/modele-logique.svg">Ouvrir en taille réelle</a>
+            </figcaption>
+          </figure>
+
+          <h3 class="sub-title" id="regles">Règles tenues par la base</h3>
+          <p class="sec-desc">
+            Ces règles tiennent même si deux requêtes arrivent en même temps : c'est PostgreSQL qui
+            refuse.
+          </p>
+          <ul class="regles">
+            <li>
+              Une affectation par étudiant : <span class="ref">affectations.etudiant_id</span> est
+              unique
+            </li>
+            <li>
+              Une candidature par étudiant et par sujet : unique sur
+              <span class="ref">(sujet_id, etudiant_id)</span>
+            </li>
+            <li>
+              Une soutenance par dossier : <span class="ref">soutenances.affectation_id</span> est
+              unique
+            </li>
+            <li>
+              Un président, un examinateur, un encadrant : unique sur
+              <span class="ref">(soutenance_id, role)</span> ; un enseignant siège une fois par jury
+              : clé primaire <span class="ref">(soutenance_id, enseignant_id)</span>
+            </li>
+            <li>
+              Chaque dépôt est une version : unique sur
+              <span class="ref">(affectation_id, type, version)</span>
+            </li>
+            <li>
+              Une seule ligne de réglages des courriels : <span class="ref">CHECK (id = 1)</span>
+            </li>
+            <li>
+              Journal en ajout seul : le déclencheur
+              <span class="ref">journal_ajout_seul</span> refuse UPDATE et DELETE
+            </li>
+            <li>
+              Supprimer un compte emporte ses sessions, ses liens, ses avis et sa fiche étudiant ou
+              enseignant (CASCADE) ; une suppression qui laisserait un sujet, une candidature ou un
+              dossier sans propriétaire est refusée (RESTRICT)
+            </li>
+          </ul>
+          <p class="sec-desc">
+            Les conflits de soutenance (même salle, même membre du jury ou même étudiant sur des
+            horaires qui se chevauchent) ne sont pas une contrainte de la base : l'API les vérifie
+            dans une transaction, sous un verrou consultatif PostgreSQL qui sérialise les
+            programmations.
+          </p>
+        </section>
+
+        <section id="tables">
+          <h2 class="sec-title">Tables SQL</h2>
+          <p class="sec-desc">
+            Les migrations de <span class="ref">apps/api/prisma/migrations</span> font foi. Le
+            script <a href="sql/schema.sql">sql/schema.sql</a> est généré depuis une base vide
+            passée par toutes ces migrations, et la recrée à l'identique.
+          </p>
+          <!-- genere:dictionnaire -->
+          <p class="chiffres">
+            <span><b>18</b> tables</span><span><b>154</b> colonnes</span
+            ><span><b>8</b> types énumérés</span><span><b>21</b> clés étrangères</span
+            ><span><b>37</b> index</span>
+          </p>
+          <h3 class="sub-title" id="types">Types énumérés</h3>
+          <div class="defile">
+            <table class="spec dd">
+              <thead>
+                <tr>
+                  <th scope="col">Type</th>
+                  <th scope="col">Valeurs</th>
+                  <th scope="col">Colonnes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="ref">CategorieJournal</td>
+                  <td class="ref t2">
+                    SUJET, AFFECTATION, DOCUMENT, SOUTENANCE, ACCES, COMPTE, PARAMETRE
+                  </td>
+                  <td class="ref t2">journal.categorie</td>
+                </tr>
+                <tr>
+                  <td class="ref">DecisionJury</td>
+                  <td class="ref t2">ADMIS, ADMIS_AVEC_CORRECTIONS, AJOURNE</td>
+                  <td class="ref t2">soutenances.decision</td>
+                </tr>
+                <tr>
+                  <td class="ref">Role</td>
+                  <td class="ref t2">ADMIN, ENSEIGNANT, ETUDIANT</td>
+                  <td class="ref t2">users.role</td>
+                </tr>
+                <tr>
+                  <td class="ref">RoleJury</td>
+                  <td class="ref t2">PRESIDENT, EXAMINATEUR, ENCADRANT</td>
+                  <td class="ref t2">jury_membres.role</td>
+                </tr>
+                <tr>
+                  <td class="ref">StatutCandidature</td>
+                  <td class="ref t2">EN_ATTENTE, ACCEPTEE, REFUSEE, RETIREE</td>
+                  <td class="ref t2">candidatures.statut</td>
+                </tr>
+                <tr>
+                  <td class="ref">StatutSoutenance</td>
+                  <td class="ref t2">PROGRAMMEE, RAPPORT_DEPOSE</td>
+                  <td class="ref t2">soutenances.statut</td>
+                </tr>
+                <tr>
+                  <td class="ref">StatutSujet</td>
+                  <td class="ref t2">
+                    BROUILLON, SOUMIS, EN_VERIFICATION, A_MODIFIER, VALIDE, REFUSE, CLOTURE
+                  </td>
+                  <td class="ref t2">sujets.statut</td>
+                </tr>
+                <tr>
+                  <td class="ref">TypeDocument</td>
+                  <td class="ref t2">AUTORISATION, MEMOIRE, PLAGIAT, RAPPORT_SOUTENANCE</td>
+                  <td class="ref t2">documents.type</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h3 class="sub-title" id="dictionnaire">Dictionnaire de données</h3>
+          <p class="index-tables">
+            <span class="t2">Comptes et accès</span><a href="#t-users">users</a
+            ><a href="#t-sessions">sessions</a
+            ><a href="#t-password_reset_tokens">password_reset_tokens</a
+            ><a href="#t-connexions_google">connexions_google</a><a href="#t-etudiants">etudiants</a
+            ><a href="#t-enseignants">enseignants</a>
+          </p>
+          <p class="index-tables">
+            <span class="t2">Campagne et paramètres</span><a href="#t-campagnes">campagnes</a
+            ><a href="#t-salles">salles</a><a href="#t-plages_soutenance">plages_soutenance</a
+            ><a href="#t-reglages_courriel">reglages_courriel</a>
+          </p>
+          <p class="index-tables">
+            <span class="t2">Sujets, candidatures et affectations</span
+            ><a href="#t-sujets">sujets</a><a href="#t-candidatures">candidatures</a
+            ><a href="#t-affectations">affectations</a>
+          </p>
+          <p class="index-tables">
+            <span class="t2">Dossier et soutenance</span><a href="#t-documents">documents</a
+            ><a href="#t-soutenances">soutenances</a><a href="#t-jury_membres">jury_membres</a>
+          </p>
+          <p class="index-tables">
+            <span class="t2">Avis et journal</span><a href="#t-notifications">notifications</a
+            ><a href="#t-journal">journal</a>
+          </p>
+          <h4 class="domaine">Comptes et accès</h4>
+          <div class="table-dd" id="t-users">
+            <h5><span class="ref">users</span> <span class="t2">Comptes</span></h5>
+            <p class="sec-desc small">
+              Un compte par personne : étudiant, enseignant ou scolarité. Les comptes viennent des
+              listes de l&#x27;école (import CSV), jamais d&#x27;une inscription.
+            </p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">serial</td>
+                    <td></td>
+                    <td class="ref t2">auto</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Identifiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">email</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">Unique</td>
+                    <td>Adresse @estin.dz, identifiant de connexion</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">password_hash</td>
+                    <td class="ref t2">text</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>
+                      Empreinte scrypt du mot de passe (sel inclus) ; vide tant que la personne
+                      n&#x27;a pas choisi de mot de passe
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="ref">role</td>
+                    <td class="ref t2">Role</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Profil : ADMIN (scolarité), ENSEIGNANT ou ETUDIANT</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">prenom</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Prénom</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">nom</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Nom</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">actif</td>
+                    <td class="ref t2">boolean</td>
+                    <td></td>
+                    <td class="ref t2">true</td>
+                    <td class="cles"></td>
+                    <td>Compte utilisable ; un compte désactivé ne peut plus se connecter</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">echecs_connexion</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2">0</td>
+                    <td class="cles"></td>
+                    <td>Essais de mot de passe échoués depuis la dernière connexion réussie</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">bloque_jusqua</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Fin du blocage après 5 échecs (15 minutes)</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">derniere_connexion</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Dernière connexion réussie</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">created_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2">CURRENT_TIMESTAMP</td>
+                    <td class="cles"></td>
+                    <td>Création</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">updated_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Dernière modification</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-dd" id="t-sessions">
+            <h5><span class="ref">sessions</span> <span class="t2">Sessions</span></h5>
+            <p class="sec-desc small">
+              Sessions ouvertes. Le navigateur garde le jeton dans un cookie httpOnly ; la base
+              n&#x27;en garde que l&#x27;empreinte.
+            </p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">serial</td>
+                    <td></td>
+                    <td class="ref t2">auto</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Identifiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">user_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">→ <a href="#t-users">users</a></td>
+                    <td>Compte connecté</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">token_hash</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">Unique</td>
+                    <td>Empreinte SHA-256 du jeton de session</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">created_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2">CURRENT_TIMESTAMP</td>
+                    <td class="cles"></td>
+                    <td>Ouverture</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">last_seen_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2">CURRENT_TIMESTAMP</td>
+                    <td class="cles"></td>
+                    <td>
+                      Dernière activité, mise à jour au plus une fois par minute ; 30 minutes sans
+                      activité ferment la session
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="ref">expires_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Fin de validité, 12 heures après l&#x27;ouverture</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">revoked_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Déconnexion</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-dd" id="t-password_reset_tokens">
+            <h5>
+              <span class="ref">password_reset_tokens</span>
+              <span class="t2">Liens de réinitialisation</span>
+            </h5>
+            <p class="sec-desc small">
+              Liens « Mot de passe oublié » envoyés par courriel, valables une heure et une seule
+              fois.
+            </p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">serial</td>
+                    <td></td>
+                    <td class="ref t2">auto</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Identifiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">user_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">→ <a href="#t-users">users</a></td>
+                    <td>Compte concerné</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">token_hash</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">Unique</td>
+                    <td>Empreinte SHA-256 du jeton du lien</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">expires_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Fin de validité (1 heure)</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">used_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Utilisation du lien</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">created_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2">CURRENT_TIMESTAMP</td>
+                    <td class="cles"></td>
+                    <td>Demande</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-dd" id="t-connexions_google">
+            <h5>
+              <span class="ref">connexions_google</span>
+              <span class="t2">Connexions Google en cours</span>
+            </h5>
+            <p class="sec-desc small">
+              Demandes de connexion avec Google entre le départ vers Google et le retour. Usage
+              unique, 10 minutes au plus.
+            </p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">serial</td>
+                    <td></td>
+                    <td class="ref t2">auto</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Identifiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">etat_hash</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">Unique</td>
+                    <td>Empreinte SHA-256 du paramètre state</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">verificateur</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Vérificateur PKCE, envoyé à Google avec le code</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">nonce</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Nonce attendu dans le jeton d&#x27;identité</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">expires_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Fin de validité (10 minutes)</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">created_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2">CURRENT_TIMESTAMP</td>
+                    <td class="cles"></td>
+                    <td>Départ vers Google</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-dd" id="t-etudiants">
+            <h5><span class="ref">etudiants</span> <span class="t2">Étudiants</span></h5>
+            <p class="sec-desc small">
+              Données de scolarité d&#x27;un compte étudiant, reprises de la base de l&#x27;école.
+            </p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">serial</td>
+                    <td></td>
+                    <td class="ref t2">auto</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Identifiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">user_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">→ <a href="#t-users">users</a><br />Unique</td>
+                    <td>Compte de l&#x27;étudiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">matricule</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">Unique</td>
+                    <td>Matricule de l&#x27;école</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">niveau</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Niveau (3CS)</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">specialite</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Spécialité</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">groupe</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Groupe</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-dd" id="t-enseignants">
+            <h5><span class="ref">enseignants</span> <span class="t2">Enseignants</span></h5>
+            <p class="sec-desc small">Données d&#x27;un compte enseignant.</p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">serial</td>
+                    <td></td>
+                    <td class="ref t2">auto</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Identifiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">user_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">→ <a href="#t-users">users</a><br />Unique</td>
+                    <td>Compte de l&#x27;enseignant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">titre</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Titre affiché (Pr, Dr, M.)</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">domaine</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Domaine d&#x27;enseignement</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">bureau</td>
+                    <td class="ref t2">text</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Bureau</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">jure_autorise</td>
+                    <td class="ref t2">boolean</td>
+                    <td></td>
+                    <td class="ref t2">true</td>
+                    <td class="cles"></td>
+                    <td>
+                      Peut être président ou examinateur d&#x27;un jury, décidé par la scolarité
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <h4 class="domaine">Campagne et paramètres</h4>
+          <div class="table-dd" id="t-campagnes">
+            <h5><span class="ref">campagnes</span> <span class="t2">Campagnes</span></h5>
+            <p class="sec-desc small">
+              Une campagne par année universitaire : calendrier et limites. Une seule est active.
+            </p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">serial</td>
+                    <td></td>
+                    <td class="ref t2">auto</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Identifiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">annee</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">Unique</td>
+                    <td>Année universitaire (2026-2027)</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">active</td>
+                    <td class="ref t2">boolean</td>
+                    <td></td>
+                    <td class="ref t2">false</td>
+                    <td class="cles"></td>
+                    <td>Campagne en cours</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">fin_propositions</td>
+                    <td class="ref t2">date</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Dernier jour pour soumettre un sujet</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">publication_sujets</td>
+                    <td class="ref t2">date</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Publication du catalogue aux étudiants</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">ouverture_candidatures</td>
+                    <td class="ref t2">date</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Premier jour des candidatures</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">cloture_candidatures</td>
+                    <td class="ref t2">date</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Dernier jour des candidatures</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">max_candidatures</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2">3</td>
+                    <td class="cles"></td>
+                    <td>Candidatures en cours par étudiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">min_sujets_par_enseignant</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2">2</td>
+                    <td class="cles"></td>
+                    <td>Sujets à proposer au moins</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">max_sujets_par_enseignant</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2">3</td>
+                    <td class="cles"></td>
+                    <td>Sujets à proposer au plus</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">max_etudiants_par_sujet</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2">2</td>
+                    <td class="cles"></td>
+                    <td>Capacité maximale d&#x27;un sujet</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">duree_soutenance_min</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2">60</td>
+                    <td class="cles"></td>
+                    <td>Durée d&#x27;une soutenance, en minutes</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">taille_max_memoire_mo</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2">20</td>
+                    <td class="cles"></td>
+                    <td>Taille maximale du mémoire, en Mo</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">taille_max_document_mo</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2">10</td>
+                    <td class="cles"></td>
+                    <td>Taille maximale des autres pièces, en Mo</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">remplacement_autorise</td>
+                    <td class="ref t2">boolean</td>
+                    <td></td>
+                    <td class="ref t2">true</td>
+                    <td class="cles"></td>
+                    <td>Une pièce déposée peut être remplacée avant la programmation</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">updated_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Dernière modification</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-dd" id="t-salles">
+            <h5><span class="ref">salles</span> <span class="t2">Salles</span></h5>
+            <p class="sec-desc small">Salles où les soutenances peuvent avoir lieu.</p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">serial</td>
+                    <td></td>
+                    <td class="ref t2">auto</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Identifiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">nom</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">Unique</td>
+                    <td>Nom de la salle</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">batiment</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Bâtiment</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">capacite</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Places</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">equipement</td>
+                    <td class="ref t2">text</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Équipement (vidéoprojecteur, micro)</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">disponible</td>
+                    <td class="ref t2">boolean</td>
+                    <td></td>
+                    <td class="ref t2">true</td>
+                    <td class="cles"></td>
+                    <td>Salle utilisable pour programmer</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">remarque</td>
+                    <td class="ref t2">text</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Remarque de la scolarité</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-dd" id="t-plages_soutenance">
+            <h5>
+              <span class="ref">plages_soutenance</span>
+              <span class="t2">Plages de soutenance</span>
+            </h5>
+            <p class="sec-desc small">
+              Créneaux ouverts aux soutenances, en heure locale de l&#x27;établissement.
+            </p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">serial</td>
+                    <td></td>
+                    <td class="ref t2">auto</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Identifiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">date</td>
+                    <td class="ref t2">date</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">Unique avec debut</td>
+                    <td>Jour</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">debut</td>
+                    <td class="ref t2">varchar(5)</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">Unique avec date</td>
+                    <td>Heure de début (HH:MM)</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">fin</td>
+                    <td class="ref t2">varchar(5)</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Heure de fin (HH:MM)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-dd" id="t-reglages_courriel">
+            <h5>
+              <span class="ref">reglages_courriel</span>
+              <span class="t2">Réglages des courriels</span>
+            </h5>
+            <p class="sec-desc small">
+              Une seule ligne (id = 1), choisie par la scolarité. Le serveur d&#x27;envoi et son mot
+              de passe restent dans la configuration du serveur (SMTP_URL).
+            </p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2">1</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Toujours 1</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">nom_expediteur</td>
+                    <td class="ref t2">text</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Nom affiché comme expéditeur</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">adresse_reponse</td>
+                    <td class="ref t2">text</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Adresse de réponse</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">evenements</td>
+                    <td class="ref t2">jsonb</td>
+                    <td></td>
+                    <td class="ref t2">&#x27;{}&#x27;</td>
+                    <td class="cles"></td>
+                    <td>
+                      Événements envoyés par courriel, { &quot;SUJET_DECISION&quot;: true, … } ; une
+                      clé absente garde sa valeur par défaut
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="ref">dernier_envoi_le</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Dernier courriel accepté par le serveur</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">derniere_erreur_le</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Dernier échec d&#x27;envoi</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">derniere_erreur</td>
+                    <td class="ref t2">text</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Réponse du serveur lors du dernier échec</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">updated_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Dernière modification</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <h4 class="domaine">Sujets, candidatures et affectations</h4>
+          <div class="table-dd" id="t-sujets">
+            <h5><span class="ref">sujets</span> <span class="t2">Sujets</span></h5>
+            <p class="sec-desc small">
+              Sujets proposés par les enseignants, vérifiés par la scolarité, publiés au catalogue
+              une fois validés.
+            </p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">serial</td>
+                    <td></td>
+                    <td class="ref t2">auto</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Identifiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">ref</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">Unique</td>
+                    <td>Cote du sujet (PFE-2027-045), aussi cote du dossier</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">campagne_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">→ <a href="#t-campagnes">campagnes</a></td>
+                    <td>Campagne</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">enseignant_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">→ <a href="#t-enseignants">enseignants</a></td>
+                    <td>Encadrant qui propose le sujet</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">titre</td>
+                    <td class="ref t2">varchar(120)</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Titre, 120 caractères au plus</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">domaine</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Domaine</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">description</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Description</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">problematique</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Problématique</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">objectifs</td>
+                    <td class="ref t2">text[]</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Objectifs, un par élément</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">technologies</td>
+                    <td class="ref t2">text[]</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Technologies, une par élément</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">competences</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Compétences attendues</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">conditions</td>
+                    <td class="ref t2">text</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Conditions particulières que l&#x27;étudiant confirme en postulant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">capacite</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Nombre d&#x27;étudiants accueillis</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">statut</td>
+                    <td class="ref t2">StatutSujet</td>
+                    <td></td>
+                    <td class="ref t2">&#x27;BROUILLON&#x27;</td>
+                    <td class="cles"></td>
+                    <td>
+                      BROUILLON, SOUMIS, EN_VERIFICATION, A_MODIFIER, VALIDE, REFUSE ou CLOTURE
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="ref">recherche</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2">&#x27;&#x27;</td>
+                    <td class="cles"></td>
+                    <td>
+                      Texte normalisé (minuscules, sans accents) pour la recherche du catalogue
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="ref">soumis_le</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Soumission à la scolarité</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">decide_le</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Décision de la scolarité</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">motif_refus</td>
+                    <td class="ref t2">text</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Motif du refus</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">remarque</td>
+                    <td class="ref t2">text</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Modifications demandées par la scolarité</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">modifier_avant</td>
+                    <td class="ref t2">date</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Date limite pour renvoyer le sujet modifié</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">created_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2">CURRENT_TIMESTAMP</td>
+                    <td class="cles"></td>
+                    <td>Création</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">updated_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Dernière modification</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-dd" id="t-candidatures">
+            <h5><span class="ref">candidatures</span> <span class="t2">Candidatures</span></h5>
+            <p class="sec-desc small">
+              Candidatures des étudiants aux sujets publiés. Une seule par étudiant et par sujet.
+            </p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">serial</td>
+                    <td></td>
+                    <td class="ref t2">auto</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Identifiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">sujet_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">
+                      → <a href="#t-sujets">sujets</a><br />Unique avec etudiant_id
+                    </td>
+                    <td>Sujet demandé</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">etudiant_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">
+                      → <a href="#t-etudiants">etudiants</a><br />Unique avec sujet_id
+                    </td>
+                    <td>Étudiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">message</td>
+                    <td class="ref t2">varchar(800)</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Message à l&#x27;encadrant, 800 caractères au plus</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">statut</td>
+                    <td class="ref t2">StatutCandidature</td>
+                    <td></td>
+                    <td class="ref t2">&#x27;EN_ATTENTE&#x27;</td>
+                    <td class="cles"></td>
+                    <td>EN_ATTENTE, ACCEPTEE, REFUSEE ou RETIREE</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">motif</td>
+                    <td class="ref t2">text</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>
+                      Raison d&#x27;un refus ou d&#x27;un retrait automatique, lisible par
+                      l&#x27;étudiant
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="ref">envoyee_le</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2">CURRENT_TIMESTAMP</td>
+                    <td class="cles"></td>
+                    <td>Envoi</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">decidee_le</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Décision ou retrait</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-dd" id="t-affectations">
+            <h5><span class="ref">affectations</span> <span class="t2">Affectations</span></h5>
+            <p class="sec-desc small">
+              Affectation définitive d&#x27;un étudiant à un sujet, une seule par étudiant. Elle
+              porte le dossier du PFE : pièces, soutenance, archivage.
+            </p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">serial</td>
+                    <td></td>
+                    <td class="ref t2">auto</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Identifiant, aussi numéro du dossier</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">etudiant_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">→ <a href="#t-etudiants">etudiants</a><br />Unique</td>
+                    <td>Étudiant affecté (unique)</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">sujet_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">→ <a href="#t-sujets">sujets</a></td>
+                    <td>Sujet</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">candidature_id</td>
+                    <td class="ref t2">integer</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles">→ <a href="#t-candidatures">candidatures</a><br />Unique</td>
+                    <td>Candidature acceptée qui a créé l&#x27;affectation</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">affecte_par_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">→ <a href="#t-users">users</a></td>
+                    <td>Compte qui a accepté la candidature</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">affecte_le</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2">CURRENT_TIMESTAMP</td>
+                    <td class="cles"></td>
+                    <td>Affectation</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">archive_le</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Archivage du dossier, qui fige toutes ses pièces</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <h4 class="domaine">Dossier et soutenance</h4>
+          <div class="table-dd" id="t-documents">
+            <h5><span class="ref">documents</span> <span class="t2">Pièces du dossier</span></h5>
+            <p class="sec-desc small">
+              Fichiers PDF du dossier. Chaque dépôt crée une version ; la plus récente est en
+              vigueur.
+            </p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">serial</td>
+                    <td></td>
+                    <td class="ref t2">auto</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Identifiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">affectation_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">
+                      → <a href="#t-affectations">affectations</a><br />Unique avec type, version
+                    </td>
+                    <td>Dossier</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">type</td>
+                    <td class="ref t2">TypeDocument</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">Unique avec affectation_id, version</td>
+                    <td>AUTORISATION, MEMOIRE, PLAGIAT ou RAPPORT_SOUTENANCE</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">version</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">Unique avec affectation_id, type</td>
+                    <td>Numéro de version, à partir de 1</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">nom_fichier</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Nom du fichier déposé</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">cle_stockage</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">Unique</td>
+                    <td>Chemin du fichier dans le stockage (année/uuid.pdf)</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">taille</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Taille, en octets</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">sha256</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Empreinte SHA-256 du contenu</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">depose_par_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">→ <a href="#t-users">users</a></td>
+                    <td>Compte qui a déposé</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">depose_le</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2">CURRENT_TIMESTAMP</td>
+                    <td class="cles"></td>
+                    <td>Dépôt</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-dd" id="t-soutenances">
+            <h5><span class="ref">soutenances</span> <span class="t2">Soutenances</span></h5>
+            <p class="sec-desc small">
+              Soutenance programmée pour un dossier complet : salle, horaire, jury, puis décision et
+              note.
+            </p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">serial</td>
+                    <td></td>
+                    <td class="ref t2">auto</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Identifiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">ref</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">Unique</td>
+                    <td>Cote de la soutenance (S-0412)</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">affectation_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">→ <a href="#t-affectations">affectations</a><br />Unique</td>
+                    <td>Dossier soutenu (unique)</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">salle_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">→ <a href="#t-salles">salles</a></td>
+                    <td>Salle</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">debut</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Début</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">fin</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Fin</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">observations</td>
+                    <td class="ref t2">text</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Observations du jury</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">statut</td>
+                    <td class="ref t2">StatutSoutenance</td>
+                    <td></td>
+                    <td class="ref t2">&#x27;PROGRAMMEE&#x27;</td>
+                    <td class="cles"></td>
+                    <td>PROGRAMMEE ou RAPPORT_DEPOSE</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">decision</td>
+                    <td class="ref t2">DecisionJury</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>ADMIS, ADMIS_AVEC_CORRECTIONS ou AJOURNE</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">note</td>
+                    <td class="ref t2">numeric(4,2)</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Note sur 20</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">programmee_par_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">→ <a href="#t-users">users</a></td>
+                    <td>Compte de la scolarité qui a programmé</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">programmee_le</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2">CURRENT_TIMESTAMP</td>
+                    <td class="cles"></td>
+                    <td>Programmation</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-dd" id="t-jury_membres">
+            <h5><span class="ref">jury_membres</span> <span class="t2">Membres du jury</span></h5>
+            <p class="sec-desc small">
+              Composition du jury : un président, un examinateur et l&#x27;encadrant.
+            </p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">soutenance_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">
+                      → <a href="#t-soutenances">soutenances</a><br />Clé primaire (composée)<br />Unique
+                      avec role
+                    </td>
+                    <td>Soutenance</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">enseignant_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">
+                      → <a href="#t-enseignants">enseignants</a><br />Clé primaire (composée)
+                    </td>
+                    <td>Enseignant membre du jury</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">role</td>
+                    <td class="ref t2">RoleJury</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">Unique avec soutenance_id</td>
+                    <td>PRESIDENT, EXAMINATEUR ou ENCADRANT, une fois chacun par soutenance</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <h4 class="domaine">Avis et journal</h4>
+          <div class="table-dd" id="t-notifications">
+            <h5><span class="ref">notifications</span> <span class="t2">Avis</span></h5>
+            <p class="sec-desc small">
+              Avis affichés dans « Avis ». Selon les réglages, certains partent aussi par courriel.
+            </p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">serial</td>
+                    <td></td>
+                    <td class="ref t2">auto</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Identifiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">user_id</td>
+                    <td class="ref t2">integer</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles">→ <a href="#t-users">users</a></td>
+                    <td>Destinataire</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">texte</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Texte de l&#x27;avis</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">lien</td>
+                    <td class="ref t2">text</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Page à ouvrir</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">lue</td>
+                    <td class="ref t2">boolean</td>
+                    <td></td>
+                    <td class="ref t2">false</td>
+                    <td class="cles"></td>
+                    <td>Avis lu</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">created_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2">CURRENT_TIMESTAMP</td>
+                    <td class="cles"></td>
+                    <td>Création</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-dd" id="t-journal">
+            <h5><span class="ref">journal</span> <span class="t2">Journal des opérations</span></h5>
+            <p class="sec-desc small">
+              Décisions, dépôts, programmations, paramètres et accès refusés. Ajout seul : un
+              déclencheur refuse UPDATE et DELETE.
+            </p>
+            <div class="defile">
+              <table class="spec dd">
+                <thead>
+                  <tr>
+                    <th scope="col">Colonne</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Facultatif</th>
+                    <th scope="col">Défaut</th>
+                    <th scope="col">Clés</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="ref">id</td>
+                    <td class="ref t2">serial</td>
+                    <td></td>
+                    <td class="ref t2">auto</td>
+                    <td class="cles">Clé primaire</td>
+                    <td>Identifiant</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">created_at</td>
+                    <td class="ref t2">timestamptz(3)</td>
+                    <td></td>
+                    <td class="ref t2">CURRENT_TIMESTAMP</td>
+                    <td class="cles"></td>
+                    <td>Moment de l&#x27;opération</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">acteur_id</td>
+                    <td class="ref t2">integer</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles">→ <a href="#t-users">users</a></td>
+                    <td>Compte auteur ; vide pour le système ou une personne non connectée</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">categorie</td>
+                    <td class="ref t2">CategorieJournal</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>SUJET, AFFECTATION, DOCUMENT, SOUTENANCE, ACCES, COMPTE ou PARAMETRE</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">action</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Opération (« Sujet validé »)</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">objet</td>
+                    <td class="ref t2">text</td>
+                    <td></td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Objet de l&#x27;opération (cote, adresse, nom de fichier)</td>
+                  </tr>
+                  <tr>
+                    <td class="ref">cote</td>
+                    <td class="ref t2">text</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>
+                      Cote du dossier concerné, pour l&#x27;historique d&#x27;un sujet ou d&#x27;une
+                      soutenance
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="ref">detail</td>
+                    <td class="ref t2">text</td>
+                    <td>oui</td>
+                    <td class="ref t2"></td>
+                    <td class="cles"></td>
+                    <td>Précisions</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <!-- /genere:dictionnaire -->
+
+          <h3 class="sub-title" id="script">Script complet</h3>
+          <details>
+            <summary>Afficher le script SQL</summary>
+            <!-- genere:sql -->
+            <pre class="code"><code>-- Plateforme de gestion des PFE · ESTIN
+-- Tables finales de la base PostgreSQL.
+--
+-- Généré par conception/outils/schema.py à partir d&#x27;une base vide passée par toutes les
+-- migrations de apps/api/prisma/migrations. Les migrations restent la source de vérité :
+-- ce script sert à lire le schéma d&#x27;un coup d&#x27;œil et à le recréer à l&#x27;identique.
+
+-- ========== Types énumérés ==========
+
+CREATE TYPE &quot;CategorieJournal&quot; AS ENUM (
+  &#x27;SUJET&#x27;,
+  &#x27;AFFECTATION&#x27;,
+  &#x27;DOCUMENT&#x27;,
+  &#x27;SOUTENANCE&#x27;,
+  &#x27;ACCES&#x27;,
+  &#x27;COMPTE&#x27;,
+  &#x27;PARAMETRE&#x27;
+);
+
+CREATE TYPE &quot;DecisionJury&quot; AS ENUM (
+  &#x27;ADMIS&#x27;,
+  &#x27;ADMIS_AVEC_CORRECTIONS&#x27;,
+  &#x27;AJOURNE&#x27;
+);
+
+CREATE TYPE &quot;Role&quot; AS ENUM (
+  &#x27;ADMIN&#x27;,
+  &#x27;ENSEIGNANT&#x27;,
+  &#x27;ETUDIANT&#x27;
+);
+
+CREATE TYPE &quot;RoleJury&quot; AS ENUM (
+  &#x27;PRESIDENT&#x27;,
+  &#x27;EXAMINATEUR&#x27;,
+  &#x27;ENCADRANT&#x27;
+);
+
+CREATE TYPE &quot;StatutCandidature&quot; AS ENUM (
+  &#x27;EN_ATTENTE&#x27;,
+  &#x27;ACCEPTEE&#x27;,
+  &#x27;REFUSEE&#x27;,
+  &#x27;RETIREE&#x27;
+);
+
+CREATE TYPE &quot;StatutSoutenance&quot; AS ENUM (
+  &#x27;PROGRAMMEE&#x27;,
+  &#x27;RAPPORT_DEPOSE&#x27;
+);
+
+CREATE TYPE &quot;StatutSujet&quot; AS ENUM (
+  &#x27;BROUILLON&#x27;,
+  &#x27;SOUMIS&#x27;,
+  &#x27;EN_VERIFICATION&#x27;,
+  &#x27;A_MODIFIER&#x27;,
+  &#x27;VALIDE&#x27;,
+  &#x27;REFUSE&#x27;,
+  &#x27;CLOTURE&#x27;
+);
+
+CREATE TYPE &quot;TypeDocument&quot; AS ENUM (
+  &#x27;AUTORISATION&#x27;,
+  &#x27;MEMOIRE&#x27;,
+  &#x27;PLAGIAT&#x27;,
+  &#x27;RAPPORT_SOUTENANCE&#x27;
+);
+
+-- ========== Comptes et accès ==========
+
+-- Comptes
+-- Un compte par personne : étudiant, enseignant ou scolarité. Les comptes viennent des listes
+-- de l&#x27;école (import CSV), jamais d&#x27;une inscription.
+CREATE TABLE users (
+  id serial,
+  email text NOT NULL,
+  password_hash text,
+  role &quot;Role&quot; NOT NULL,
+  prenom text NOT NULL,
+  nom text NOT NULL,
+  actif boolean NOT NULL DEFAULT true,
+  echecs_connexion integer NOT NULL DEFAULT 0,
+  bloque_jusqua timestamp(3) with time zone,
+  derniere_connexion timestamp(3) with time zone,
+  created_at timestamp(3) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at timestamp(3) with time zone NOT NULL,
+  CONSTRAINT users_pkey PRIMARY KEY (id)
+);
+
+CREATE UNIQUE INDEX users_email_key ON users (email);
+CREATE INDEX users_role_idx ON users (role);
+
+-- Sessions
+-- Sessions ouvertes. Le navigateur garde le jeton dans un cookie httpOnly ; la base n&#x27;en garde
+-- que l&#x27;empreinte.
+CREATE TABLE sessions (
+  id serial,
+  user_id integer NOT NULL,
+  token_hash text NOT NULL,
+  created_at timestamp(3) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_seen_at timestamp(3) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at timestamp(3) with time zone NOT NULL,
+  revoked_at timestamp(3) with time zone,
+  CONSTRAINT sessions_pkey PRIMARY KEY (id),
+  CONSTRAINT sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX sessions_token_hash_key ON sessions (token_hash);
+CREATE INDEX sessions_user_id_idx ON sessions (user_id);
+
+-- Liens de réinitialisation
+-- Liens « Mot de passe oublié » envoyés par courriel, valables une heure et une seule fois.
+CREATE TABLE password_reset_tokens (
+  id serial,
+  user_id integer NOT NULL,
+  token_hash text NOT NULL,
+  expires_at timestamp(3) with time zone NOT NULL,
+  used_at timestamp(3) with time zone,
+  created_at timestamp(3) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT password_reset_tokens_pkey PRIMARY KEY (id),
+  CONSTRAINT password_reset_tokens_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX password_reset_tokens_token_hash_key ON password_reset_tokens (token_hash);
+CREATE INDEX password_reset_tokens_user_id_idx ON password_reset_tokens (user_id);
+
+-- Connexions Google en cours
+-- Demandes de connexion avec Google entre le départ vers Google et le retour. Usage unique, 10
+-- minutes au plus.
+CREATE TABLE connexions_google (
+  id serial,
+  etat_hash text NOT NULL,
+  verificateur text NOT NULL,
+  nonce text NOT NULL,
+  expires_at timestamp(3) with time zone NOT NULL,
+  created_at timestamp(3) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT connexions_google_pkey PRIMARY KEY (id)
+);
+
+CREATE UNIQUE INDEX connexions_google_etat_hash_key ON connexions_google (etat_hash);
+CREATE INDEX connexions_google_expires_at_idx ON connexions_google (expires_at);
+
+-- Étudiants
+-- Données de scolarité d&#x27;un compte étudiant, reprises de la base de l&#x27;école.
+CREATE TABLE etudiants (
+  id serial,
+  user_id integer NOT NULL,
+  matricule text NOT NULL,
+  niveau text NOT NULL,
+  specialite text NOT NULL,
+  groupe text NOT NULL,
+  CONSTRAINT etudiants_pkey PRIMARY KEY (id),
+  CONSTRAINT etudiants_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX etudiants_matricule_key ON etudiants (matricule);
+CREATE INDEX etudiants_specialite_groupe_idx ON etudiants (specialite, groupe);
+CREATE UNIQUE INDEX etudiants_user_id_key ON etudiants (user_id);
+
+-- Enseignants
+-- Données d&#x27;un compte enseignant.
+CREATE TABLE enseignants (
+  id serial,
+  user_id integer NOT NULL,
+  titre text NOT NULL,
+  domaine text NOT NULL,
+  bureau text,
+  jure_autorise boolean NOT NULL DEFAULT true,
+  CONSTRAINT enseignants_pkey PRIMARY KEY (id),
+  CONSTRAINT enseignants_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX enseignants_user_id_key ON enseignants (user_id);
+
+-- ========== Campagne et paramètres ==========
+
+-- Campagnes
+-- Une campagne par année universitaire : calendrier et limites. Une seule est active.
+CREATE TABLE campagnes (
+  id serial,
+  annee text NOT NULL,
+  active boolean NOT NULL DEFAULT false,
+  fin_propositions date NOT NULL,
+  publication_sujets date NOT NULL,
+  ouverture_candidatures date NOT NULL,
+  cloture_candidatures date NOT NULL,
+  max_candidatures integer NOT NULL DEFAULT 3,
+  min_sujets_par_enseignant integer NOT NULL DEFAULT 2,
+  max_sujets_par_enseignant integer NOT NULL DEFAULT 3,
+  max_etudiants_par_sujet integer NOT NULL DEFAULT 2,
+  duree_soutenance_min integer NOT NULL DEFAULT 60,
+  taille_max_memoire_mo integer NOT NULL DEFAULT 20,
+  taille_max_document_mo integer NOT NULL DEFAULT 10,
+  remplacement_autorise boolean NOT NULL DEFAULT true,
+  updated_at timestamp(3) with time zone NOT NULL,
+  CONSTRAINT campagnes_pkey PRIMARY KEY (id)
+);
+
+CREATE UNIQUE INDEX campagnes_annee_key ON campagnes (annee);
+
+-- Salles
+-- Salles où les soutenances peuvent avoir lieu.
+CREATE TABLE salles (
+  id serial,
+  nom text NOT NULL,
+  batiment text NOT NULL,
+  capacite integer NOT NULL,
+  equipement text,
+  disponible boolean NOT NULL DEFAULT true,
+  remarque text,
+  CONSTRAINT salles_pkey PRIMARY KEY (id)
+);
+
+CREATE UNIQUE INDEX salles_nom_key ON salles (nom);
+
+-- Plages de soutenance
+-- Créneaux ouverts aux soutenances, en heure locale de l&#x27;établissement.
+CREATE TABLE plages_soutenance (
+  id serial,
+  date date NOT NULL,
+  debut character varying(5) NOT NULL,
+  fin character varying(5) NOT NULL,
+  CONSTRAINT plages_soutenance_pkey PRIMARY KEY (id)
+);
+
+CREATE UNIQUE INDEX plages_soutenance_date_debut_key ON plages_soutenance (date, debut);
+
+-- Réglages des courriels
+-- Une seule ligne (id = 1), choisie par la scolarité. Le serveur d&#x27;envoi et son mot de passe
+-- restent dans la configuration du serveur (SMTP_URL).
+CREATE TABLE reglages_courriel (
+  id integer NOT NULL DEFAULT 1,
+  nom_expediteur text,
+  adresse_reponse text,
+  evenements jsonb NOT NULL DEFAULT &#x27;{}&#x27;::jsonb,
+  dernier_envoi_le timestamp(3) with time zone,
+  derniere_erreur_le timestamp(3) with time zone,
+  derniere_erreur text,
+  updated_at timestamp(3) with time zone NOT NULL,
+  CONSTRAINT reglages_courriel_pkey PRIMARY KEY (id),
+  CONSTRAINT reglages_courriel_une_ligne CHECK ((id = 1))
+);
+
+-- ========== Sujets, candidatures et affectations ==========
+
+-- Sujets
+-- Sujets proposés par les enseignants, vérifiés par la scolarité, publiés au catalogue une
+-- fois validés.
+CREATE TABLE sujets (
+  id serial,
+  ref text NOT NULL,
+  campagne_id integer NOT NULL,
+  enseignant_id integer NOT NULL,
+  titre character varying(120) NOT NULL,
+  domaine text NOT NULL,
+  description text NOT NULL,
+  problematique text NOT NULL,
+  objectifs text[],
+  technologies text[],
+  competences text NOT NULL,
+  conditions text,
+  capacite integer NOT NULL,
+  statut &quot;StatutSujet&quot; NOT NULL DEFAULT &#x27;BROUILLON&#x27;::&quot;StatutSujet&quot;,
+  recherche text NOT NULL DEFAULT &#x27;&#x27;::text,
+  soumis_le timestamp(3) with time zone,
+  decide_le timestamp(3) with time zone,
+  motif_refus text,
+  remarque text,
+  modifier_avant date,
+  created_at timestamp(3) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at timestamp(3) with time zone NOT NULL,
+  CONSTRAINT sujets_pkey PRIMARY KEY (id),
+  CONSTRAINT sujets_campagne_id_fkey FOREIGN KEY (campagne_id) REFERENCES campagnes(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT sujets_enseignant_id_fkey FOREIGN KEY (enseignant_id) REFERENCES enseignants(id) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+CREATE INDEX sujets_campagne_id_statut_idx ON sujets (campagne_id, statut);
+CREATE INDEX sujets_enseignant_id_idx ON sujets (enseignant_id);
+CREATE UNIQUE INDEX sujets_ref_key ON sujets (ref);
+
+-- Candidatures
+-- Candidatures des étudiants aux sujets publiés. Une seule par étudiant et par sujet.
+CREATE TABLE candidatures (
+  id serial,
+  sujet_id integer NOT NULL,
+  etudiant_id integer NOT NULL,
+  message character varying(800),
+  statut &quot;StatutCandidature&quot; NOT NULL DEFAULT &#x27;EN_ATTENTE&#x27;::&quot;StatutCandidature&quot;,
+  motif text,
+  envoyee_le timestamp(3) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  decidee_le timestamp(3) with time zone,
+  CONSTRAINT candidatures_pkey PRIMARY KEY (id),
+  CONSTRAINT candidatures_etudiant_id_fkey FOREIGN KEY (etudiant_id) REFERENCES etudiants(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT candidatures_sujet_id_fkey FOREIGN KEY (sujet_id) REFERENCES sujets(id) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+CREATE INDEX candidatures_etudiant_id_statut_idx ON candidatures (etudiant_id, statut);
+CREATE UNIQUE INDEX candidatures_sujet_id_etudiant_id_key ON candidatures (sujet_id, etudiant_id);
+CREATE INDEX candidatures_sujet_id_statut_idx ON candidatures (sujet_id, statut);
+
+-- Affectations
+-- Affectation définitive d&#x27;un étudiant à un sujet, une seule par étudiant. Elle porte le
+-- dossier du PFE : pièces, soutenance, archivage.
+CREATE TABLE affectations (
+  id serial,
+  etudiant_id integer NOT NULL,
+  sujet_id integer NOT NULL,
+  candidature_id integer,
+  affecte_par_id integer NOT NULL,
+  affecte_le timestamp(3) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  archive_le timestamp(3) with time zone,
+  CONSTRAINT affectations_pkey PRIMARY KEY (id),
+  CONSTRAINT affectations_affecte_par_id_fkey FOREIGN KEY (affecte_par_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT affectations_candidature_id_fkey FOREIGN KEY (candidature_id) REFERENCES candidatures(id) ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT affectations_etudiant_id_fkey FOREIGN KEY (etudiant_id) REFERENCES etudiants(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT affectations_sujet_id_fkey FOREIGN KEY (sujet_id) REFERENCES sujets(id) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX affectations_candidature_id_key ON affectations (candidature_id);
+CREATE UNIQUE INDEX affectations_etudiant_id_key ON affectations (etudiant_id);
+CREATE INDEX affectations_sujet_id_idx ON affectations (sujet_id);
+
+-- ========== Dossier et soutenance ==========
+
+-- Pièces du dossier
+-- Fichiers PDF du dossier. Chaque dépôt crée une version ; la plus récente est en vigueur.
+CREATE TABLE documents (
+  id serial,
+  affectation_id integer NOT NULL,
+  type &quot;TypeDocument&quot; NOT NULL,
+  version integer NOT NULL,
+  nom_fichier text NOT NULL,
+  cle_stockage text NOT NULL,
+  taille integer NOT NULL,
+  sha256 text NOT NULL,
+  depose_par_id integer NOT NULL,
+  depose_le timestamp(3) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT documents_pkey PRIMARY KEY (id),
+  CONSTRAINT documents_affectation_id_fkey FOREIGN KEY (affectation_id) REFERENCES affectations(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT documents_depose_par_id_fkey FOREIGN KEY (depose_par_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX documents_affectation_id_type_version_key ON documents (affectation_id, type, version);
+CREATE UNIQUE INDEX documents_cle_stockage_key ON documents (cle_stockage);
+
+-- Soutenances
+-- Soutenance programmée pour un dossier complet : salle, horaire, jury, puis décision et note.
+CREATE TABLE soutenances (
+  id serial,
+  ref text NOT NULL,
+  affectation_id integer NOT NULL,
+  salle_id integer NOT NULL,
+  debut timestamp(3) with time zone NOT NULL,
+  fin timestamp(3) with time zone NOT NULL,
+  observations text,
+  statut &quot;StatutSoutenance&quot; NOT NULL DEFAULT &#x27;PROGRAMMEE&#x27;::&quot;StatutSoutenance&quot;,
+  decision &quot;DecisionJury&quot;,
+  note numeric(4,2),
+  programmee_par_id integer NOT NULL,
+  programmee_le timestamp(3) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT soutenances_pkey PRIMARY KEY (id),
+  CONSTRAINT soutenances_affectation_id_fkey FOREIGN KEY (affectation_id) REFERENCES affectations(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT soutenances_programmee_par_id_fkey FOREIGN KEY (programmee_par_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT soutenances_salle_id_fkey FOREIGN KEY (salle_id) REFERENCES salles(id) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX soutenances_affectation_id_key ON soutenances (affectation_id);
+CREATE INDEX soutenances_debut_idx ON soutenances (debut);
+CREATE UNIQUE INDEX soutenances_ref_key ON soutenances (ref);
+CREATE INDEX soutenances_salle_id_debut_idx ON soutenances (salle_id, debut);
+
+-- Membres du jury
+-- Composition du jury : un président, un examinateur et l&#x27;encadrant.
+CREATE TABLE jury_membres (
+  soutenance_id integer NOT NULL,
+  enseignant_id integer NOT NULL,
+  role &quot;RoleJury&quot; NOT NULL,
+  CONSTRAINT jury_membres_pkey PRIMARY KEY (soutenance_id, enseignant_id),
+  CONSTRAINT jury_membres_enseignant_id_fkey FOREIGN KEY (enseignant_id) REFERENCES enseignants(id) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT jury_membres_soutenance_id_fkey FOREIGN KEY (soutenance_id) REFERENCES soutenances(id) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+CREATE INDEX jury_membres_enseignant_id_idx ON jury_membres (enseignant_id);
+CREATE UNIQUE INDEX jury_membres_soutenance_id_role_key ON jury_membres (soutenance_id, role);
+
+-- ========== Avis et journal ==========
+
+-- Avis
+-- Avis affichés dans « Avis ». Selon les réglages, certains partent aussi par courriel.
+CREATE TABLE notifications (
+  id serial,
+  user_id integer NOT NULL,
+  texte text NOT NULL,
+  lien text,
+  lue boolean NOT NULL DEFAULT false,
+  created_at timestamp(3) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT notifications_pkey PRIMARY KEY (id),
+  CONSTRAINT notifications_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+CREATE INDEX notifications_user_id_created_at_idx ON notifications (user_id, created_at);
+CREATE INDEX notifications_user_id_lue_idx ON notifications (user_id, lue);
+
+-- Journal des opérations
+-- Décisions, dépôts, programmations, paramètres et accès refusés. Ajout seul : un déclencheur
+-- refuse UPDATE et DELETE.
+CREATE TABLE journal (
+  id serial,
+  created_at timestamp(3) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  acteur_id integer,
+  categorie &quot;CategorieJournal&quot; NOT NULL,
+  action text NOT NULL,
+  objet text NOT NULL,
+  cote text,
+  detail text,
+  CONSTRAINT journal_pkey PRIMARY KEY (id),
+  CONSTRAINT journal_acteur_id_fkey FOREIGN KEY (acteur_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+CREATE INDEX journal_categorie_created_at_idx ON journal (categorie, created_at);
+CREATE INDEX journal_cote_idx ON journal (cote);
+CREATE INDEX journal_created_at_idx ON journal (created_at);
+
+-- ========== Journal en ajout seul ==========
+
+CREATE OR REPLACE FUNCTION journal_ajout_seul()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+  RAISE EXCEPTION &#x27;Le journal des opérations ne peut pas être modifié&#x27;;
+END;
+$function$;
+
+CREATE TRIGGER journal_ajout_seul BEFORE DELETE OR UPDATE ON journal FOR EACH ROW EXECUTE FUNCTION journal_ajout_seul();
+</code></pre>
+            <!-- /genere:sql -->
+          </details>
+        </section>
+
+        <section id="regenerer">
+          <h2 class="sec-title">Régénérer</h2>
+          <p class="sec-desc">
+            Après une migration ou un changement de règle, régénérez cette page plutôt que de
+            retoucher les fichiers produits. Il faut Python 3, Graphviz, psql, Node.js et un
+            Chromium pour Mermaid (celui de Playwright convient). Depuis la racine du dépôt, avec la
+            base de développement :
+          </p>
+          <pre class="commandes">
+docker compose exec db createdb -U pfe pfe_conception
+DATABASE_URL=postgresql://pfe:pfe@localhost:5432/pfe_conception npm run db:deploy -w apps/api
+PUPPETEER_EXECUTABLE_PATH=$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome | head -1) \
+  conception/outils/generer.sh postgresql://pfe:pfe@localhost:5432/pfe_conception</pre>
+          <div class="defile">
+            <table class="spec">
+              <thead>
+                <tr>
+                  <th scope="col">Pièce</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Produit</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Cas d'utilisation</td>
+                  <td class="ref">outils/cas.py</td>
+                  <td class="ref">diagrammes/cas-*.svg</td>
+                </tr>
+                <tr>
+                  <td>Séquences de connexion</td>
+                  <td class="ref">diagrammes/sequence-*.mmd</td>
+                  <td class="ref">diagrammes/sequence-*.svg</td>
+                </tr>
+                <tr>
+                  <td>Modèle conceptuel</td>
+                  <td class="ref">diagrammes/modele-conceptuel.dot</td>
+                  <td class="ref">diagrammes/modele-conceptuel.svg</td>
+                </tr>
+                <tr>
+                  <td>Modèle logique, script, dictionnaire</td>
+                  <td class="ref">la base migrée, outils/schema.py, outils/descriptions.py</td>
+                  <td class="ref">diagrammes/modele-logique.svg, sql/schema.sql, index.html</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

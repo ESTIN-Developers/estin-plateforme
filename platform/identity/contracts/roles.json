@@ -1,0 +1,86 @@
+{
+  "version": "0.1.0",
+  "roles": [
+    {
+      "code": "student",
+      "label": "Étudiant",
+      "description": "Personne inscrite à l’ESTIN : accès à ses propres données.",
+      "permissions": [
+        { "code": "identity:me:read", "scope": "self" },
+        { "code": "core-data:students:read", "scope": "self" },
+        { "code": "core-data:teachers:read", "scope": "all" },
+        { "code": "core-data:departments:read", "scope": "all" },
+        { "code": "core-data:promotions:read", "scope": "all" },
+        { "code": "core-data:academic-years:read", "scope": "all" },
+        { "code": "core-data:rooms:read", "scope": "all" },
+        { "code": "core-data:notifications:read", "scope": "self" },
+        { "code": "core-data:files:upload", "scope": "self" },
+        { "code": "core-data:files:read", "scope": "self" }
+      ]
+    },
+    {
+      "code": "teacher",
+      "label": "Enseignant",
+      "description": "Enseignant : lecture des étudiants et envoi de notifications.",
+      "permissions": [
+        { "code": "identity:me:read", "scope": "self" },
+        { "code": "core-data:students:read", "scope": "all" },
+        { "code": "core-data:teachers:read", "scope": "all" },
+        { "code": "core-data:departments:read", "scope": "all" },
+        { "code": "core-data:promotions:read", "scope": "all" },
+        { "code": "core-data:academic-years:read", "scope": "all" },
+        { "code": "core-data:rooms:read", "scope": "all" },
+        { "code": "core-data:notifications:read", "scope": "self" },
+        { "code": "core-data:notifications:send", "scope": "all" },
+        { "code": "core-data:files:upload", "scope": "self" },
+        { "code": "core-data:files:read", "scope": "self" }
+      ]
+    },
+    {
+      "code": "administration",
+      "label": "Administration",
+      "description": "Personnel administratif : gestion du référentiel et des comptes.",
+      "permissions": [
+        { "code": "identity:me:read", "scope": "self" },
+        { "code": "identity:role-assignments:read", "scope": "all" },
+        { "code": "identity:role-assignments:write", "scope": "all" },
+        { "code": "core-data:students:read", "scope": "all" },
+        { "code": "core-data:students:write", "scope": "all" },
+        { "code": "core-data:teachers:read", "scope": "all" },
+        { "code": "core-data:departments:read", "scope": "all" },
+        { "code": "core-data:promotions:read", "scope": "all" },
+        { "code": "core-data:academic-years:read", "scope": "all" },
+        { "code": "core-data:rooms:read", "scope": "all" },
+        { "code": "core-data:teachers:write", "scope": "all" },
+        { "code": "core-data:departments:write", "scope": "all" },
+        { "code": "core-data:promotions:write", "scope": "all" },
+        { "code": "core-data:academic-years:write", "scope": "all" },
+        { "code": "core-data:rooms:write", "scope": "all" },
+        { "code": "core-data:notifications:read", "scope": "self" },
+        { "code": "core-data:notifications:send", "scope": "all" },
+        { "code": "core-data:files:upload", "scope": "all" },
+        { "code": "core-data:files:read", "scope": "all" }
+      ]
+    },
+    {
+      "code": "department-head",
+      "label": "Chef de département",
+      "description": "Enseignant responsable d’un département : portée limitée à son département.",
+      "permissions": [
+        { "code": "identity:me:read", "scope": "self" },
+        { "code": "identity:role-assignments:read", "scope": "department" },
+        { "code": "core-data:students:read", "scope": "all" },
+        { "code": "core-data:teachers:read", "scope": "all" },
+        { "code": "core-data:departments:read", "scope": "all" },
+        { "code": "core-data:promotions:read", "scope": "all" },
+        { "code": "core-data:academic-years:read", "scope": "all" },
+        { "code": "core-data:rooms:read", "scope": "all" },
+        { "code": "core-data:promotions:write", "scope": "department" },
+        { "code": "core-data:notifications:read", "scope": "self" },
+        { "code": "core-data:notifications:send", "scope": "all" },
+        { "code": "core-data:files:upload", "scope": "self" },
+        { "code": "core-data:files:read", "scope": "department" }
+      ]
+    }
+  ]
+}

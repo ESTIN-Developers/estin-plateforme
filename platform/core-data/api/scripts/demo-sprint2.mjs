@@ -394,7 +394,7 @@ try {
       },
     });
 
-  const dryRun = await importCsv('?fileName=demo-import.csv');
+  const dryRun = await importCsv('?dryRun=true&fileName=demo-import.csv');
   check(
     dryRun.status === 200 &&
       dryRun.body.data?.dryRun === true &&

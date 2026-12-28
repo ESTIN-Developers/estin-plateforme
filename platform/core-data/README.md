@@ -39,6 +39,17 @@ Le Sprint 1 porte sur le remplacement de la maquette, à contrat inchangé (v0.2
 
 Détail d'exploitation : [api/README.md](api/README.md).
 
+## Livrables du Sprint 3 - lot 1 (2026-12-22)
+
+- [x] Contrat v1.0.0 final : 0 erreur / 0 avertissement, 30 tests de contrat
+- [x] Import CSV int?gr? (lot 2) : dry-run, application partielle et atomique, rapport relisible
+- [x] D?monstration rejou?e deux fois, dont l'import
+- [x] Preuves : `docs/preuves-sprint3.md` (146 tests API, import 1 000 lignes en 1,5 s)
+- [x] Notifications et fichiers retir?s du contrat (non livr?s)
+- [ ] Branchement dans l'h?te et Compose - P3 (issue #32) ; snippet, image et bloc Compose dans `docs/integration-p3.md`
+- [ ] Mesure des index sur un volume r?el (le jeu de d?monstration est trop petit)
+- [x] PR #20 et PR #23 fusionn?es dans `main` (22 d?c. 2026) ; liste de migrations ? jour (issue #10)
+
 ## Livrables du Sprint 2 — lot 1 (2026-12-14)
 
 - [x] Contrat **v1.0.0** additif : `POST`/`PATCH` étudiants, enseignants et salles (les 12 opérations de lecture restent inchangées)

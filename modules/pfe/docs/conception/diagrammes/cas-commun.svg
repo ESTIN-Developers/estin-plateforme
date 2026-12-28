@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="871pt" height="343pt"
+ viewBox="0.00 0.00 871.00 343.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 325)">
+<title>cas_commun</title>
+<g id="clust1" class="cluster">
+<title>cluster_systeme</title>
+<polygon fill="#ffffff" stroke="#6f6f6b" points="192.75,-8 192.75,-299 687.32,-299 687.32,-8 192.75,-8"/>
+<text xml:space="preserve" text-anchor="start" x="200.75" y="-283.65" font-family="Arial" font-weight="bold" font-size="13.00">Authentification et parties communes</text>
+</g>
+<g id="node1" class="node">
+<title>utilisateur</title>
+<g class="acteur"><circle cx="134.8" cy="-145.7" r="5.5" stroke="#171717" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M134.8,-140.3 V-124.7 M124.7,-134.8 H144.8 M126.5,-112.0 L134.8,-124.7 L143.0,-112.0" stroke="#171717" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>
+<text xml:space="preserve" text-anchor="start" x="107.75" y="-94.72" font-family="Arial" font-size="12.00" fill="#171717">Utilisateur</text>
+</g>
+<g id="node7" class="node">
+<title>connecter</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="297.71" cy="-214" rx="76.11" ry="24.23"/>
+<text xml:space="preserve" text-anchor="middle" x="297.71" y="-216.85" font-family="Arial" font-size="12.00" fill="#171717">Se connecter avec</text>
+<text xml:space="preserve" text-anchor="middle" x="297.71" y="-202.6" font-family="Arial" font-size="12.00" fill="#171717">son mot de passe</text>
+</g>
+<g id="edge4" class="edge">
+<title>utilisateur&#45;&gt;connecter</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M160.41,-153.88C169.62,-164.05 180.78,-174.58 192.75,-182 205.27,-189.76 219.81,-195.76 233.98,-200.36"/>
+</g>
+<g id="node10" class="node">
+<title>deconnecter</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="297.71" cy="-156" rx="55.72" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="297.71" y="-151.72" font-family="Arial" font-size="12.00" fill="#171717">Se déconnecter</text>
+</g>
+<g id="edge5" class="edge">
+<title>utilisateur&#45;&gt;deconnecter</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M163.42,-127.84C187.24,-132.88 222.11,-140.24 250.21,-146.18"/>
+</g>
+<g id="node11" class="node">
+<title>avis</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="297.71" cy="-104" rx="64.29" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="297.71" y="-99.72" font-family="Arial" font-size="12.00" fill="#171717">Consulter ses avis</text>
+</g>
+<g id="edge6" class="edge">
+<title>utilisateur&#45;&gt;avis</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M163.42,-118.91C183.73,-116.63 212.09,-113.46 237.42,-110.63"/>
+</g>
+<g id="node13" class="node">
+<title>telecharger</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="297.71" cy="-46" rx="90.96" ry="24.23"/>
+<text xml:space="preserve" text-anchor="middle" x="297.71" y="-48.85" font-family="Arial" font-size="12.00" fill="#171717">Télécharger une pièce</text>
+<text xml:space="preserve" text-anchor="middle" x="297.71" y="-34.6" font-family="Arial" font-size="12.00" fill="#171717">d&#39;un dossier</text>
+</g>
+<g id="edge7" class="edge">
+<title>utilisateur&#45;&gt;telecharger</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M163.67,-97.25C172.53,-90.31 182.65,-83.23 192.75,-78 204.4,-71.96 217.39,-66.84 230.13,-62.59"/>
+</g>
+<g id="node2" class="node">
+<title>etudiant</title>
+<g class="acteur"><circle cx="32.4" cy="-225.7" r="5.5" stroke="#171717" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M32.4,-220.3 V-204.7 M22.3,-214.8 H42.4 M24.2,-192.0 L32.4,-204.7 L40.6,-192.0" stroke="#171717" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>
+<text xml:space="preserve" text-anchor="start" x="10.25" y="-174.72" font-family="Arial" font-size="12.00" fill="#171717">Étudiant</text>
+</g>
+<g id="edge1" class="edge">
+<title>etudiant&#45;&gt;utilisateur</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M56.4,-183.65C67.89,-174.49 82.09,-163.17 95.18,-152.74"/>
+<polygon fill="none" stroke="#4f4f4c" stroke-width="1.1" points="97.75,-156.06 104.52,-145.3 92.52,-149.49 97.75,-156.06"/>
+</g>
+<g id="node3" class="node">
+<title>enseignant</title>
+<g class="acteur"><circle cx="32.4" cy="-145.7" r="5.5" stroke="#171717" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M32.4,-140.3 V-124.7 M22.3,-134.8 H42.4 M24.2,-112.0 L32.4,-124.7 L40.6,-112.0" stroke="#171717" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>
+<text xml:space="preserve" text-anchor="start" x="2" y="-94.72" font-family="Arial" font-size="12.00" fill="#171717">Enseignant</text>
+</g>
+<g id="edge2" class="edge">
+<title>enseignant&#45;&gt;utilisateur</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M64.58,-122C73.37,-122 83.07,-122 92.36,-122"/>
+<polygon fill="none" stroke="#4f4f4c" stroke-width="1.1" points="92.3,-126.2 104.3,-122 92.3,-117.8 92.3,-126.2"/>
+</g>
+<g id="node4" class="node">
+<title>scolarite</title>
+<g class="acteur"><circle cx="32.4" cy="-65.7" r="5.5" stroke="#171717" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M32.4,-60.3 V-44.7 M22.3,-54.8 H42.4 M24.2,-32.0 L32.4,-44.7 L40.6,-32.0" stroke="#171717" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>
+<text xml:space="preserve" text-anchor="start" x="8.75" y="-14.72" font-family="Arial" font-size="12.00" fill="#171717">Scolarité</text>
+</g>
+<g id="edge3" class="edge">
+<title>scolarite&#45;&gt;utilisateur</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M57.93,-61.57C69.15,-70.51 82.71,-81.32 95.24,-91.31"/>
+<polygon fill="none" stroke="#4f4f4c" stroke-width="1.1" points="92.6,-94.58 104.6,-98.77 97.84,-88.01 92.6,-94.58"/>
+</g>
+<g id="node5" class="node">
+<title>google</title>
+<polygon fill="#ebebe8" stroke="#6f6f6b" points="832.6,-259.32 718.57,-259.32 718.57,-216.68 832.6,-216.68 832.6,-259.32"/>
+<text xml:space="preserve" text-anchor="start" x="751.58" y="-246.5" font-family="Arial" font-size="10.00" fill="#4f4f4c">«système»</text>
+<text xml:space="preserve" text-anchor="start" x="756.08" y="-234.6" font-family="Arial" font-size="12.00" fill="#171717">Google</text>
+<text xml:space="preserve" text-anchor="start" x="727.21" y="-222.6" font-family="Arial" font-size="12.00" fill="#171717">(OpenID Connect)</text>
+</g>
+<g id="node6" class="node">
+<title>courriel</title>
+<polygon fill="#ebebe8" stroke="#6f6f6b" points="834.85,-195.32 716.32,-195.32 716.32,-152.68 834.85,-152.68 834.85,-195.32"/>
+<text xml:space="preserve" text-anchor="start" x="751.58" y="-182.5" font-family="Arial" font-size="10.00" fill="#4f4f4c">«système»</text>
+<text xml:space="preserve" text-anchor="start" x="724.96" y="-170.6" font-family="Arial" font-size="12.00" fill="#171717">Serveur de courriel</text>
+<text xml:space="preserve" text-anchor="start" x="754.96" y="-158.6" font-family="Arial" font-size="12.00" fill="#171717">(SMTP)</text>
+</g>
+<g id="node8" class="node">
+<title>cnx&#45;google</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="573.87" cy="-238" rx="55.96" ry="24.23"/>
+<text xml:space="preserve" text-anchor="middle" x="573.87" y="-240.85" font-family="Arial" font-size="12.00" fill="#171717">Se connecter</text>
+<text xml:space="preserve" text-anchor="middle" x="573.87" y="-226.6" font-family="Arial" font-size="12.00" fill="#171717">avec Google</text>
+</g>
+<g id="edge8" class="edge">
+<title>connecter&#45;&gt;cnx&#45;google</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" stroke-dasharray="5,2" d="M380.54,-221.16C425.13,-225.07 479.09,-229.79 518.49,-233.24"/>
+<polygon fill="#4f4f4c" stroke="#4f4f4c" stroke-width="1.1" points="372.8,-220.49 381.08,-217.6 375.45,-220.67 380.77,-221.13 380.77,-221.18 380.76,-221.23 375.44,-220.77 380.45,-224.77 372.8,-220.49"/>
+<text xml:space="preserve" text-anchor="middle" x="431.55" y="-229.46" font-family="Arial" font-size="10.50" fill="#4f4f4c">«extend»</text>
+</g>
+<g id="node9" class="node">
+<title>oubli</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="573.87" cy="-174" rx="72.4" ry="24.23"/>
+<text xml:space="preserve" text-anchor="middle" x="573.87" y="-176.85" font-family="Arial" font-size="12.00" fill="#171717">Réinitialiser</text>
+<text xml:space="preserve" text-anchor="middle" x="573.87" y="-162.6" font-family="Arial" font-size="12.00" fill="#171717">son mot de passe</text>
+</g>
+<g id="edge9" class="edge">
+<title>connecter&#45;&gt;oubli</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" stroke-dasharray="5,2" d="M376.71,-202.62C417.81,-196.62 467.68,-189.35 506.85,-183.63"/>
+<polygon fill="#4f4f4c" stroke="#4f4f4c" stroke-width="1.1" points="368.87,-203.76 376.26,-199.05 371.49,-203.33 376.78,-202.56 376.78,-202.61 376.79,-202.66 371.51,-203.43 377.3,-206.17 368.87,-203.76"/>
+<text xml:space="preserve" text-anchor="middle" x="431.55" y="-199.61" font-family="Arial" font-size="10.50" fill="#4f4f4c">«extend»</text>
+</g>
+<g id="edge13" class="edge">
+<title>cnx&#45;google&#45;&gt;google</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M630.24,-238C657.71,-238 690.83,-238 718.42,-238"/>
+</g>
+<g id="edge14" class="edge">
+<title>oubli&#45;&gt;courriel</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" d="M646.69,-174C669.39,-174 694.2,-174 715.87,-174"/>
+</g>
+<g id="node12" class="node">
+<title>lire</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="573.87" cy="-110" rx="68.16" ry="24.23"/>
+<text xml:space="preserve" text-anchor="middle" x="573.87" y="-112.85" font-family="Arial" font-size="12.00" fill="#171717">Marquer les avis</text>
+<text xml:space="preserve" text-anchor="middle" x="573.87" y="-98.6" font-family="Arial" font-size="12.00" fill="#171717">comme lus</text>
+</g>
+<g id="edge10" class="edge">
+<title>avis&#45;&gt;lire</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" stroke-dasharray="5,2" d="M371.57,-105.59C413.24,-106.51 465.14,-107.64 505.8,-108.53"/>
+<polygon fill="#4f4f4c" stroke="#4f4f4c" stroke-width="1.1" points="363.64,-105.42 371.72,-102 366.3,-105.43 371.64,-105.55 371.64,-105.6 371.64,-105.65 366.3,-105.53 371.56,-109.2 363.64,-105.42"/>
+<text xml:space="preserve" text-anchor="middle" x="431.55" y="-109.38" font-family="Arial" font-size="10.50" fill="#4f4f4c">«extend»</text>
+</g>
+<g id="node14" class="node">
+<title>session</title>
+<ellipse fill="#e4e9f5" stroke="#1d3f8f" cx="573.87" cy="-46" rx="99.45" ry="24.23"/>
+<text xml:space="preserve" text-anchor="middle" x="573.87" y="-48.85" font-family="Arial" font-size="12.00" fill="#171717">Vérifier la session</text>
+<text xml:space="preserve" text-anchor="middle" x="573.87" y="-34.6" font-family="Arial" font-size="12.00" fill="#171717">(12 h, 30 min d&#39;inactivité)</text>
+</g>
+<g id="edge11" class="edge">
+<title>avis&#45;&gt;session</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" stroke-dasharray="5,2" d="M349.96,-93.16C388.9,-84.92 443.3,-73.41 488.61,-63.83"/>
+<polygon fill="#4f4f4c" stroke="#4f4f4c" stroke-width="1.1" points="496.23,-62.21 489.15,-67.39 493.64,-62.81 488.42,-63.92 488.41,-63.87 488.4,-63.82 493.62,-62.71 487.66,-60.35 496.23,-62.21"/>
+<text xml:space="preserve" text-anchor="middle" x="431.55" y="-82.22" font-family="Arial" font-size="10.50" fill="#4f4f4c">«include»</text>
+</g>
+<g id="edge12" class="edge">
+<title>telecharger&#45;&gt;session</title>
+<path fill="none" stroke="#4f4f4c" stroke-width="1.1" stroke-dasharray="5,2" d="M388.86,-46C413.19,-46 439.75,-46 464.94,-46"/>
+<polygon fill="#4f4f4c" stroke="#4f4f4c" stroke-width="1.1" points="472.81,-46 464.81,-49.6 470.16,-46.05 464.81,-46.05 464.81,-46 464.81,-45.95 470.16,-45.95 464.81,-42.4 472.81,-46"/>
+<text xml:space="preserve" text-anchor="middle" x="431.55" y="-48.02" font-family="Arial" font-size="10.50" fill="#4f4f4c">«include»</text>
+</g>
+</g>
+</svg>

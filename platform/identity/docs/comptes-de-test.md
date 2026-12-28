@@ -38,6 +38,13 @@ qu'aux environnements de développement et de staging.
 | `tst-0001` | Compte Sans-Role (pas de fiche P2) | — | — | « fermé par défaut » : 403 partout |
 | `tst-0002` | Compte Desactive (pas de fiche P2) | `student` | — | **compte désactivé** : connexion refusée, message explicite |
 
+**Double authentification (A1-08)** : les comptes portant un rôle sensible (`administration` ou
+`department-head`) — `adm-0001`, `ens-0001`, `ens-0009`, `ens-0017` — sont soumis au TOTP
+obligatoire au prochain login navigateur (application d'authentification, pages Keycloak en
+français). Enrôlement au premier login ; pour réinitialiser, un administrateur supprime le
+credential OTP du compte dans la console Keycloak (ou on redémarre le conteneur de
+développement, qui réimporte le realm). Voir [A1-auth.md §10](A1-auth.md#10-double-authentification-totp-a1-08).
+
 **Adresse de connexion : `<identifiant>@estin.dz`** (ex. `etu-0083@estin.dz`, `adm-0001@estin.dz`).
 Depuis A1-01, seules les adresses `@estin.dz` sont acceptées. On n'invente pas d'adresse
 « prenom.nom@estin.dz » : elle pourrait appartenir à une vraie personne (loi 18-07). L'adresse
@@ -72,7 +79,9 @@ curl -s -X POST http://localhost:8080/realms/estin/protocol/openid-connect/token
 ```
 
 Le champ `access_token` s'utilise dans `Authorization: Bearer …`. Le client `estin-dev-cli` n'existe
-que pour le développement et les tests.
+que pour le développement et les tests. Depuis A1-08, il garde le mot de passe seul même pour un
+compte sensible déjà enrôlé en TOTP (flux `estin-dev-cli-direct-grant` dédié, développement et
+staging uniquement) ; dans un navigateur, ces comptes passent par l'OTP.
 
 Dans les **tests automatisés**, inutile de démarrer Keycloak : `@estin/identity-auth/testing`
 fabrique des jetons signés pour ces mêmes comptes (voir [le README du paquet](../auth/README.md)).

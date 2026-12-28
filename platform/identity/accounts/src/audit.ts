@@ -1,7 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 export type AccountAuditAction =
-  'account.created' | 'account.updated' | 'account.deactivated' | 'account.reactivated';
+  | 'account.created'
+  | 'account.updated'
+  | 'account.deactivated'
+  | 'account.reactivated'
+  | 'account.roles_replaced';
 
 /** Une action d'administration sur un compte : qui, quoi, quand (A1-02). */
 export interface AccountAuditEvent {

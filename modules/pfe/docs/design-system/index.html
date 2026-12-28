@@ -1,0 +1,2307 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sceau — Système de design de la plateforme PFE</title>
+    <link rel="icon" href="logos/pfe-icone.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Public+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* =========================================================
+   TOKENS
+   Direction : le bureau de la scolarité. Formulaires imprimés,
+   chemises cartonnées, planning affiché dans le couloir.
+   ========================================================= */
+      :root {
+        --font: 'Public Sans', 'Helvetica Neue', Arial, sans-serif;
+        --font-ref:
+          'Courier Prime', 'Courier New', monospace; /* uniquement pour les cotes PFE-AAAA-NNN */
+
+        /* Neutres — gris, pas crème */
+        --page: #f3f3f1;
+        --surface: #ffffff;
+        --raised: #ebebe8;
+        --rule: #d6d6d2; /* filets */
+        --rule-strong: #6f6f6b; /* bordure des champs */
+        --text: #171717;
+        --text-2: #4f4f4c;
+        --muted: #6b6b67;
+
+        /* Encre — l'unique accent */
+        --ink: #1d3f8f;
+        --ink-dark: #132b63;
+        --ink-tint: #e4e9f5;
+
+        /* Sens */
+        --ok: #1e6b3a;
+        --ok-tint: #e0efe4;
+        --warn: #7a4a00;
+        --warn-tint: #fbefd5;
+        --error: #b3261e;
+        --error-tint: #f9e3e1;
+        --focus: #ffd32a; /* surligneur jaune, comme sur un formulaire papier */
+
+        /* Matière — réservée aux deux moments */
+        --kraft: #e3cfa2;
+        --kraft-dark: #c9af78;
+
+        --r-1: 2px;
+        --r-2: 4px;
+        --shadow-sheet: 0 1px 2px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.08);
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      /* =========================================================
+   BASE
+   ========================================================= */
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        font-size: 16px;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--text);
+        font: 400 1rem/1.5 var(--font);
+        -webkit-font-smoothing: antialiased;
+        font-variant-numeric: tabular-nums;
+      }
+      h1,
+      h2,
+      h3,
+      h4 {
+        margin: 0;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+      p {
+        margin: 0;
+      }
+      a {
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        text-decoration-thickness: 1px;
+      }
+      a:hover {
+        color: var(--ink-dark);
+        text-decoration-thickness: 2px;
+      }
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 3px solid transparent;
+        background-color: var(--focus);
+        box-shadow:
+          0 -2px var(--focus),
+          0 4px var(--text);
+        color: var(--text);
+        text-decoration: none;
+      }
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible {
+        background: var(--surface);
+        box-shadow: inset 0 0 0 2px var(--text);
+        outline: 3px solid var(--focus);
+        outline-offset: 0;
+      }
+      .ref {
+        font-family: var(--font-ref);
+        font-size: 0.9375rem;
+        letter-spacing: 0;
+        color: var(--text);
+      }
+      .ico {
+        width: 18px;
+        height: 18px;
+        flex: none;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .t2 {
+        color: var(--text-2);
+      }
+      .small {
+        font-size: 0.875rem;
+      }
+
+      /* =========================================================
+   DOCUMENTATION LAYOUT
+   ========================================================= */
+      .doc {
+        display: grid;
+        grid-template-columns: 248px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+      .doc-nav {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: auto;
+        padding: 24px 16px 32px;
+        background: var(--surface);
+        border-right: 1px solid var(--rule);
+      }
+      .wordmark {
+        display: block;
+        padding: 0 8px 24px;
+        font-weight: 600;
+        font-size: 1.125rem;
+        color: var(--text);
+        text-decoration: none;
+      }
+      .wordmark span {
+        display: block;
+        font-weight: 400;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+      .doc-nav h2 {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--muted);
+        margin: 24px 8px 8px;
+      }
+      .doc-nav a.n {
+        display: flex;
+        align-items: center;
+        height: 32px;
+        padding: 0 8px;
+        margin-bottom: 2px;
+        color: var(--text);
+        text-decoration: none;
+        font-size: 0.9375rem;
+        border-left: 3px solid transparent;
+      }
+      .doc-nav a.n:hover {
+        background: var(--page);
+      }
+      main {
+        padding: 48px 48px 96px;
+        max-width: 1120px;
+      }
+      section {
+        padding-top: 48px;
+        margin-top: 48px;
+        border-top: 1px solid var(--rule);
+      }
+      section:first-of-type {
+        border: 0;
+        margin: 0;
+        padding: 0;
+      }
+      .page-title {
+        font-size: 2.25rem;
+        font-weight: 600;
+        line-height: 1.15;
+      }
+      .lead {
+        font-size: 1.1875rem;
+        line-height: 1.55;
+        color: var(--text-2);
+        max-width: 40em;
+        margin-top: 16px;
+      }
+      .sec-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+      .sec-desc {
+        color: var(--text-2);
+        max-width: 42em;
+        margin-bottom: 24px;
+      }
+      .sub-title {
+        font-size: 1rem;
+        font-weight: 600;
+        margin: 32px 0 12px;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 32px;
+      }
+
+      /* Principes : liste numérotée, pas de cartes */
+      .principles {
+        counter-reset: p;
+        list-style: none;
+        margin: 32px 0 0;
+        padding: 0;
+        max-width: 44em;
+      }
+      .principles li {
+        counter-increment: p;
+        display: grid;
+        grid-template-columns: 40px 1fr;
+        padding: 16px 0;
+        border-top: 1px solid var(--rule);
+      }
+      .principles li::before {
+        content: counter(p);
+        font-family: var(--font-ref);
+        color: var(--muted);
+      }
+      .principles b {
+        font-weight: 600;
+        display: block;
+        margin-bottom: 2px;
+      }
+
+      /* Tableaux de spécification (couleurs, typo) */
+      .spec {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--surface);
+        border: 1px solid var(--rule);
+      }
+      .spec th {
+        text-align: left;
+        font-weight: 600;
+        font-size: 0.875rem;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--rule-strong);
+      }
+      .spec td {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--rule);
+        vertical-align: middle;
+        font-size: 0.9375rem;
+      }
+      .spec tr:last-child td {
+        border-bottom: 0;
+      }
+      .swatch {
+        width: 40px;
+        height: 28px;
+        border: 1px solid rgba(0, 0, 0, 0.12);
+        border-radius: var(--r-1);
+      }
+      .hex {
+        font-family: var(--font-ref);
+        color: var(--text-2);
+      }
+
+      .do-dont {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        margin-top: 24px;
+      }
+      .do-dont div {
+        padding-top: 12px;
+        border-top: 4px solid var(--ok);
+        font-size: 0.9375rem;
+      }
+      .do-dont div.dont {
+        border-color: var(--error);
+      }
+      .do-dont b {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+
+      /* =========================================================
+   COMPONENTS
+   ========================================================= */
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        padding: 24px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+      }
+
+      /* Boutons — un vrai relief de 2px, comme une touche */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: var(--r-2);
+        font: 500 1rem var(--font);
+        cursor: pointer;
+        white-space: nowrap;
+        position: relative;
+        top: 0;
+        transition: background-color 140ms var(--ease);
+      }
+      .btn:active {
+        top: 2px;
+      }
+      .btn-primary {
+        background: var(--ink);
+        color: #fff;
+        box-shadow: 0 2px 0 var(--ink-dark);
+      }
+      .btn-primary:hover {
+        background: var(--ink-dark);
+      }
+      .btn-primary:active {
+        box-shadow: none;
+      }
+      .btn-secondary {
+        background: var(--raised);
+        color: var(--text);
+        box-shadow: 0 2px 0 #b9b9b4;
+      }
+      .btn-secondary:hover {
+        background: #dededa;
+      }
+      .btn-secondary:active {
+        box-shadow: none;
+      }
+      .btn-danger {
+        background: var(--error);
+        color: #fff;
+        box-shadow: 0 2px 0 #7d1a15;
+      }
+      .btn-danger:hover {
+        background: #951f18;
+      }
+      .btn-sm {
+        height: 32px;
+        padding: 0 12px;
+        font-size: 0.9375rem;
+      }
+      .btn[disabled] {
+        background: var(--raised);
+        color: var(--muted);
+        box-shadow: none;
+        cursor: not-allowed;
+        top: 0;
+      }
+      .link-btn {
+        background: none;
+        border: 0;
+        padding: 0;
+        font: 400 1rem var(--font);
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+      .link-btn.danger {
+        color: var(--error);
+      }
+
+      /* Statuts — le mot d'abord. Étiquette seulement si quelqu'un doit agir. */
+      .tag {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: var(--r-1);
+        font-size: 0.875rem;
+        font-weight: 500;
+        line-height: 1.5;
+        white-space: nowrap;
+      }
+      .tag-ink {
+        background: var(--ink-tint);
+        color: var(--ink-dark);
+      }
+      .tag-warn {
+        background: var(--warn-tint);
+        color: var(--warn);
+      }
+      .tag-error {
+        background: var(--error-tint);
+        color: var(--error);
+      }
+      .tag-grey {
+        background: var(--raised);
+        color: var(--text-2);
+      }
+      .state {
+        font-size: 0.9375rem;
+        color: var(--text);
+      } /* état acquis : texte simple */
+      .state-off {
+        font-size: 0.9375rem;
+        color: var(--muted);
+      } /* état clos ou impossible */
+
+      /* Champs */
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-bottom: 24px;
+        max-width: 36em;
+      }
+      .field:last-child {
+        margin-bottom: 0;
+      }
+      .field label,
+      .field legend {
+        font-weight: 600;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 0.9375rem;
+      }
+      .input,
+      .select,
+      .textarea {
+        font: 400 1rem var(--font);
+        color: var(--text);
+        background: var(--surface);
+        border: 1px solid var(--rule-strong);
+        border-radius: var(--r-1);
+        height: 40px;
+        padding: 0 12px;
+        width: 100%;
+        margin-top: 4px;
+      }
+      .textarea {
+        height: auto;
+        min-height: 104px;
+        padding: 8px 12px;
+        resize: vertical;
+      }
+      .input:disabled {
+        background: var(--raised);
+        color: var(--text-2);
+        border-color: var(--rule);
+      }
+      .input.w-sm {
+        max-width: 14em;
+      }
+      .field.has-error {
+        border-left: 4px solid var(--error);
+        padding-left: 16px;
+      }
+      .field.has-error .input {
+        border: 2px solid var(--error);
+      }
+      .err-msg {
+        color: var(--error);
+        font-weight: 600;
+        font-size: 0.9375rem;
+      }
+      .search {
+        display: flex;
+        max-width: 28em;
+      }
+      .search .input {
+        border-radius: var(--r-1) 0 0 var(--r-1);
+        margin: 0;
+      }
+      .search button {
+        height: 40px;
+        width: 44px;
+        border: 0;
+        background: var(--ink);
+        color: #fff;
+        border-radius: 0 var(--r-1) var(--r-1) 0;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+      }
+      .check {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        margin-top: 8px;
+      }
+      .check input {
+        width: 24px;
+        height: 24px;
+        margin: 0;
+        accent-color: var(--ink);
+      }
+
+      /* Résumé d'erreurs */
+      .error-summary {
+        border: 3px solid var(--error);
+        padding: 16px 20px;
+        background: var(--surface);
+        max-width: 36em;
+      }
+      .error-summary h3 {
+        font-size: 1.125rem;
+        margin-bottom: 8px;
+      }
+      .error-summary ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      .error-summary a {
+        color: var(--error);
+        font-weight: 500;
+      }
+
+      /* Bandeaux */
+      .banner {
+        border: 3px solid var(--ink);
+        background: var(--surface);
+        max-width: 40em;
+      }
+      .banner-h {
+        background: var(--ink);
+        color: #fff;
+        padding: 4px 16px 6px;
+        font-weight: 500;
+        font-size: 0.9375rem;
+      }
+      .banner-b {
+        padding: 16px;
+      }
+      .banner-b h3 {
+        font-size: 1.125rem;
+        margin-bottom: 4px;
+      }
+      .banner.ok {
+        border-color: var(--ok);
+      }
+      .banner.ok .banner-h {
+        background: var(--ok);
+      }
+      .warning {
+        display: grid;
+        grid-template-columns: 32px 1fr;
+        gap: 12px;
+        align-items: start;
+        max-width: 40em;
+        font-weight: 500;
+      }
+      .warning i {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--text);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font: 600 1.25rem/1 var(--font);
+        font-style: normal;
+      }
+      .inline-error {
+        border-left: 4px solid var(--error);
+        padding: 4px 0 4px 16px;
+        max-width: 40em;
+      }
+      .inline-error b {
+        color: var(--error);
+        font-weight: 600;
+        display: block;
+      }
+
+      /* Onglets — des intercalaires de classeur */
+      .tabs-list {
+        display: flex;
+        gap: 4px;
+        border-bottom: 1px solid var(--rule-strong);
+        padding: 0;
+        margin: 0;
+        list-style: none;
+      }
+      .tabs-list button {
+        font: 400 1rem var(--font);
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        background: var(--raised);
+        border: 0;
+        padding: 8px 20px;
+        margin-bottom: -1px;
+        cursor: pointer;
+        border-radius: var(--r-2) var(--r-2) 0 0;
+      }
+      .tabs-list button[aria-selected='true'] {
+        background: var(--surface);
+        color: var(--text);
+        text-decoration: none;
+        border: 1px solid var(--rule-strong);
+        border-bottom-color: var(--surface);
+        padding: 7px 19px 8px;
+      }
+      .tab-panel {
+        background: var(--surface);
+        border: 1px solid var(--rule-strong);
+        border-top: 0;
+        padding: 20px 24px;
+      }
+      .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 20px;
+        font-size: 0.9375rem;
+      }
+      .filters [aria-current] {
+        font-weight: 600;
+        color: var(--text);
+        text-decoration: none;
+      }
+
+      /* Catalogue des sujets — une liste, comme un registre */
+      .catalogue {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        background: var(--surface);
+        border: 1px solid var(--rule);
+      }
+      .catalogue li {
+        display: grid;
+        grid-template-columns: 132px minmax(0, 1fr) 160px;
+        gap: 24px;
+        padding: 20px 24px;
+        border-bottom: 1px solid var(--rule);
+      }
+      .catalogue li:last-child {
+        border-bottom: 0;
+      }
+      .catalogue h3 {
+        font-size: 1.125rem;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+      .catalogue h3 a {
+        color: var(--text);
+      }
+      .catalogue h3 a:hover {
+        color: var(--ink);
+      }
+      .catalogue .meta {
+        margin-top: 4px;
+        font-size: 0.9375rem;
+        color: var(--text-2);
+      }
+      .catalogue .side {
+        text-align: right;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+        font-size: 0.9375rem;
+      }
+      .catalogue li.closed h3 a {
+        color: var(--muted);
+      }
+
+      /* Parcours */
+      .steps {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        border-top: 4px solid var(--raised);
+      }
+      .steps li {
+        padding: 12px 12px 0 0;
+        font-size: 0.9375rem;
+        position: relative;
+      }
+      .steps li.done {
+        border-top: 4px solid var(--ink);
+        margin-top: -4px;
+      }
+      .steps li[aria-current] {
+        border-top: 4px solid var(--ink);
+        margin-top: -4px;
+      }
+      .steps li b {
+        display: block;
+        font-weight: 600;
+      }
+      .steps li .n {
+        font-family: var(--font-ref);
+        color: var(--muted);
+        margin-right: 6px;
+      }
+      .steps li:not(.done):not([aria-current]) b {
+        font-weight: 400;
+        color: var(--text-2);
+      }
+
+      /* ===== MOMENT 1 : la chemise du dossier ===== */
+      .folder {
+        position: relative;
+        max-width: 620px;
+        padding-top: 28px;
+      }
+      .folder-tab {
+        position: absolute;
+        top: 0;
+        left: 24px;
+        height: 32px;
+        padding: 0 16px;
+        background: var(--kraft);
+        border-radius: var(--r-2) var(--r-2) 0 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 0.875rem;
+        color: #3b3122;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      }
+      .folder-body {
+        background: var(--kraft);
+        border-radius: var(--r-2);
+        padding: 12px 12px 16px;
+        box-shadow:
+          0 1px 0 var(--kraft-dark),
+          0 2px 6px rgba(60, 45, 20, 0.18);
+        background-image: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.18),
+          rgba(255, 255, 255, 0) 40%
+        );
+      }
+      .folder-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 4px 8px 12px;
+        color: #3b3122;
+      }
+      .folder-head b {
+        font-weight: 600;
+        font-size: 1.0625rem;
+      }
+      .sheet {
+        background: var(--surface);
+        border-radius: var(--r-1);
+        box-shadow: 0 1px 1px rgba(60, 45, 20, 0.15);
+      }
+      .task-list {
+        list-style: none;
+        margin: 0;
+        padding: 0 20px;
+      }
+      .task-list li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      .task-list li:last-child {
+        border-bottom: 0;
+      }
+      .task-list .who {
+        display: block;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+
+      /* Dépôt de fichier */
+      .file-input {
+        font: 400 1rem var(--font);
+        margin-top: 8px;
+      }
+      .file-input::file-selector-button {
+        font: 500 1rem var(--font);
+        height: 40px;
+        padding: 0 16px;
+        margin-right: 16px;
+        border: 0;
+        border-radius: var(--r-2);
+        background: var(--raised);
+        box-shadow: 0 2px 0 #b9b9b4;
+        cursor: pointer;
+      }
+
+      /* ===== MOMENT 2 : le planning affiché ===== */
+      .board {
+        background: #d9d6cf;
+        padding: 40px 32px 32px;
+        border-radius: var(--r-2);
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+      }
+      .notice {
+        position: relative;
+        background: #ffffff;
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 28px 28px 24px;
+        box-shadow: var(--shadow-sheet);
+      }
+      .notice::before {
+        content: '';
+        position: absolute;
+        top: -10px;
+        left: 50%;
+        width: 18px;
+        height: 18px;
+        margin-left: -9px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #e4675e, #a8322a 70%);
+        box-shadow: 0 3px 4px rgba(0, 0, 0, 0.25);
+      }
+      .notice-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 16px;
+        padding-bottom: 12px;
+        border-bottom: 2px solid var(--text);
+      }
+      .notice-head h3 {
+        font-size: 1.25rem;
+        font-weight: 600;
+      }
+      .notice-head p {
+        font-size: 0.875rem;
+        color: var(--text-2);
+      }
+      .tt {
+        display: grid;
+        grid-template-columns: 56px repeat(3, minmax(0, 1fr));
+        grid-template-rows: 36px repeat(8, 40px);
+        margin-top: 16px;
+        font-size: 0.8125rem;
+      }
+      .tt .rh {
+        font-weight: 600;
+        font-size: 0.875rem;
+        padding: 8px 8px 0;
+        border-bottom: 1px solid var(--rule-strong);
+      }
+      .tt .time {
+        font-family: var(--font-ref);
+        color: var(--muted);
+        padding-top: 2px;
+        border-top: 1px solid var(--rule);
+      }
+      .tt .cell {
+        border-top: 1px solid var(--rule);
+        border-left: 1px solid var(--rule);
+      }
+      .tt .ev {
+        margin: 3px 4px;
+        padding: 6px 8px;
+        background: var(--ink-tint);
+        border-left: 3px solid var(--ink);
+        border-radius: var(--r-1);
+        line-height: 1.3;
+        overflow: hidden;
+        z-index: 1;
+      }
+      .tt .ev b {
+        font-weight: 600;
+        font-size: 0.875rem;
+        display: block;
+      }
+      .tt .ev .j {
+        font-family: var(--font-ref);
+        color: var(--text-2);
+      }
+      .tt .ev.done {
+        background: var(--raised);
+        border-left-color: var(--muted);
+        color: var(--text-2);
+      }
+      .tt .ev.conflict {
+        background: var(--error-tint);
+        border-left-color: var(--error);
+      }
+      .tt .ev.conflict .j em {
+        font-style: normal;
+        color: var(--error);
+        font-weight: 700;
+      }
+      .notice-foot {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 16px;
+        padding-top: 8px;
+        border-top: 1px solid var(--rule);
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+      .checks {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .checks li {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 8px 0;
+        font-size: 0.9375rem;
+      }
+      .checks li .ico {
+        margin-top: 2px;
+        color: var(--ok);
+      }
+      .checks li.ko {
+        color: var(--error);
+        font-weight: 500;
+      }
+      .checks li.ko .ico {
+        color: var(--error);
+      }
+
+      /* Tableau administratif */
+      .table-tools {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+      }
+      .table {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--surface);
+        font-size: 0.9375rem;
+      }
+      .table caption {
+        text-align: left;
+        font-weight: 600;
+        font-size: 1.125rem;
+        padding-bottom: 12px;
+      }
+      .table th {
+        text-align: left;
+        font-weight: 600;
+        padding: 10px 12px;
+        border-bottom: 2px solid var(--text);
+        white-space: nowrap;
+      }
+      .table td {
+        padding: 12px;
+        border-bottom: 1px solid var(--rule);
+        vertical-align: top;
+      }
+      .table td .ref {
+        display: block;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+      .table .num {
+        text-align: right;
+      }
+
+      /* Tableau de bord */
+      .figures {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        border: 1px solid var(--rule);
+        background: var(--surface);
+      }
+      .figure {
+        padding: 20px 24px;
+        border-right: 1px solid var(--rule);
+      }
+      .figure:last-child {
+        border-right: 0;
+      }
+      .figure .v {
+        font-size: 2rem;
+        font-weight: 500;
+        line-height: 1.1;
+        margin: 4px 0;
+      }
+      .figure .k {
+        font-size: 0.9375rem;
+        color: var(--text-2);
+      }
+      .figure .c {
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+      .dash {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        gap: 24px;
+        margin-top: 24px;
+      }
+      .bar {
+        display: flex;
+        height: 28px;
+        margin: 16px 0 12px;
+        border-radius: var(--r-1);
+        overflow: hidden;
+      }
+      .bar span {
+        display: block;
+        height: 100%;
+      }
+      .legend {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+        font-size: 0.9375rem;
+      }
+      .legend li {
+        display: grid;
+        grid-template-columns: 14px 1fr auto;
+        gap: 10px;
+        align-items: center;
+      }
+      .legend i {
+        width: 14px;
+        height: 14px;
+        border-radius: var(--r-1);
+      }
+      .pending-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .pending-list li {
+        padding: 12px 0;
+        border-bottom: 1px solid var(--rule);
+        font-size: 0.9375rem;
+      }
+      .pending-list li:last-child {
+        border-bottom: 0;
+      }
+
+      /* Coquille de l'application */
+      .app {
+        border: 1px solid var(--rule-strong);
+        background: var(--page);
+        overflow: hidden;
+      }
+      .app-header {
+        background: #0b3973;
+        color: #fff;
+        height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 24px;
+      } /* bleu PFE, la couleur de marque */
+      .app-header b {
+        font-weight: 600;
+      }
+      .app-header .who {
+        font-size: 0.875rem;
+        color: #d6dcec;
+      }
+      .app-header a {
+        color: #fff;
+      }
+      .app-body {
+        display: grid;
+        grid-template-columns: 240px minmax(0, 1fr);
+        min-height: 380px;
+      }
+      .app-nav {
+        background: var(--surface);
+        border-right: 1px solid var(--rule);
+        padding: 16px 12px;
+      }
+      .app-nav a {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        height: 36px;
+        padding: 0 12px;
+        margin-bottom: 2px;
+        color: var(--text);
+        text-decoration: none;
+        font-size: 0.9375rem;
+        border-left: 4px solid transparent;
+      }
+      .app-nav a:hover {
+        background: var(--page);
+      }
+      .app-nav a[aria-current='page'] {
+        border-left-color: var(--ink);
+        background: var(--page);
+        font-weight: 600;
+      }
+      .app-nav .count {
+        font-family: var(--font-ref);
+        font-size: 0.875rem;
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .app-main {
+        padding: 24px 32px;
+      }
+      .crumbs {
+        font-size: 0.875rem;
+        margin-bottom: 8px;
+      }
+      .crumbs a {
+        color: var(--text);
+      }
+      .applicants {
+        list-style: none;
+        margin: 16px 0 0;
+        padding: 0;
+        background: var(--surface);
+        border: 1px solid var(--rule);
+      }
+      .applicants li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 16px;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--rule);
+        align-items: center;
+      }
+      .applicants li:last-child {
+        border-bottom: 0;
+      }
+      .applicants q {
+        display: block;
+        color: var(--text-2);
+        font-size: 0.9375rem;
+        margin-top: 4px;
+        quotes: '« ' ' »';
+      }
+
+      /* Fenêtre de confirmation */
+      .dialog {
+        background: var(--surface);
+        border: 1px solid var(--rule-strong);
+        border-radius: var(--r-2);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        max-width: 520px;
+        padding: 24px;
+      }
+      .dialog h3 {
+        font-size: 1.25rem;
+        margin-bottom: 8px;
+      }
+
+      pre.tokens {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        padding: 20px 24px;
+        overflow: auto;
+        font: 400 0.875rem/1.7 var(--font-ref);
+        margin: 0;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+      @media (max-width: 960px) {
+        .doc {
+          grid-template-columns: 1fr;
+        }
+        .doc-nav {
+          position: static;
+          height: auto;
+        }
+        main {
+          padding: 32px 20px 64px;
+        }
+        .cols,
+        .dash,
+        .do-dont {
+          grid-template-columns: 1fr;
+        }
+        .figures {
+          grid-template-columns: 1fr 1fr;
+        }
+        .figure:nth-child(2) {
+          border-right: 0;
+        }
+        .catalogue li {
+          grid-template-columns: 1fr;
+        }
+        .catalogue .side {
+          align-items: flex-start;
+          text-align: left;
+        }
+        .steps {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          row-gap: 16px;
+        }
+        .app-body {
+          grid-template-columns: 1fr;
+        }
+        .board {
+          padding: 24px 12px;
+        }
+        .notice {
+          padding: 20px 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </symbol>
+    </svg>
+
+    <div class="doc">
+      <nav class="doc-nav" aria-label="Sommaire">
+        <a class="wordmark" href="#principes"
+          >Sceau<span>Système de design · plateforme PFE</span></a
+        >
+        <h2>Fondations</h2>
+        <a class="n" href="#principes">Principes</a><a class="n" href="#couleurs">Couleurs</a
+        ><a class="n" href="#typo">Typographie</a><a class="n" href="#mesures">Mesures</a>
+        <h2>Composants</h2>
+        <a class="n" href="#boutons">Boutons</a><a class="n" href="#statuts">Statuts</a
+        ><a class="n" href="#champs">Champs et erreurs</a><a class="n" href="#messages">Messages</a
+        ><a class="n" href="#onglets">Onglets et filtres</a>
+        <h2>Écrans du PFE</h2>
+        <a class="n" href="#sujets">Catalogue des sujets</a
+        ><a class="n" href="#parcours">Parcours</a><a class="n" href="#dossier">Dossier</a
+        ><a class="n" href="#depot">Dépôt de fichier</a
+        ><a class="n" href="#planning">Planning des soutenances</a
+        ><a class="n" href="#affectations">État des affectations</a
+        ><a class="n" href="#bord">Tableau de bord</a
+        ><a class="n" href="#coquille">Espace enseignant</a
+        ><a class="n" href="#confirmation">Confirmation</a>
+        <h2>Marque</h2>
+        <a class="n" href="identite.html">Identité visuelle</a>
+        <h2>Voir aussi</h2>
+        <a class="n" href="prototype/index.html">Prototype</a
+        ><a class="n" href="../conception/index.html">Conception</a>
+        <h2>Code</h2>
+        <a class="n" href="#tokens">Variables CSS</a>
+      </nav>
+
+      <main>
+        <!-- ================= PRINCIPES ================= -->
+        <section id="principes">
+          <h1 class="page-title">Sceau</h1>
+          <p class="lead">
+            Les règles visuelles de la plateforme qui suit chaque projet de fin d'études, de la
+            proposition du sujet au rapport de soutenance archivé. Elle s'adresse à
+            l'administration, aux enseignants et aux étudiants, et doit se lire comme un bon
+            formulaire de scolarité : sans effort et sans surprise.
+          </p>
+          <ol class="principles">
+            <li>
+              <div>
+                <b>Le texte fait le travail</b>Un statut est un mot. Une action est un lien ou un
+                bouton qui dit ce qu'il fait. La couleur sert seulement à signaler qu'il faut agir.
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>Dire ce qui manque, et à qui</b>Quand une étape est bloquée, l'écran nomme la
+                pièce manquante ou le conflit, et la personne qui peut le régler.
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>Une seule encre</b>Le bleu de stylo marque les liens et l'action principale. Le
+                reste de l'écran reste en noir, gris et blanc.
+              </div>
+            </li>
+            <li>
+              <div>
+                <b>Deux objets du bureau</b>La chemise cartonnée du dossier et le planning affiché
+                dans le couloir. Ce sont les seuls endroits qui reçoivent de la matière.
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <!-- ================= COULEURS ================= -->
+        <section id="couleurs">
+          <h2 class="sec-title">Couleurs</h2>
+          <p class="sec-desc">
+            Des gris neutres pour tout ce qu'on regarde pendant des heures. Le bleu encre couvre
+            quelques pour cent de l'écran. Tous les textes atteignent au moins 4,5:1 sur leur fond.
+          </p>
+          <table class="spec">
+            <thead>
+              <tr>
+                <th style="width: 64px"></th>
+                <th>Nom</th>
+                <th>Valeur</th>
+                <th>Usage</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><div class="swatch" style="background: var(--text)"></div></td>
+                <td>Texte</td>
+                <td class="hex">#171717</td>
+                <td>Texte principal, en-tête de l'application</td>
+              </tr>
+              <tr>
+                <td><div class="swatch" style="background: var(--text-2)"></div></td>
+                <td>Texte 2</td>
+                <td class="hex">#4F4F4C</td>
+                <td>Descriptions, texte secondaire</td>
+              </tr>
+              <tr>
+                <td><div class="swatch" style="background: var(--muted)"></div></td>
+                <td>Discret</td>
+                <td class="hex">#6B6B67</td>
+                <td>Dates, auteurs, aides de saisie</td>
+              </tr>
+              <tr>
+                <td><div class="swatch" style="background: var(--rule)"></div></td>
+                <td>Filet</td>
+                <td class="hex">#D6D6D2 · #6F6F6B</td>
+                <td>Séparateurs · bordure des champs</td>
+              </tr>
+              <tr>
+                <td><div class="swatch" style="background: var(--raised)"></div></td>
+                <td>Relief</td>
+                <td class="hex">#EBEBE8</td>
+                <td>Bouton secondaire, onglet inactif, champ désactivé</td>
+              </tr>
+              <tr>
+                <td><div class="swatch" style="background: var(--page)"></div></td>
+                <td>Page</td>
+                <td class="hex">#F3F3F1</td>
+                <td>Fond de l'application</td>
+              </tr>
+              <tr>
+                <td><div class="swatch" style="background: var(--ink)"></div></td>
+                <td>Encre</td>
+                <td class="hex">#1D3F8F · #132B63</td>
+                <td>Liens, bouton principal, élément courant</td>
+              </tr>
+              <tr>
+                <td><div class="swatch" style="background: var(--focus)"></div></td>
+                <td>Surligneur</td>
+                <td class="hex">#FFD32A</td>
+                <td>Focus clavier uniquement</td>
+              </tr>
+              <tr>
+                <td><div class="swatch" style="background: var(--ok)"></div></td>
+                <td>Acquis</td>
+                <td class="hex">#1E6B3A</td>
+                <td>Confirmation après une action</td>
+              </tr>
+              <tr>
+                <td>
+                  <div
+                    class="swatch"
+                    style="background: var(--warn-tint); border-color: var(--warn)"
+                  ></div>
+                </td>
+                <td>En attente</td>
+                <td class="hex">#7A4A00 sur #FBEFD5</td>
+                <td>Quelqu'un doit agir, sans urgence</td>
+              </tr>
+              <tr>
+                <td><div class="swatch" style="background: var(--error)"></div></td>
+                <td>Erreur</td>
+                <td class="hex">#B3261E</td>
+                <td>Pièce manquante, conflit, saisie invalide</td>
+              </tr>
+              <tr>
+                <td><div class="swatch" style="background: var(--kraft)"></div></td>
+                <td>Kraft</td>
+                <td class="hex">#E3CFA2</td>
+                <td>Uniquement la chemise du dossier</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- ================= TYPO ================= -->
+        <section id="typo">
+          <h2 class="sec-title">Typographie</h2>
+          <p class="sec-desc">
+            Public Sans, dessinée pour les services publics : neutre, lisible, sans effet. Courier
+            Prime, une police de machine à écrire, sert à une seule chose, la cote du dossier. La
+            hiérarchie vient de la taille, pas de la graisse.
+          </p>
+          <table class="spec">
+            <thead>
+              <tr>
+                <th style="width: 200px">Rôle</th>
+                <th>Exemple</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="t2 small">Titre de page<br />36 / 1,15 · 600</td>
+                <td style="font-size: 2.25rem; font-weight: 600; line-height: 1.15">
+                  Soutenances de juin
+                </td>
+              </tr>
+              <tr>
+                <td class="t2 small">Titre de section<br />24 / 1,2 · 600</td>
+                <td style="font-size: 1.5rem; font-weight: 600">Dossier d'Amina Cherif</td>
+              </tr>
+              <tr>
+                <td class="t2 small">Titre d'élément<br />18 / 1,35 · 600</td>
+                <td style="font-size: 1.125rem; font-weight: 600">
+                  Détection d'anomalies dans les transactions bancaires
+                </td>
+              </tr>
+              <tr>
+                <td class="t2 small">Introduction<br />19 / 1,55 · 400</td>
+                <td style="font-size: 1.1875rem; color: var(--text-2)">
+                  Les sujets validés sont ouverts aux candidatures jusqu'au 15 mars
+                </td>
+              </tr>
+              <tr>
+                <td class="t2 small">Texte<br />16 / 1,5 · 400</td>
+                <td>
+                  L'étudiant dépose la version finale de son mémoire et le rapport de plagiat. La
+                  soutenance peut ensuite être programmée.
+                </td>
+              </tr>
+              <tr>
+                <td class="t2 small">Méta<br />14 · 400</td>
+                <td class="small muted">Déposé le 2 juin 2026 à 14:32 par Pr Benali</td>
+              </tr>
+              <tr>
+                <td class="t2 small">Cote<br />Courier Prime 15</td>
+                <td><span class="ref">PFE-2026-042</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- ================= MESURES ================= -->
+        <section id="mesures">
+          <h2 class="sec-title">Mesures</h2>
+          <p class="sec-desc">
+            Grille de 4 px. Angles de 2 et 4 px, comme du papier découpé. Pas d'ombre sur
+            l'interface, seulement des filets. Les ombres existent pour les objets posés, la chemise
+            et l'affiche.
+          </p>
+          <table class="spec">
+            <thead>
+              <tr>
+                <th>Mesure</th>
+                <th>Valeur</th>
+                <th>Usage</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Espacements</td>
+                <td class="hex">4 8 12 16 20 24 32 48 64</td>
+                <td>8 dans un groupe, 24 entre groupes, 48 entre sections</td>
+              </tr>
+              <tr>
+                <td>Hauteurs</td>
+                <td class="hex">32 · 36 · 40</td>
+                <td>Petit bouton · ligne de menu · bouton et champ</td>
+              </tr>
+              <tr>
+                <td>Angles</td>
+                <td class="hex">2 · 4</td>
+                <td>Champs et étiquettes · boutons, onglets, chemise</td>
+              </tr>
+              <tr>
+                <td>Mouvement</td>
+                <td class="hex">140 ms · cubic-bezier(.22,1,.36,1)</td>
+                <td>Changement de fond au survol. Le bouton s'enfonce de 2 px au clic.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- ================= BOUTONS ================= -->
+        <section id="boutons">
+          <h2 class="sec-title">Boutons</h2>
+          <p class="sec-desc">
+            Un bouton principal par écran. Le libellé commence par un verbe et dit le résultat. Les
+            actions secondaires d'une ligne de tableau sont des liens.
+          </p>
+          <div class="panel">
+            <div class="row">
+              <button class="btn btn-primary">Valider le sujet</button>
+              <button class="btn btn-secondary">Demander des modifications</button>
+              <button class="link-btn danger">Refuser le sujet</button>
+            </div>
+            <div class="row" style="margin-top: 24px">
+              <button class="btn btn-primary btn-sm">Candidater</button>
+              <button class="btn btn-secondary btn-sm">Exporter en PDF</button>
+              <button class="btn btn-primary" disabled aria-describedby="why">
+                Programmer la soutenance
+              </button>
+              <span id="why" class="small muted">Rapport de plagiat manquant</span>
+            </div>
+          </div>
+          <div class="do-dont">
+            <div><b>À faire</b>Un bouton désactivé a toujours sa raison écrite à côté.</div>
+            <div class="dont">
+              <b>À éviter</b>Un bouton rouge plein pour « Refuser » sur un écran où l'action normale
+              est de valider.
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= STATUTS ================= -->
+        <section id="statuts">
+          <h2 class="sec-title">Statuts</h2>
+          <p class="sec-desc">
+            Le mot suffit. Un état acquis s'écrit en texte simple. Une étiquette colorée n'apparaît
+            que lorsque quelqu'un doit faire quelque chose : bleu si c'est en cours chez
+            l'administration, ocre si l'on attend une personne, rouge si c'est bloqué.
+          </p>
+          <table class="spec">
+            <thead>
+              <tr>
+                <th>Objet</th>
+                <th>Statuts</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Sujet</td>
+                <td>
+                  <div class="row">
+                    <span class="tag tag-grey">Brouillon</span
+                    ><span class="tag tag-ink">Soumis</span
+                    ><span class="tag tag-ink">En vérification</span
+                    ><span class="tag tag-warn">À modifier</span><span class="state">Validé</span
+                    ><span class="tag tag-error">Refusé</span><span class="state-off">Clôturé</span>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td>Candidature</td>
+                <td>
+                  <div class="row">
+                    <span class="tag tag-warn">En attente</span><span class="state">Acceptée</span
+                    ><span class="state-off">Refusée</span><span class="state-off">Retirée</span>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td>Affectation</td>
+                <td>
+                  <div class="row">
+                    <span class="state">Affecté</span><span class="tag tag-warn">En attente</span
+                    ><span class="tag tag-error">Sans sujet</span>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td>Pièce du dossier</td>
+                <td>
+                  <div class="row">
+                    <span class="state">Déposée</span><span class="tag tag-error">Manquante</span
+                    ><span class="state-off">Pas encore possible</span>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td>Soutenance</td>
+                <td>
+                  <div class="row">
+                    <span class="tag tag-ink">Programmée</span><span class="state">Réalisée</span
+                    ><span class="state">Rapport déposé</span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- ================= CHAMPS ================= -->
+        <section id="champs">
+          <h2 class="sec-title">Champs et erreurs</h2>
+          <p class="sec-desc">
+            Le libellé au-dessus, l'aide en dessous. Après envoi, les erreurs sont listées en haut
+            du formulaire avec un lien vers chaque champ, puis répétées à côté du champ.
+          </p>
+          <div class="cols">
+            <div class="panel">
+              <div class="field">
+                <label for="f-t">Titre du sujet</label
+                ><span class="hint" id="f-t-h">120 caractères au maximum</span
+                ><input
+                  id="f-t"
+                  class="input"
+                  aria-describedby="f-t-h"
+                  value="Détection d'anomalies dans les transactions bancaires"
+                />
+              </div>
+              <div class="field">
+                <label for="f-p">Problématique</label
+                ><span class="hint" id="f-p-h"
+                  >Le problème que l'étudiant devra résoudre, en quelques phrases</span
+                ><textarea id="f-p" class="textarea" aria-describedby="f-p-h"></textarea>
+              </div>
+              <div class="field">
+                <label for="f-n">Nombre d'étudiants</label
+                ><select id="f-n" class="select input w-sm">
+                  <option>1 étudiant</option>
+                  <option>2 étudiants</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f-e">Encadrant</label
+                ><span class="hint">Repris de la base de l'établissement</span
+                ><input id="f-e" class="input" value="Pr Karim Benali" disabled />
+              </div>
+            </div>
+            <div>
+              <div class="error-summary" role="alert" tabindex="-1">
+                <h3>Il y a un problème</h3>
+                <ul>
+                  <li><a href="#f-m">Saisissez les 12 chiffres du matricule</a></li>
+                </ul>
+              </div>
+              <div class="panel" style="margin-top: 24px">
+                <div class="field has-error">
+                  <label for="f-m">Matricule</label
+                  ><span class="hint">Il figure sur votre carte d'étudiant</span
+                  ><span class="err-msg" id="f-m-e"
+                    >Erreur : saisissez les 12 chiffres du matricule</span
+                  ><input
+                    id="f-m"
+                    class="input w-sm ref"
+                    value="20213104"
+                    aria-invalid="true"
+                    aria-describedby="f-m-e"
+                  />
+                </div>
+                <div class="field">
+                  <label for="f-s">Rechercher un sujet</label>
+                  <div class="search">
+                    <input
+                      id="f-s"
+                      class="input"
+                      placeholder="Titre, technologie ou enseignant"
+                    /><button aria-label="Rechercher">
+                      <svg class="ico"><use href="#i-search" /></svg>
+                    </button>
+                  </div>
+                </div>
+                <fieldset class="field" style="border: 0; padding: 0; margin-top: 24px">
+                  <legend>Notifications</legend>
+                  <label class="check"
+                    ><input type="checkbox" checked />
+                    <span>M'écrire quand une pièce est attendue</span></label
+                  >
+                </fieldset>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= MESSAGES ================= -->
+        <section id="messages">
+          <h2 class="sec-title">Messages</h2>
+          <p class="sec-desc">
+            Trois formes seulement. Un bandeau pour une information qui concerne toute la page, un
+            avertissement pour une conséquence à connaître, une erreur en ligne là où se trouve le
+            problème.
+          </p>
+          <div style="display: grid; gap: 24px">
+            <div class="banner" role="region" aria-labelledby="b1">
+              <div class="banner-h" id="b1">Important</div>
+              <div class="banner-b">
+                <h3>Les candidatures ferment le 15 mars à 23:59</h3>
+                <p>
+                  Vous pouvez candidater à trois sujets au maximum.
+                  <a href="#sujets">Voir les sujets ouverts</a>
+                </p>
+              </div>
+            </div>
+            <div class="banner ok" role="status">
+              <div class="banner-h">Enregistré</div>
+              <div class="banner-b">
+                <h3>Amina Cherif est affectée à votre sujet</h3>
+                <p>Elle a reçu un courriel. Il reste 1 place sur ce sujet.</p>
+              </div>
+            </div>
+            <div class="warning">
+              <i aria-hidden="true">!</i>
+              <p>Une fois le sujet refusé, l'enseignant ne pourra pas le soumettre à nouveau.</p>
+            </div>
+            <div class="inline-error">
+              <b>Conflit d'horaire</b>Dr Aït siège déjà au jury de la soutenance
+              <span class="ref">PFE-2026-017</span>, le 18 juin de 10:00 à 11:00 en salle B14.
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= ONGLETS ================= -->
+        <section id="onglets">
+          <h2 class="sec-title">Onglets et filtres</h2>
+          <p class="sec-desc">
+            Les onglets ressemblent aux intercalaires d'un classeur. Les filtres sont des liens
+            suivis de leur nombre.
+          </p>
+          <ul class="tabs-list" role="tablist">
+            <li><button role="tab" aria-selected="true">Candidatures</button></li>
+            <li><button role="tab" aria-selected="false">Étudiants affectés</button></li>
+            <li><button role="tab" aria-selected="false">Mes sujets</button></li>
+          </ul>
+          <div class="tab-panel" role="tabpanel">
+            <nav class="filters" aria-label="Filtrer les candidatures">
+              <a aria-current="true">Toutes (24)</a><a href="#onglets">En attente (14)</a
+              ><a href="#onglets">Acceptées (6)</a><a href="#onglets">Refusées (4)</a>
+            </nav>
+          </div>
+        </section>
+
+        <!-- ================= CATALOGUE ================= -->
+        <section id="sujets">
+          <h2 class="sec-title">Catalogue des sujets</h2>
+          <p class="sec-desc">
+            Une liste à lire de haut en bas, comme un registre. La cote à gauche, le sujet au
+            centre, les places et l'action à droite. Les places restantes se voient avant de
+            cliquer.
+          </p>
+          <ul class="catalogue">
+            <li>
+              <span class="ref">PFE-2026-042</span>
+              <div>
+                <h3>
+                  <a href="#sujets"
+                    >Détection d'anomalies dans les transactions bancaires par apprentissage
+                    profond</a
+                  >
+                </h3>
+                <p class="meta">
+                  Pr Karim Benali · Intelligence artificielle · Python, PyTorch, Kafka
+                </p>
+              </div>
+              <div class="side">
+                <span>1 place sur 2</span><button class="btn btn-primary btn-sm">Candidater</button>
+              </div>
+            </li>
+            <li>
+              <span class="ref">PFE-2026-051</span>
+              <div>
+                <h3>
+                  <a href="#sujets">Suivi de la consommation électrique des bâtiments de l'école</a>
+                </h3>
+                <p class="meta">Dr Samira Haddad · Systèmes embarqués · ESP32, MQTT, React</p>
+              </div>
+              <div class="side">
+                <span class="tag tag-warn">Candidature en attente</span
+                ><button class="link-btn">Retirer ma candidature</button>
+              </div>
+            </li>
+            <li class="closed">
+              <span class="ref muted">PFE-2026-008</span>
+              <div>
+                <h3><a href="#sujets">Ordonnancement de tâches sur une grappe Kubernetes</a></h3>
+                <p class="meta">Dr Mourad Aït · Systèmes distribués · Go, Kubernetes</p>
+              </div>
+              <div class="side"><span class="state-off">Complet</span></div>
+            </li>
+          </ul>
+        </section>
+
+        <!-- ================= PARCOURS ================= -->
+        <section id="parcours">
+          <h2 class="sec-title">Parcours</h2>
+          <p class="sec-desc">
+            En tête du dossier de chaque étudiant. Le trait d'encre avance avec le projet.
+          </p>
+          <ol class="steps" aria-label="Avancement du PFE">
+            <li class="done">
+              <span class="n">1</span><b>Sujet validé</b><span class="small muted">12 février</span>
+            </li>
+            <li class="done">
+              <span class="n">2</span><b>Candidature</b><span class="small muted">Acceptée</span>
+            </li>
+            <li class="done">
+              <span class="n">3</span><b>Affectation</b><span class="small muted">3 mars</span>
+            </li>
+            <li aria-current="step">
+              <span class="n">4</span><b>Dossier</b><span class="small muted">2 pièces sur 3</span>
+            </li>
+            <li>
+              <span class="n">5</span><b>Soutenance</b><span class="small muted">À programmer</span>
+            </li>
+            <li><span class="n">6</span><b>Rapport</b></li>
+          </ol>
+        </section>
+
+        <!-- ================= DOSSIER (moment) ================= -->
+        <section id="dossier">
+          <h2 class="sec-title">Dossier</h2>
+          <p class="sec-desc">
+            La chemise cartonnée, avec sa cote tapée à la machine. À l'intérieur, la liste des trois
+            pièces obligatoires : le nom de la pièce, qui la dépose, et son état. La soutenance ne
+            se programme que lorsque les trois sont déposées.
+          </p>
+          <div class="cols" style="align-items: start">
+            <div class="folder">
+              <div class="folder-tab"><span class="ref">PFE-2026-042</span></div>
+              <div class="folder-body">
+                <div class="folder-head">
+                  <b>Amina Cherif</b><span class="small">3CS · SIL · 2025-2026</span>
+                </div>
+                <div class="sheet">
+                  <ul class="task-list">
+                    <li>
+                      <div>
+                        <a href="#dossier">Autorisation de soutenance</a
+                        ><span class="who">Pr Benali · 28 mai</span>
+                      </div>
+                      <span class="state">Déposée</span>
+                    </li>
+                    <li>
+                      <div>
+                        <a href="#dossier">Mémoire final</a
+                        ><span class="who">Amina Cherif · 2 juin · version 2</span>
+                      </div>
+                      <span class="state">Déposé</span>
+                    </li>
+                    <li>
+                      <div>
+                        <a href="#dossier">Rapport de plagiat</a
+                        ><span class="who">À déposer par Amina Cherif</span>
+                      </div>
+                      <span class="tag tag-error">Manquant</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div style="padding-top: 28px">
+              <p style="font-weight: 600">2 pièces sur 3</p>
+              <p class="t2" style="margin: 4px 0 16px">
+                La soutenance pourra être programmée quand Amina Cherif aura déposé le rapport de
+                plagiat.
+              </p>
+              <div class="row">
+                <button class="btn btn-primary" disabled>Programmer la soutenance</button
+                ><button class="link-btn">Envoyer un rappel</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= DÉPÔT ================= -->
+        <section id="depot">
+          <h2 class="sec-title">Dépôt de fichier</h2>
+          <p class="sec-desc">
+            Le format et la taille sont écrits avant le dépôt. Les versions précédentes restent
+            consultables.
+          </p>
+          <div class="cols">
+            <div class="panel">
+              <div class="field">
+                <label for="f-file">Mémoire final</label
+                ><span class="hint"
+                  >PDF, 20 Mo au maximum. Il remplacera la version déposée le 2 juin.</span
+                ><input id="f-file" type="file" class="file-input" accept="application/pdf" />
+              </div>
+              <div class="field has-error" style="margin-top: 24px">
+                <label for="f-file2">Rapport de plagiat</label
+                ><span class="err-msg">Erreur : le fichier doit être un PDF</span
+                ><input id="f-file2" type="file" class="file-input" />
+              </div>
+            </div>
+            <table class="table">
+              <caption>
+                Versions du mémoire
+              </caption>
+              <thead>
+                <tr>
+                  <th>Fichier</th>
+                  <th>Déposé le</th>
+                  <th class="num">Taille</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <a href="#depot">memoire_cherif_v2.pdf</a
+                    ><span class="ref">Version en vigueur</span>
+                  </td>
+                  <td>2 juin 2026</td>
+                  <td class="num">4,8 Mo</td>
+                </tr>
+                <tr>
+                  <td>
+                    <a href="#depot">memoire_cherif_v1.pdf</a><span class="ref">Remplacée</span>
+                  </td>
+                  <td>30 mai 2026</td>
+                  <td class="num">4,6 Mo</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ================= PLANNING (moment) ================= -->
+        <section id="planning">
+          <h2 class="sec-title">Planning des soutenances</h2>
+          <p class="sec-desc">
+            La feuille qu'on afficherait dans le couloir, une journée, une colonne par salle. Chaque
+            soutenance indique l'étudiant et les initiales du jury, le président en premier. Un
+            conflit apparaît sur la feuille même, avant toute confirmation.
+          </p>
+          <div class="board">
+            <div class="notice">
+              <div class="notice-head">
+                <div>
+                  <h3>Soutenances · jeudi 18 juin 2026</h3>
+                  <p>Département informatique · 3CS</p>
+                </div>
+                <p class="ref">Affiché le 10 juin</p>
+              </div>
+              <div class="tt" role="table" aria-label="Planning du 18 juin">
+                <div></div>
+                <div class="rh" role="columnheader">Salle B12</div>
+                <div class="rh" role="columnheader">Salle B14</div>
+                <div class="rh" role="columnheader">Amphi C</div>
+                <!-- grille horaire -->
+                <div class="time" style="grid-row: 2">08:30</div>
+                <div class="time" style="grid-row: 3">09:00</div>
+                <div class="time" style="grid-row: 4">09:30</div>
+                <div class="time" style="grid-row: 5">10:00</div>
+                <div class="time" style="grid-row: 6">10:30</div>
+                <div class="time" style="grid-row: 7">11:00</div>
+                <div class="time" style="grid-row: 8">11:30</div>
+                <div class="time" style="grid-row: 9">12:00</div>
+                <div class="cell" style="grid-column: 2; grid-row: 2/10"></div>
+                <div class="cell" style="grid-column: 3; grid-row: 2/10"></div>
+                <div class="cell" style="grid-column: 4; grid-row: 2/10"></div>
+                <!-- soutenances -->
+                <div class="ev done" style="grid-column: 2; grid-row: 2/4">
+                  <b>Rania Saadi</b><span class="j">HD · MA · KB</span>
+                </div>
+                <div class="ev" style="grid-column: 2; grid-row: 6/8">
+                  <b>Amina Cherif</b><span class="j">HD · MA · KB</span>
+                </div>
+                <div class="ev" style="grid-column: 3; grid-row: 3/5">
+                  <b>Yacine Mebarki</b><span class="j">KB · NL · SH</span>
+                </div>
+                <div class="ev conflict" style="grid-column: 3; grid-row: 5/7">
+                  <b>Lina Bouzid</b><span class="j">NL · <em>MA</em> · FT</span>
+                </div>
+                <div class="ev" style="grid-column: 4; grid-row: 4/6">
+                  <b>Walid Ferhat</b><span class="j">FT · SH · NL</span>
+                </div>
+                <div class="ev" style="grid-column: 4; grid-row: 7/9">
+                  <b>Sara Kaci</b><span class="j">SH · FT · HD</span>
+                </div>
+              </div>
+              <div class="notice-foot">
+                <span>Jury : président · examinateur · encadrant</span
+                ><span>Scolarité, bureau 104</span>
+              </div>
+            </div>
+          </div>
+          <div class="cols" style="margin-top: 32px">
+            <div>
+              <h3 class="sub-title" style="margin-top: 0">
+                Vérifications pour Lina Bouzid, 10:00 en B14
+              </h3>
+              <ul class="checks">
+                <li>
+                  <svg class="ico"><use href="#i-check" /></svg>Salle B14 libre de 10:00 à 11:00
+                </li>
+                <li>
+                  <svg class="ico"><use href="#i-check" /></svg>Les 3 pièces du dossier sont
+                  déposées
+                </li>
+                <li>
+                  <svg class="ico"><use href="#i-check" /></svg>Jury de 3 enseignants avec un
+                  président
+                </li>
+                <li class="ko">
+                  <svg class="ico"><use href="#i-x" /></svg>Dr Mourad Aït siège en B12 de 10:30 à
+                  11:30
+                </li>
+              </ul>
+            </div>
+            <div style="align-self: end">
+              <div class="row">
+                <button class="btn btn-primary" disabled>Confirmer la soutenance</button
+                ><button class="btn btn-secondary">Changer l'examinateur</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= AFFECTATIONS ================= -->
+        <section id="affectations">
+          <h2 class="sec-title">État des affectations</h2>
+          <p class="sec-desc">
+            Le tableau administratif. Filets fins, en-tête souligné d'un trait noir, cote sous le
+            nom. Exportable en PDF et Excel tel qu'affiché.
+          </p>
+          <div class="table-tools">
+            <div class="row" style="align-items: flex-end; gap: 16px">
+              <div class="field" style="margin: 0; width: 260px">
+                <label for="f-q" class="small">Étudiant</label>
+                <div class="search">
+                  <input id="f-q" class="input" placeholder="Nom ou matricule" /><button
+                    aria-label="Rechercher"
+                  >
+                    <svg class="ico"><use href="#i-search" /></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="field" style="margin: 0">
+                <label for="f-sp" class="small">Spécialité</label
+                ><select id="f-sp" class="select input" style="width: 180px">
+                  <option>Toutes</option>
+                  <option>3CS · SIL</option>
+                  <option>3CS · SIQ</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <button class="btn btn-secondary btn-sm">Exporter en PDF</button
+              ><button class="btn btn-secondary btn-sm">Exporter en Excel</button>
+            </div>
+          </div>
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Étudiant</th>
+                <th>Spécialité</th>
+                <th>Sujet</th>
+                <th>Encadrant</th>
+                <th>Affecté le</th>
+                <th>Statut</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Amina Cherif<span class="ref">202131045671</span></td>
+                <td>SIL</td>
+                <td>
+                  Détection d'anomalies dans les transactions bancaires<span class="ref"
+                    >PFE-2026-042</span
+                  >
+                </td>
+                <td>Pr Benali</td>
+                <td>3 mars 2026</td>
+                <td><span class="state">Affectée</span></td>
+              </tr>
+              <tr>
+                <td>Yacine Mebarki<span class="ref">202131045702</span></td>
+                <td>SIQ</td>
+                <td>
+                  Suivi de la consommation électrique des bâtiments<span class="ref"
+                    >PFE-2026-051</span
+                  >
+                </td>
+                <td>Dr Haddad</td>
+                <td class="muted">—</td>
+                <td><span class="tag tag-warn">En attente</span></td>
+              </tr>
+              <tr>
+                <td>Lina Bouzid<span class="ref">202131045738</span></td>
+                <td>SIL</td>
+                <td class="muted">Aucun sujet</td>
+                <td class="muted">—</td>
+                <td class="muted">—</td>
+                <td><span class="tag tag-error">Sans sujet</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- ================= TABLEAU DE BORD ================= -->
+        <section id="bord">
+          <h2 class="sec-title">Tableau de bord</h2>
+          <p class="sec-desc">
+            Quatre chiffres, chacun avec ce à quoi il se compare. Puis une seule barre qui répond à
+            la question de l'administration : où en sont les étudiants. À côté, la liste de ce qui
+            attend une décision.
+          </p>
+          <div class="figures">
+            <div class="figure">
+              <div class="k">Étudiants en PFE</div>
+              <div class="v">184</div>
+              <div class="c">162 l'an dernier</div>
+            </div>
+            <div class="figure">
+              <div class="k">Sujets validés</div>
+              <div class="v">71</div>
+              <div class="c">sur 96 proposés</div>
+            </div>
+            <div class="figure">
+              <div class="k">Dossiers complets</div>
+              <div class="v">52</div>
+              <div class="c">sur 161 affectés</div>
+            </div>
+            <div class="figure">
+              <div class="k">Soutenances programmées</div>
+              <div class="v">48</div>
+              <div class="c">dont 12 réalisées</div>
+            </div>
+          </div>
+          <div class="dash">
+            <div class="panel">
+              <h3 style="font-size: 1.125rem">Où en sont les 184 étudiants</h3>
+              <div
+                class="bar"
+                role="img"
+                aria-label="Sur 184 étudiants : 161 affectés, 14 en attente, 9 sans sujet"
+              >
+                <span style="width: 87.5%; background: var(--ink)"></span
+                ><span style="width: 7.6%; background: #c9a45a"></span
+                ><span style="width: 4.9%; background: var(--error)"></span>
+              </div>
+              <ul class="legend">
+                <li><i style="background: var(--ink)"></i>Affectés<span>161</span></li>
+                <li><i style="background: #c9a45a"></i>Candidature en attente<span>14</span></li>
+                <li><i style="background: var(--error)"></i>Sans sujet<span>9</span></li>
+              </ul>
+            </div>
+            <div class="panel">
+              <h3 style="font-size: 1.125rem; margin-bottom: 4px">À traiter</h3>
+              <ul class="pending-list">
+                <li>
+                  <a href="#bord">7 sujets à vérifier</a
+                  ><span class="muted"> · le plus ancien du 4 février</span>
+                </li>
+                <li><a href="#affectations">9 étudiants sans sujet</a></li>
+                <li><a href="#dossier">3 dossiers complets à programmer</a></li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= COQUILLE ================= -->
+        <section id="coquille">
+          <h2 class="sec-title">Espace enseignant</h2>
+          <p class="sec-desc">
+            La même coquille pour les trois rôles. Un en-tête bleu PFE, la couleur du logo, un menu
+            à gauche qui change selon le profil, les nombres en attente en clair à côté de chaque
+            rubrique.
+          </p>
+          <div class="app">
+            <header class="app-header">
+              <b>ESTIN · Gestion des PFE</b
+              ><span class="who"
+                >Pr Karim Benali, enseignant · <a href="#coquille">Se déconnecter</a></span
+              >
+            </header>
+            <div class="app-body">
+              <nav class="app-nav" aria-label="Menu enseignant">
+                <a href="#coquille">Accueil</a>
+                <a href="#coquille">Mes sujets<span class="count">3</span></a>
+                <a href="#coquille" aria-current="page"
+                  >Candidatures<span class="count">14</span></a
+                >
+                <a href="#coquille">Étudiants encadrés<span class="count">2</span></a>
+                <a href="#coquille">Autorisations de soutenance</a>
+                <a href="#coquille">Mes jurys</a>
+              </nav>
+              <div class="app-main">
+                <p class="crumbs">
+                  <a href="#coquille">Candidatures</a> › <span class="ref">PFE-2026-042</span>
+                </p>
+                <h3 style="font-size: 1.5rem">
+                  Détection d'anomalies dans les transactions bancaires
+                </h3>
+                <p class="t2" style="margin-top: 4px">1 place restante sur 2 · 3 candidatures</p>
+                <ul class="applicants">
+                  <li>
+                    <div>
+                      <b style="font-weight: 600">Amina Cherif</b>
+                      <span class="small muted">3CS · SIL</span
+                      ><q
+                        >Mon stage de l'été dernier portait sur la détection de fraude à la carte</q
+                      >
+                    </div>
+                    <div class="row">
+                      <span class="tag tag-warn">En attente</span
+                      ><button class="btn btn-primary btn-sm">Accepter</button
+                      ><button class="link-btn">Refuser</button>
+                    </div>
+                  </li>
+                  <li>
+                    <div>
+                      <b style="font-weight: 600">Yacine Mebarki</b>
+                      <span class="small muted">3CS · SIQ</span
+                      ><span class="small muted" style="display: block; margin-top: 4px"
+                        >Déjà affecté au sujet <span class="ref">PFE-2026-051</span></span
+                      >
+                    </div>
+                    <span class="state-off">Pas disponible</span>
+                  </li>
+                  <li>
+                    <div>
+                      <b style="font-weight: 600">Nadia Lounis</b>
+                      <span class="small muted">3CS · SIL</span>
+                    </div>
+                    <span class="state">Acceptée le 3 mars</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= CONFIRMATION ================= -->
+        <section id="confirmation">
+          <h2 class="sec-title">Confirmation</h2>
+          <p class="sec-desc">
+            Une fenêtre de confirmation seulement pour une décision qui prévient quelqu'un et ne
+            s'annule pas. Le refus d'un sujet exige un motif.
+          </p>
+          <div class="dialog" role="dialog" aria-labelledby="d-t" aria-modal="true">
+            <h3 id="d-t">Refuser le sujet <span class="ref">PFE-2026-063</span></h3>
+            <p class="t2" style="margin-bottom: 20px">
+              Pr Benali recevra le motif. Pour une simple correction, demandez plutôt des
+              modifications.
+            </p>
+            <div class="field">
+              <label for="d-m">Motif du refus</label
+              ><textarea id="d-m" class="textarea">
+Le sujet recoupe en grande partie PFE-2026-042, déjà validé.</textarea>
+            </div>
+            <div class="row" style="margin-top: 24px">
+              <button class="btn btn-danger">Refuser le sujet</button
+              ><button class="link-btn">Annuler</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TOKENS ================= -->
+        <section id="tokens">
+          <h2 class="sec-title">Variables CSS</h2>
+          <p class="sec-desc">
+            La version Tailwind se trouve dans <span class="ref">tailwind/sceau.css</span>.
+          </p>
+          <pre class="tokens">
+--font: "Public Sans", "Helvetica Neue", Arial, sans-serif;
+--font-ref: "Courier Prime", "Courier New", monospace;   /* cotes uniquement */
+
+--page:#F3F3F1;  --surface:#FFFFFF;  --raised:#EBEBE8;
+--rule:#D6D6D2;  --rule-strong:#6F6F6B;
+--text:#171717;  --text-2:#4F4F4C;   --muted:#6B6B67;
+--ink:#1D3F8F;   --ink-dark:#132B63; --ink-tint:#E4E9F5;
+--ok:#1E6B3A;    --warn:#7A4A00;     --error:#B3261E;   --focus:#FFD32A;
+--kraft:#E3CFA2;                                          /* chemise uniquement */
+
+--r-1:2px;  --r-2:4px;
+--ease:cubic-bezier(.22,1,.36,1);  /* 140 ms au survol */</pre>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

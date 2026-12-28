@@ -10,7 +10,12 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import { CurrentUser, Roles, type AuthenticatedUser } from '@estin/identity-auth';
+import {
+  CurrentUser,
+  Roles,
+  extractBearerToken,
+  type AuthenticatedUser,
+} from '@estin/identity-auth';
 import { getRequestId } from '@estin/shell-nest';
 import { ACCOUNT_MANAGER_ROLES, type Account, type AccountPage } from './account.js';
 import {
@@ -47,9 +52,11 @@ export class AccountsController {
     @CurrentUser() actor: AuthenticatedUser,
     @Req() request: RequestWithHeaders,
   ): Promise<CreatedAccount> {
+    const accessToken = extractBearerToken(request.headers['authorization']);
     return this.accounts.create(validateCreateAccount(body), {
       actor,
       requestId: getRequestId(request),
+      ...(accessToken ? { accessToken } : {}),
     });
   }
 
@@ -65,9 +72,11 @@ export class AccountsController {
     @CurrentUser() actor: AuthenticatedUser,
     @Req() request: RequestWithHeaders,
   ): Promise<Account> {
+    const accessToken = extractBearerToken(request.headers['authorization']);
     return this.accounts.update(validatePersonIdParam(personId), validateUpdateAccount(body), {
       actor,
       requestId: getRequestId(request),
+      ...(accessToken ? { accessToken } : {}),
     });
   }
 }

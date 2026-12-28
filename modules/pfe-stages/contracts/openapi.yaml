@@ -1,0 +1,2298 @@
+openapi: 3.1.0
+info:
+  title: API du module « PFE et stages »
+  version: 0.1.0
+  description: |
+    Projets de fin d'études et stages de l'ESTIN, de la proposition des sujets à l'archivage.
+    Le contrat d'abord, le code ensuite : `backend/src/contract.spec.ts` échoue si les routes ou les
+    rôles (`x-roles`) du code s'écartent de ce fichier. La portée (« ses sujets », « sa spécialité »)
+    est vérifiée par le service ; une ressource cachée répond 404.
+servers:
+  - url: http://localhost:3000
+    description: Coque en développement (relaie /api vers l'application hôte)
+security:
+  - bearer: []
+paths:
+  /api/v1/pfe-stages/health:
+    get:
+      operationId: getHealth
+      summary: Sonde de santé du module
+      security: []
+      x-roles: public
+      responses:
+        '200':
+          description: Le module répond.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: ok }
+  /api/v1/pfe-stages/subjects:
+    get:
+      operationId: listSubjects
+      summary: Sujets visibles par l'appelant
+      description: |
+        Scolarité : tous. Enseignant : les siens. Étudiant : validés ou complets, de l'année en cours et
+        ouverts à sa spécialité, quels que soient les filtres. Du plus récent au plus ancien.
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - {
+            name: q,
+            in: query,
+            description: Texte du titre ou de la description,
+            schema: { type: string },
+          }
+        - { name: technology, in: query, schema: { type: string } }
+        - { name: domain, in: query, schema: { $ref: '#/components/schemas/Domain' } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/SubjectStatus' } }
+        - { name: specialty, in: query, schema: { $ref: '#/components/schemas/Specialty' } }
+        - { name: supervisorId, in: query, schema: { type: string, examples: [ens-0010] } }
+        - name: academicYear
+          in: query
+          description: Année en cours par défaut ; `all` pour toutes.
+          schema: { type: string, pattern: '^(all|[0-9]{4}-[0-9]{4})$' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubjectList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createSubject
+      summary: Rédige un brouillon
+      x-roles: [teacher, department-head]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubjectContent' }
+      responses:
+        '201':
+          description: Brouillon créé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/subjects/quota:
+    get:
+      operationId: getSubjectQuota
+      summary: Places annuelles utilisées par l'enseignant
+      x-roles: [teacher, department-head]
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubjectQuota' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/subjects/{id}:
+    get:
+      operationId: getSubject
+      summary: Un sujet
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: updateSubject
+      summary: Remplace le contenu d'un brouillon ou d'un sujet renvoyé
+      x-roles: [teacher, department-head]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubjectContent' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      operationId: deleteSubject
+      summary: Supprime un brouillon jamais soumis
+      x-roles: [teacher, department-head]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '204':
+          description: Supprimé.
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/subjects/{id}/events:
+    get:
+      operationId: listSubjectEvents
+      summary: Historique d'un sujet, pour son auteur et la scolarité
+      x-roles: [teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubjectEventList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/subjects/{id}/submission:
+    post:
+      operationId: submitSubject
+      summary: Soumet un sujet complet à la scolarité
+      description: |
+        409 `PFE_STAGES_SUBJECT_LIMIT_REACHED` au-delà de 3 sujets engagés dans l'année ;
+        409 `PFE_STAGES_SUBJECT_STATUS_INVALID` si le sujet est déjà soumis.
+      x-roles: [teacher, department-head]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/subjects/{id}/review:
+    post:
+      operationId: startSubjectReview
+      summary: Marque un sujet soumis comme en vérification
+      x-roles: [administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/subjects/{id}/decision:
+    post:
+      operationId: decideSubject
+      summary: Valide, refuse ou renvoie un sujet soumis ; l'auteur est prévenu
+      x-roles: [administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubjectDecision' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/subjects/{id}/reuse:
+    post:
+      operationId: reuseSubject
+      summary: Copie un de ses sujets d'une année précédente en brouillon
+      x-roles: [teacher, department-head]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '201':
+          description: Brouillon créé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/notifications:
+    get:
+      operationId: listNotifications
+      summary: Les 50 derniers avis de l'appelant
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationInbox' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/notifications/read:
+    post:
+      operationId: markAllNotificationsRead
+      summary: Marque tous ses avis comme lus
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '204':
+          description: Fait.
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/notifications/{id}/read:
+    post:
+      operationId: markNotificationRead
+      summary: Marque un de ses avis comme lu
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '204':
+          description: Fait.
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  # ── Routes : candidatures et affectations ──
+  /api/v1/pfe-stages/applications:
+    get:
+      operationId: listApplications
+      summary: Candidatures visibles par l'appelant
+      description: |
+        Étudiant : les siennes, toutes années. Enseignant : celles de ses sujets de l'année en cours.
+        Scolarité : toutes celles de l'année en cours. De la plus récente à la plus ancienne.
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ApplicationStatus' } }
+        - { name: subjectId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createApplication
+      summary: Candidate à un sujet validé avec un message de motivation ; l'encadrant est prévenu
+      description: |
+        404 si le sujet n'est pas publié, date d'une autre année ou n'est pas ouvert à la spécialité de
+        l'étudiant. 409 `PFE_STAGES_SUBJECT_CLOSED` (sujet complet),
+        `PFE_STAGES_STUDENT_ALREADY_ASSIGNED`, `PFE_STAGES_APPLICATION_LIMIT_REACHED` ou
+        `PFE_STAGES_APPLICATION_EXISTS` (une seule candidature par sujet, retirées comprises).
+      x-roles: [student]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationRequest' }
+      responses:
+        '201':
+          description: Candidature en attente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/applications/settings:
+    get:
+      operationId: getApplicationSettings
+      summary: Limite de candidatures par étudiant
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationSettings' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: saveApplicationSettings
+      summary: Fixe ou retire la limite de candidatures en attente par étudiant
+      description: Les candidatures déjà envoyées sont conservées.
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationSettings' }
+      responses:
+        '200':
+          description: Réglage enregistré.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationSettings' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/applications/{id}:
+    get:
+      operationId: getApplication
+      summary: Une candidature, pour son étudiant, l'encadrant du sujet et la scolarité
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/applications/{id}/withdrawal:
+    post:
+      operationId: withdrawApplication
+      summary: Retire sa candidature en attente
+      description: 409 `PFE_STAGES_APPLICATION_STATUS_INVALID` si elle n'est plus en attente.
+      x-roles: [student]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Candidature retirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/applications/{id}/rejection:
+    post:
+      operationId: rejectApplication
+      summary: L'encadrant refuse une candidature en attente ; l'étudiant est prévenu
+      description: 409 `PFE_STAGES_APPLICATION_STATUS_INVALID` si elle n'est plus en attente.
+      x-roles: [teacher, department-head]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationRejection' }
+      responses:
+        '200':
+          description: Candidature refusée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/assignments:
+    get:
+      operationId: listAssignments
+      summary: Affectations visibles par l'appelant
+      description: |
+        Étudiant : les siennes, annulées comprises. Enseignant : ses étudiants de l'année en cours.
+        Scolarité : toutes celles de l'année en cours. Hors étudiant, les annulées demandent
+        `includeCancelled=true`.
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { name: includeCancelled, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssignmentList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createAssignment
+      summary: L'encadrant accepte une candidature et affecte l'étudiant
+      description: |
+        En une transaction : la candidature est acceptée, les autres candidatures en attente de
+        l'étudiant sont refusées (`student_assigned`) ; un sujet qui atteint sa capacité se ferme et ses
+        candidatures en attente sont refusées (`subject_full`). 409
+        `PFE_STAGES_APPLICATION_STATUS_INVALID`, `PFE_STAGES_STUDENT_ALREADY_ASSIGNED`,
+        `PFE_STAGES_SUBJECT_CAPACITY_REACHED` ou `PFE_STAGES_SUBJECT_STATUS_INVALID`.
+      x-roles: [teacher, department-head]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssignmentRequest' }
+      responses:
+        '201':
+          description: Affectation créée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assignment' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/assignments/{id}/cancellation:
+    post:
+      operationId: cancelAssignment
+      summary: La scolarité annule une affectation ; un sujet complet se rouvre
+      description: |
+        409 `PFE_STAGES_ASSIGNMENT_STATUS_INVALID` si elle est déjà annulée,
+        `PFE_STAGES_DEFENSE_SCHEDULED` tant que la soutenance est programmée.
+      x-roles: [administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssignmentCancellation' }
+      responses:
+        '200':
+          description: Affectation annulée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assignment' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/assignments/{id}/change:
+    post:
+      operationId: changeAssignment
+      summary: La scolarité déplace un étudiant vers un autre sujet validé
+      description: |
+        L'affectation est annulée et conservée, une nouvelle est créée et rendue. 409 comme pour
+        l'annulation, plus `PFE_STAGES_SUBJECT_CAPACITY_REACHED` ou `PFE_STAGES_SUBJECT_STATUS_INVALID`
+        sur le nouveau sujet. 422 si ce sujet date d'une autre année.
+      x-roles: [administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssignmentChange' }
+      responses:
+        '200':
+          description: Nouvelle affectation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assignment' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  # ── Routes : pièces du dossier et rapports ──
+  /api/v1/pfe-stages/files:
+    get:
+      operationId: listPfeFiles
+      summary: Dossiers de PFE visibles par l'appelant, avec les pièces manquantes
+      description: |
+        Un dossier par affectation active. Scolarité : ceux de l'année en cours. Enseignant : ceux de
+        ses étudiants de l'année en cours. Étudiant : le sien. Triés par étudiant.
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/PfeFileStatus' } }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PfeFileList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/files/{id}:
+    get:
+      operationId: getPfeFile
+      summary: Un dossier, pour son étudiant, son encadrant, son jury ou la scolarité
+      description: |
+        Les deux examinateurs lisent le dossier, ses versions et leur contenu tant qu'ils sont au jury
+        de la soutenance ; ils ne déposent rien. 404 pour les autres.
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PfeFile' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/files/{id}/documents/{type}:
+    post:
+      operationId: uploadDocument
+      summary: Dépose une nouvelle version d'une pièce ; l'autre partie est prévenue
+      description: |
+        `authorization` revient à l'encadrant, `thesis` et `plagiarism_report` à l'étudiant. Les
+        versions précédentes sont gardées. PDF seulement (le contenu doit commencer par `%PDF-`),
+        20 Mio au plus (413 `PAYLOAD_TOO_LARGE`). 409 `PFE_STAGES_FILE_LOCKED` dès que la soutenance
+        est programmée.
+      x-roles: [student, teacher, department-head]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - {
+            name: type,
+            in: path,
+            required: true,
+            schema: { $ref: '#/components/schemas/DocumentType' },
+          }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/PdfUpload' }
+            encoding:
+              file: { contentType: application/pdf }
+      responses:
+        '201':
+          description: Version ajoutée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentVersion' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/files/{id}/documents/{type}/versions:
+    get:
+      operationId: listDocumentVersions
+      summary: Toutes les versions d'une pièce, de la plus récente à la plus ancienne
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - {
+            name: type,
+            in: path,
+            required: true,
+            schema: { $ref: '#/components/schemas/DocumentType' },
+          }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentVersionList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/files/{id}/versions/{versionId}/content:
+    get:
+      operationId: downloadDocumentVersion
+      summary: Télécharge une version d'une pièce du dossier
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: versionId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Le PDF, en pièce jointe (`nosniff`, sans mise en cache).
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/defenses/{id}/reports:
+    get:
+      operationId: listDefenseReports
+      summary: Versions du rapport de soutenance, de la plus récente à la plus ancienne
+      description: La scolarité, l'étudiant, l'encadrant et le jury ; 404 pour les autres.
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefenseReportList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: uploadDefenseReport
+      summary: Le président du jury dépose le rapport ; l'étudiant et l'encadrant sont prévenus
+      description: |
+        Mêmes contraintes de fichier que les pièces du dossier. La première version fait passer la
+        soutenance de `held` à `report_submitted`. 409 `PFE_STAGES_DEFENSE_REPORT_NOT_ALLOWED` tant
+        que la soutenance n'est pas tenue, ou une fois archivée.
+      x-roles: [teacher, department-head]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/PdfUpload' }
+            encoding:
+              file: { contentType: application/pdf }
+      responses:
+        '201':
+          description: Version ajoutée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefenseReport' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/defenses/{id}/reports/{versionId}/content:
+    get:
+      operationId: downloadDefenseReport
+      summary: Télécharge une version du rapport de soutenance
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: versionId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Le PDF, en pièce jointe (`nosniff`, sans mise en cache).
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  # ── Routes : soutenances ──
+  /api/v1/pfe-stages/defense-slots:
+    get:
+      operationId: listDefenseSlots
+      summary: Plages de soutenance, par début
+      x-roles: [administration]
+      parameters:
+        - { name: roomId, in: query, schema: { type: string, examples: [sal-b101] } }
+        - { name: free, in: query, schema: { type: boolean } }
+        - {
+            name: from,
+            in: query,
+            description: Plages finissant après cet instant (maintenant par défaut).,
+            schema: { type: string, format: date-time },
+          }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefenseSlotList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createDefenseSlot
+      summary: Ouvre une plage dans une salle
+      description: |
+        La plage commence dans le futur et dure au plus 8 heures ; la salle existe et est en service.
+        409 `PFE_STAGES_SLOT_OVERLAP` si la salle a déjà une plage à ces heures.
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefenseSlotContent' }
+      responses:
+        '201':
+          description: Plage ouverte.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefenseSlot' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/defense-slots/{id}:
+    delete:
+      operationId: deleteDefenseSlot
+      summary: Supprime une plage sans soutenance
+      description: |
+        409 `PFE_STAGES_SLOT_IN_USE` si une soutenance l’occupe.
+      x-roles: [administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '204':
+          description: Supprimée.
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/defenses:
+    get:
+      operationId: listDefenses
+      summary: Soutenances de l'année en cours, par début
+      description: |
+        Scolarité : toutes. Sinon celles où l’appelant est étudiant, encadrant ou examinateur.
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/DefenseStatus' } }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefenseList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: scheduleDefense
+      summary: Programme la soutenance d'un dossier complet
+      description: |
+        Le jury est formé de l’encadrant, membre de droit qui ne préside jamais, et de deux examinateurs
+        dont un président (arrêté n°992 du 1er août 2022).
+        409 : `PFE_STAGES_FILE_INCOMPLETE` (`detail.missing`), `PFE_STAGES_DEFENSE_EXISTS`,
+        `PFE_STAGES_SLOT_STARTED`, `PFE_STAGES_DEFENSE_CONFLICT` (`detail.conflicts`, voir
+        DefenseConflict).
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefenseSchedule' }
+      responses:
+        '201':
+          description: Programmée ; les convocations sont envoyées.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/defenses/proposal:
+    post:
+      operationId: proposeDefenses
+      summary: Propose un planning sans rien enregistrer
+      description: |
+        Par défaut : les dossiers complets de l’année sans soutenance, les plages libres à venir et les
+        enseignants en activité. Chaque ligne proposée reste à programmer.
+      x-roles: [administration]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefenseProposalRequest' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefenseProposal' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/defenses/{id}:
+    get:
+      operationId: getDefense
+      summary: Une soutenance
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: rescheduleDefense
+      summary: Change la plage ou le jury d’une soutenance pas encore tenue
+      description: |
+        Mêmes vérifications que la programmation. Garder sa plage reste permis après son début.
+        409 : `PFE_STAGES_DEFENSE_STATUS_INVALID`, `PFE_STAGES_SLOT_STARTED`,
+        `PFE_STAGES_DEFENSE_CONFLICT`.
+      x-roles: [administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefenseReschedule' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+    delete:
+      operationId: unscheduleDefense
+      summary: Annule une soutenance pas encore tenue
+      description: |
+        409 `PFE_STAGES_DEFENSE_STATUS_INVALID` si elle a eu lieu.
+      x-roles: [administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '204':
+          description: Annulée ; la plage est libre.
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/defenses/{id}/holding:
+    post:
+      operationId: holdDefense
+      summary: Constate la tenue de la soutenance
+      description: |
+        Le président de ce jury ou la scolarité, une fois la plage commencée.
+        409 : `PFE_STAGES_DEFENSE_STATUS_INVALID`, `PFE_STAGES_DEFENSE_NOT_STARTED`.
+      x-roles: [teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/defenses/{id}/archiving:
+    post:
+      operationId: archiveDefense
+      summary: Archive le dossier après le dépôt du rapport
+      description: |
+        409 `PFE_STAGES_DEFENSE_STATUS_INVALID` tant que le rapport manque.
+      x-roles: [administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  # ── Routes : stages ──
+  /api/v1/pfe-stages/internships:
+    get:
+      operationId: listInternships
+      summary: Déclarations de stage visibles par l'appelant
+      description: |
+        Scolarité : l'année demandée, les déclarations en attente d'abord (de la plus ancienne à la
+        plus récente) puis les autres. Enseignant : les stages des PFE de l'année en cours qu'il
+        encadre, tant que l'affectation est active. Étudiant : les siennes, toutes années. Hors ces
+        deux cas d'ordre, de la plus récente à la plus ancienne.
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/InternshipStatus' } }
+        - name: academicYear
+          in: query
+          description: Pour la scolarité ; année en cours par défaut, `all` pour toutes.
+          schema: { type: string, pattern: '^(all|[0-9]{4}-[0-9]{4})$' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InternshipList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: declareInternship
+      summary: Déclare l'organisme d'accueil de son stage de PFE
+      description: |
+        Le sujet, l'encadrant et l'année viennent de l'affectation active ;
+        409 `PFE_STAGES_INTERNSHIP_ASSIGNMENT_REQUIRED` sans elle.
+        409 `PFE_STAGES_INTERNSHIP_ALREADY_DECLARED` si le PFE a déjà une déclaration en attente ou
+        validée : un seul stage par PFE (convention, art. 10).
+      x-roles: [student]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InternshipContent' }
+      responses:
+        '201':
+          description: Déclaration envoyée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Internship' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/internships/{id}:
+    get:
+      operationId: getInternship
+      summary: Une déclaration de stage
+      description: |
+        Pour son auteur, la scolarité et l'encadrant du PFE (année en cours, affectation active) ;
+        404 pour les autres.
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Internship' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: updateInternship
+      summary: Corrige sa déclaration en attente
+      description: |
+        409 `PFE_STAGES_INTERNSHIP_STATUS_INVALID` une fois décidée ou retirée,
+        `PFE_STAGES_INTERNSHIP_ASSIGNMENT_CANCELLED` si l'affectation a été annulée.
+      x-roles: [student]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InternshipContent' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Internship' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/internships/{id}/withdrawal:
+    post:
+      operationId: withdrawInternship
+      summary: Retire sa déclaration en attente
+      description: '409 `PFE_STAGES_INTERNSHIP_STATUS_INVALID` une fois décidée ou retirée.'
+      x-roles: [student]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Internship' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/internships/{id}/decision:
+    post:
+      operationId: decideInternship
+      summary: Valide ou refuse une déclaration en attente ; l'étudiant est prévenu
+      description: |
+        Un refus exige un motif. Valider un stage à l'étranger exige `partnershipConfirmed: true`,
+        sinon 409 `PFE_STAGES_INTERNSHIP_PARTNERSHIP_REQUIRED` (convention, art. 2).
+        409 `PFE_STAGES_INTERNSHIP_STATUS_INVALID` si la déclaration n'est plus en attente,
+        `PFE_STAGES_INTERNSHIP_ASSIGNMENT_CANCELLED` pour valider un PFE dont l'affectation est annulée.
+      x-roles: [administration]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InternshipDecision' }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Internship' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  # ── Routes : suivi, exports, relances et archives ──
+  /api/v1/pfe-stages/indicators:
+    get:
+      operationId: getIndicators
+      summary: Tableau de bord de l'année en cours
+      description: |
+        Comptés à la demande, dans un même instantané. Avec `specialty`, chaque chiffre est limité aux
+        sujets ouverts à cette spécialité et à ce qui en dépend (candidatures, affectations, dossiers,
+        soutenances).
+      x-roles: [administration]
+      parameters:
+        - { name: specialty, in: query, schema: { $ref: '#/components/schemas/Specialty' } }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Indicators' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/subject-watch:
+    get:
+      operationId: listWatchedSubjects
+      summary: Sujets validés ou complets de l'année, avec leurs candidatures et affectations
+      description: |
+        Les moins demandés d'abord, puis par titre. `no_application` : aucune candidature non retirée ;
+        `no_assignment` : aucune affectation active.
+      x-roles: [administration]
+      parameters:
+        - name: problem
+          in: query
+          schema: { type: string, enum: [no_application, no_assignment] }
+        - { name: specialty, in: query, schema: { $ref: '#/components/schemas/Specialty' } }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WatchedSubjectList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/assignment-summary:
+    get:
+      operationId: listAssignmentSummary
+      summary: Affectations actives de l'année, avec l'état du dossier et de la soutenance, à exporter
+      description: |
+        Par identifiant d'étudiant. Les filtres se combinent. La page résout les noms et compose le
+        fichier exporté. La spécialité vient du référentiel : 503 s'il ne répond pas.
+      x-roles: [administration]
+      parameters:
+        - { name: supervisorId, in: query, schema: { type: string, examples: [ens-0010] } }
+        - { name: domain, in: query, schema: { $ref: '#/components/schemas/Domain' } }
+        - name: specialty
+          in: query
+          description: Spécialité de l'étudiant.
+          schema: { $ref: '#/components/schemas/Specialty' }
+        - { name: fileStatus, in: query, schema: { $ref: '#/components/schemas/PfeFileStatus' } }
+        - name: scheduled
+          in: query
+          description: '`true` : une soutenance est programmée, quel que soit son statut.'
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssignmentSummaryList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: Journal d'audit, du plus récent au plus ancien
+      description: |
+        Les filtres se combinent. Page suivante : renvoyer `nextCursor` dans `cursor`, avec les mêmes
+        filtres.
+      x-roles: [administration]
+      parameters:
+        - { name: entityType, in: query, schema: { $ref: '#/components/schemas/AuditEntity' } }
+        - { name: entityId, in: query, schema: { type: string, format: uuid } }
+        - { name: action, in: query, schema: { $ref: '#/components/schemas/AuditAction' } }
+        - { name: actorId, in: query, schema: { type: string, examples: [adm-0001] } }
+        - name: from
+          in: query
+          description: Entrées à partir de cet instant.
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          description: Entrées strictement avant cet instant.
+          schema: { type: string, format: date-time }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 200, default: 50 },
+          }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Une page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditEventPage' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/reminders:
+    post:
+      operationId: sendReminders
+      summary: Rappelle les pièces que des dossiers incomplets attendent
+      description: |
+        Sans `fileIds` (ou sans corps) : tous les dossiers incomplets de l'année. Un identifiant qui ne
+        désigne pas un dossier actif de l'année répond 404 et rien n'est envoyé. L'étudiant est relancé
+        pour le mémoire et le rapport de plagiat, l'encadrant pour l'autorisation ; une personne déjà
+        relancée pour ce dossier il y a moins de 24 heures est sautée. Deux envois simultanés ne
+        relancent pas deux fois. Rien n'est écrit au journal d'audit.
+      x-roles: [administration]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReminderRequest' }
+      responses:
+        '200':
+          description: Ce qui a été envoyé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReminderRun' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/archives:
+    get:
+      operationId: listArchives
+      summary: Dossiers archivés d'une année, du dernier archivé au premier
+      description: |
+        `q` garde les dossiers dont le titre du sujet, ou l'identifiant ou le nom de l'étudiant ou de
+        l'encadrant, le contient, sans tenir compte de la casse. Présent mais vide, un filtre est
+        refusé. La recherche lit les noms dans le référentiel : 503 s'il ne répond pas.
+      x-roles: [administration]
+      parameters:
+        - name: academicYear
+          in: query
+          description: Année en cours par défaut.
+          schema: { type: string, pattern: '^[0-9]{4}-[0-9]{4}$' }
+        - { name: q, in: query, schema: { type: string, minLength: 1, maxLength: 100 } }
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArchiveList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/v1/pfe-stages/archives/{defenseId}/content:
+    get:
+      operationId: downloadArchive
+      summary: Tout le dossier archivé en un ZIP
+      description: |
+        Entrées, aux noms fixes : `autorisation-v{n}.pdf`, `memoire-v{n}.pdf`, `plagiat-v{n}.pdf`,
+        `pv-soutenance-v{n}.pdf` (dernières versions), puis `manifest.json` (`ArchiveManifest`). Envoyé
+        au fil de l'eau : un fichier manquant répond 500 avant tout envoi ; un fichier qui ne
+        correspond plus à son empreinte coupe la connexion.
+      x-roles: [administration]
+      parameters:
+        - { name: defenseId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Le ZIP, en pièce jointe `dossier-pfe-{defenseId}.zip` (`nosniff`, sans cache).
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Jeton d'accès Keycloak (realm estin), voir platform/identity/docs/format-jwt.md.
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Error:
+      description: Erreur au format commun { code, message, detail }.
+      content:
+        application/json:
+          schema:
+            $ref: '../../../platform/shell/errors/error.schema.json'
+  schemas:
+    SubjectStatus:
+      description: draft → submitted → in_review → approved | rejected | changes_requested ; changes_requested → submitted ; approved ↔ closed (capacité atteinte).
+      type: string
+      enum: [draft, submitted, in_review, approved, rejected, changes_requested, closed]
+    Domain:
+      type: string
+      enum: [ai, cybersecurity, networks, software, embedded, other]
+    Specialty:
+      description: Spécialité du 2nd cycle, menant au double diplôme « Ingénieur & Master ».
+      type: string
+      enum: [ai_data_science, cybersecurity, smart_connected_systems]
+    SubjectContent:
+      description: Contenu rédigé par l'enseignant. Un brouillon peut être incomplet ; la soumission exige aussi problem, objectives, domain, technologies et specialties.
+      type: object
+      additionalProperties: false
+      required: [title, description]
+      properties:
+        title: { type: string, minLength: 5, maxLength: 200 }
+        description: { type: string, minLength: 20, maxLength: 5000 }
+        problem: { type: string, maxLength: 3000, default: '' }
+        objectives: { type: string, maxLength: 3000, default: '' }
+        technologies:
+          { type: array, maxItems: 10, items: { type: string, maxLength: 40 }, default: [] }
+        prerequisites: { type: string, maxLength: 2000, default: '' }
+        constraints: { type: string, maxLength: 2000, default: '' }
+        domain:
+          oneOf: [{ $ref: '#/components/schemas/Domain' }, { type: 'null' }]
+        capacity: { type: integer, minimum: 1, maximum: 3, default: 1 }
+        specialties: { type: array, items: { $ref: '#/components/schemas/Specialty' }, default: [] }
+    Subject:
+      type: object
+      required:
+        [
+          id,
+          title,
+          description,
+          problem,
+          objectives,
+          technologies,
+          prerequisites,
+          constraints,
+          domain,
+          capacity,
+          specialties,
+          academicYear,
+          status,
+          reason,
+          supervisorId,
+          sourceId,
+          submittedAt,
+          decidedAt,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        problem: { type: string }
+        objectives: { type: string }
+        technologies: { type: array, items: { type: string } }
+        prerequisites: { type: string }
+        constraints: { type: string }
+        domain:
+          oneOf: [{ $ref: '#/components/schemas/Domain' }, { type: 'null' }]
+        capacity: { type: integer }
+        specialties: { type: array, items: { $ref: '#/components/schemas/Specialty' } }
+        academicYear: { type: string, examples: [2026-2027] }
+        status: { $ref: '#/components/schemas/SubjectStatus' }
+        reason: { type: [string, 'null'], description: Motif du dernier refus ou renvoi. }
+        supervisorId:
+          { type: string, description: Enseignant du référentiel., examples: [ens-0010] }
+        sourceId:
+          { type: [string, 'null'], format: uuid, description: Sujet copié (réutilisation). }
+        submittedAt: { type: [string, 'null'], format: date-time }
+        decidedAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    SubjectList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Subject' } }
+    SubjectQuota:
+      type: object
+      required: [academicYear, used, limit]
+      properties:
+        academicYear: { type: string }
+        used: { type: integer }
+        limit: { type: integer }
+    SubjectDecision:
+      type: object
+      additionalProperties: false
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approval, rejection, change_request] }
+        reason:
+          {
+            type: string,
+            minLength: 10,
+            maxLength: 2000,
+            description: Obligatoire pour refuser ou renvoyer.,
+          }
+    SubjectEventList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, fromStatus, toStatus, actorId, reason, createdAt]
+            properties:
+              id: { type: string, format: uuid }
+              fromStatus:
+                oneOf: [{ $ref: '#/components/schemas/SubjectStatus' }, { type: 'null' }]
+              toStatus: { $ref: '#/components/schemas/SubjectStatus' }
+              actorId: { type: string }
+              reason: { type: [string, 'null'] }
+              createdAt: { type: string, format: date-time }
+    NotificationInbox:
+      type: object
+      required: [items, unreadCount]
+      properties:
+        unreadCount: { type: integer }
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, type, params, link, read, createdAt]
+            properties:
+              id: { type: string, format: uuid }
+              type:
+                {
+                  type: string,
+                  enum:
+                    [
+                      subject_approved,
+                      subject_rejected,
+                      subject_changes_requested,
+                      application_received,
+                      application_accepted,
+                      application_rejected,
+                      assignment_cancelled,
+                      assignment_changed,
+                      document_uploaded,
+                      documents_expected,
+                      defense_scheduled,
+                      defense_rescheduled,
+                      defense_unscheduled,
+                      defense_report_uploaded,
+                      internship_approved,
+                      internship_rejected,
+                    ],
+                }
+              params: { type: object, additionalProperties: { type: string } }
+              link: { type: string, description: Page à ouvrir, relative au module. }
+              read: { type: boolean }
+              createdAt: { type: string, format: date-time }
+
+    # ── Schémas : candidatures et affectations ──
+    ApplicationStatus:
+      description: pending → accepted | rejected | withdrawn.
+      type: string
+      enum: [pending, accepted, rejected, withdrawn]
+    Application:
+      type: object
+      required:
+        [
+          id,
+          subjectId,
+          subjectTitle,
+          subjectStatus,
+          supervisorId,
+          studentId,
+          motivation,
+          status,
+          reason,
+          autoReason,
+          decidedAt,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        subjectId: { type: string, format: uuid }
+        subjectTitle: { type: string }
+        subjectStatus: { $ref: '#/components/schemas/SubjectStatus' }
+        supervisorId: { type: string, examples: [ens-0010] }
+        studentId: { type: string, examples: [etu-0083] }
+        motivation: { type: string }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        reason: { type: [string, 'null'], description: Texte de l'enseignant qui a refusé. }
+        autoReason:
+          description: Refus décidé par le système.
+          oneOf: [{ type: string, enum: [student_assigned, subject_full] }, { type: 'null' }]
+        decidedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Acceptation ou refus ; absent en attente et après un retrait.
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ApplicationList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Application' } }
+    ApplicationRequest:
+      type: object
+      additionalProperties: false
+      required: [subjectId, motivation]
+      properties:
+        subjectId: { type: string, format: uuid }
+        motivation: { type: string, minLength: 30, maxLength: 2000 }
+    ApplicationRejection:
+      type: object
+      additionalProperties: false
+      properties:
+        reason: { type: string, maxLength: 2000 }
+    ApplicationSettings:
+      type: object
+      additionalProperties: false
+      required: [maxApplications]
+      properties:
+        maxApplications:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 20
+          description: Candidatures en attente permises par étudiant ; null retire la limite.
+    Assignment:
+      type: object
+      required:
+        [
+          id,
+          studentId,
+          subjectId,
+          subjectTitle,
+          supervisorId,
+          academicYear,
+          applicationId,
+          status,
+          assignedBy,
+          reason,
+          cancelledBy,
+          cancelledAt,
+          createdAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        studentId: { type: string, examples: [etu-0083] }
+        subjectId: { type: string, format: uuid }
+        subjectTitle: { type: string }
+        supervisorId: { type: string, examples: [ens-0010] }
+        academicYear: { type: string, examples: [2026-2027] }
+        applicationId:
+          type: [string, 'null']
+          format: uuid
+          description: Candidature acceptée ; null après un changement par la scolarité.
+        status: { type: string, enum: [active, cancelled] }
+        assignedBy: { type: string }
+        reason:
+          type: [string, 'null']
+          description: Motif du changement qui l'a créée, ou de son annulation.
+        cancelledBy: { type: [string, 'null'] }
+        cancelledAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time, description: Date de l'affectation. }
+    AssignmentList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Assignment' } }
+    AssignmentRequest:
+      type: object
+      additionalProperties: false
+      required: [applicationId]
+      properties:
+        applicationId: { type: string, format: uuid }
+    AssignmentCancellation:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 10, maxLength: 2000 }
+    AssignmentChange:
+      type: object
+      additionalProperties: false
+      required: [subjectId, reason]
+      properties:
+        subjectId: { type: string, format: uuid }
+        reason: { type: string, minLength: 10, maxLength: 2000 }
+
+    # ── Schémas : pièces du dossier et rapports ──
+    DocumentType:
+      description: autorisation de soutenance, mémoire, rapport de plagiat.
+      type: string
+      enum: [authorization, thesis, plagiarism_report]
+    PdfUpload:
+      type: object
+      additionalProperties: false
+      required: [file]
+      properties:
+        file: { type: string, format: binary, description: 'PDF de 20 Mio au plus.' }
+    PdfVersion:
+      type: object
+      required: [id, version, fileName, size, sha256, uploadedBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        fileName: { type: string }
+        size: { type: integer, description: En octets. }
+        sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+        uploadedBy: { type: string, examples: [etu-0083] }
+        createdAt: { type: string, format: date-time }
+    DocumentVersion:
+      allOf:
+        - { $ref: '#/components/schemas/PdfVersion' }
+        - type: object
+          required: [type]
+          properties:
+            type: { $ref: '#/components/schemas/DocumentType' }
+    DocumentVersionList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/DocumentVersion' } }
+    PfeFileStatus:
+      description: '`complete` quand les trois pièces sont déposées ; seul un dossier complet se programme.'
+      type: string
+      enum: [complete, incomplete]
+    PfeFile:
+      type: object
+      required:
+        [
+          id,
+          studentId,
+          subjectId,
+          subjectTitle,
+          supervisorId,
+          academicYear,
+          status,
+          missingDocuments,
+          documents,
+          defenseId,
+          assignedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid, description: Identifiant de l'affectation. }
+        studentId: { type: string, examples: [etu-0083] }
+        subjectId: { type: string, format: uuid }
+        subjectTitle: { type: string }
+        supervisorId: { type: string, examples: [ens-0010] }
+        academicYear: { type: string, examples: [2026-2027] }
+        status: { $ref: '#/components/schemas/PfeFileStatus' }
+        missingDocuments: { type: array, items: { $ref: '#/components/schemas/DocumentType' } }
+        documents:
+          type: array
+          description: Dernière version de chaque pièce déposée.
+          items: { $ref: '#/components/schemas/DocumentVersion' }
+        defenseId:
+          type: [string, 'null']
+          format: uuid
+          description: Soutenance programmée ; les pièces ne changent plus.
+        assignedAt: { type: string, format: date-time }
+    PfeFileList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/PfeFile' } }
+    DefenseReport:
+      allOf:
+        - { $ref: '#/components/schemas/PdfVersion' }
+        - type: object
+          required: [defenseId]
+          properties:
+            defenseId: { type: string, format: uuid }
+    DefenseReportList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/DefenseReport' } }
+
+    # ── Schémas : soutenances ──
+    DefenseSlot:
+      type: object
+      required: [id, roomId, startsAt, endsAt, defenseId]
+      properties:
+        id: { type: string, format: uuid }
+        roomId: { type: string, examples: [sal-b101] }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        defenseId: { type: [string, 'null'], format: uuid }
+    DefenseSlotList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/DefenseSlot' } }
+    DefenseSlotContent:
+      type: object
+      additionalProperties: false
+      required: [roomId, startsAt, endsAt]
+      properties:
+        roomId: { type: string, pattern: '^sal-[a-z0-9-]{2,20}$' }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+    DefenseStatus:
+      description: scheduled → held → report_submitted → archived.
+      type: string
+      enum: [scheduled, held, report_submitted, archived]
+    DefenseExaminer:
+      type: object
+      additionalProperties: false
+      required: [teacherId, role]
+      properties:
+        teacherId: { type: string, pattern: '^ens-[0-9]{4}$' }
+        role: { type: string, enum: [president, member] }
+    DefenseSchedule:
+      description: Deux examinateurs distincts, enseignants en activité, dont un seul président ; jamais l’encadrant.
+      type: object
+      additionalProperties: false
+      required: [assignmentId, slotId, examiners]
+      properties:
+        assignmentId: { type: string, format: uuid }
+        slotId: { type: string, format: uuid }
+        examiners:
+          {
+            type: array,
+            minItems: 2,
+            maxItems: 2,
+            items: { $ref: '#/components/schemas/DefenseExaminer' },
+          }
+    DefenseReschedule:
+      type: object
+      additionalProperties: false
+      required: [slotId, examiners]
+      properties:
+        slotId: { type: string, format: uuid }
+        examiners:
+          {
+            type: array,
+            minItems: 2,
+            maxItems: 2,
+            items: { $ref: '#/components/schemas/DefenseExaminer' },
+          }
+    DefenseLatestReport:
+      type: object
+      required: [id, version, fileName, size, sha256, uploadedBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer }
+        fileName: { type: string }
+        size: { type: integer }
+        sha256: { type: string }
+        uploadedBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    Defense:
+      type: object
+      required:
+        [
+          id,
+          assignmentId,
+          studentId,
+          supervisorId,
+          subjectId,
+          subjectTitle,
+          academicYear,
+          status,
+          slot,
+          examiners,
+          scheduledBy,
+          heldAt,
+          archivedAt,
+          report,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        assignmentId: { type: string, format: uuid }
+        studentId: { type: string, examples: [etu-0083] }
+        supervisorId: { type: string, description: Membre du jury de droit., examples: [ens-0010] }
+        subjectId: { type: string, format: uuid }
+        subjectTitle: { type: string }
+        academicYear: { type: string, examples: [2026-2027] }
+        status: { $ref: '#/components/schemas/DefenseStatus' }
+        slot: { $ref: '#/components/schemas/DefenseSlot' }
+        examiners:
+          {
+            type: array,
+            description: Le président d’abord.,
+            items: { $ref: '#/components/schemas/DefenseExaminer' },
+          }
+        scheduledBy: { type: string }
+        heldAt: { type: [string, 'null'], format: date-time }
+        archivedAt: { type: [string, 'null'], format: date-time }
+        report: { oneOf: [{ $ref: '#/components/schemas/DefenseLatestReport' }, { type: 'null' }] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    DefenseList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Defense' } }
+    DefenseConflict:
+      description: Élément de `detail.conflicts` d’une erreur `PFE_STAGES_DEFENSE_CONFLICT` ; la salle d’abord.
+      type: object
+      required: [kind, personId, role, defenseId, roomId, startsAt, endsAt]
+      properties:
+        kind: { type: string, enum: [room, student, supervisor, jury] }
+        personId: { type: [string, 'null'] }
+        role:
+          {
+            type: [string, 'null'],
+            enum: [student, supervisor, president, member, null],
+            description: Rôle tenu dans l’autre soutenance.,
+          }
+        defenseId: { type: string, format: uuid }
+        roomId: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+    DefenseProposalRequest:
+      description: Un champ absent prend le choix par défaut.
+      type: object
+      additionalProperties: false
+      properties:
+        assignmentIds:
+          { type: array, minItems: 1, maxItems: 500, uniqueItems: true, items: { type: string } }
+        slotIds:
+          { type: array, minItems: 1, maxItems: 500, uniqueItems: true, items: { type: string } }
+        teacherIds:
+          { type: array, minItems: 1, maxItems: 200, uniqueItems: true, items: { type: string } }
+    DefenseProposal:
+      type: object
+      required: [proposals, unplaced]
+      properties:
+        proposals: { type: array, items: { $ref: '#/components/schemas/ProposedDefense' } }
+        unplaced: { type: array, items: { $ref: '#/components/schemas/UnplacedFile' } }
+    ProposedDefense:
+      type: object
+      required: [assignmentId, studentId, supervisorId, subjectTitle, slot, examiners]
+      properties:
+        assignmentId: { type: string, format: uuid }
+        studentId: { type: string }
+        supervisorId: { type: string }
+        subjectTitle: { type: string }
+        slot: { $ref: '#/components/schemas/DefenseSlot' }
+        examiners: { type: array, items: { $ref: '#/components/schemas/DefenseExaminer' } }
+    UnplacedFile:
+      type: object
+      required: [assignmentId, studentId, subjectTitle, reason]
+      properties:
+        assignmentId: { type: string, format: uuid }
+        studentId: { type: string }
+        subjectTitle: { type: string }
+        reason:
+          { type: string, enum: [file_incomplete, defense_exists, no_slot, not_enough_examiners] }
+
+    # ── Schémas : stages ──
+    InternshipStatus:
+      description: submitted → approved | rejected (scolarité) ; submitted → withdrawn (étudiant).
+      type: string
+      enum: [submitted, approved, rejected, withdrawn]
+    InternshipContent:
+      description: Les blancs de la convention de stage que la plateforme ne connaît pas.
+      type: object
+      additionalProperties: false
+      required:
+        [
+          organizationName,
+          organizationAddress,
+          representativeName,
+          coSupervisorName,
+          coSupervisorEmail,
+          topic,
+          workProgram,
+          startsOn,
+          endsOn,
+        ]
+      properties:
+        organizationName: { type: string, minLength: 2, maxLength: 200 }
+        organizationAddress: { type: string, minLength: 5, maxLength: 500 }
+        organizationCountry:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          default: DZ
+          description: Code ISO 3166-1 alpha-2 ; hors DZ, un accord de partenariat est exigé.
+        representativeName: { type: string, minLength: 2, maxLength: 200 }
+        organizationPhone:
+          { type: string, maxLength: 30, pattern: '^$|^[0-9+ ().-]{6,30}$', default: '' }
+        organizationEmail: { type: string, maxLength: 254, default: '' }
+        coSupervisorName:
+          type: string
+          minLength: 2
+          maxLength: 120
+          description: Co-encadrant désigné par l'organisme (convention, art. 5).
+        coSupervisorPosition: { type: string, maxLength: 120, default: '' }
+        coSupervisorEmail: { type: string, format: email, maxLength: 254 }
+        coSupervisorPhone:
+          { type: string, maxLength: 30, pattern: '^$|^[0-9+ ().-]{6,30}$', default: '' }
+        topic: { type: string, minLength: 5, maxLength: 200 }
+        workProgram: { type: string, minLength: 20, maxLength: 3000 }
+        startsOn: { type: string, format: date }
+        endsOn:
+          type: string
+          format: date
+          description: |
+            Dernier jour, inclus. Le stage dure de quatre à six mois : le lendemain de `endsOn` tombe
+            entre `startsOn` plus quatre et plus six mois, comptés comme `date + interval` de
+            PostgreSQL (du 1er février au 31 mai, quatre mois).
+        confidentialReport:
+          type: boolean
+          default: false
+          description: Rapport ouvert aux seuls enseignants de l'ESTIN pour l'évaluation (art. 9).
+    Internship:
+      type: object
+      required:
+        [
+          id,
+          studentId,
+          assignmentId,
+          subjectId,
+          subjectTitle,
+          supervisorId,
+          academicYear,
+          status,
+          organizationName,
+          organizationAddress,
+          organizationCountry,
+          representativeName,
+          organizationPhone,
+          organizationEmail,
+          coSupervisorName,
+          coSupervisorPosition,
+          coSupervisorEmail,
+          coSupervisorPhone,
+          topic,
+          workProgram,
+          startsOn,
+          endsOn,
+          confidentialReport,
+          partnershipConfirmed,
+          specialty,
+          reason,
+          decidedBy,
+          decidedAt,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        studentId: { type: string, examples: [etu-0083] }
+        assignmentId: { type: string, format: uuid }
+        subjectId: { type: string, format: uuid }
+        subjectTitle: { type: string }
+        supervisorId: { type: string, description: Encadrant de l'ESTIN., examples: [ens-0010] }
+        academicYear: { type: string, description: Année du sujet de PFE., examples: [2026-2027] }
+        status: { $ref: '#/components/schemas/InternshipStatus' }
+        organizationName: { type: string }
+        organizationAddress: { type: string }
+        organizationCountry: { type: string }
+        representativeName: { type: string }
+        organizationPhone: { type: string }
+        organizationEmail: { type: string }
+        coSupervisorName: { type: string }
+        coSupervisorPosition: { type: string }
+        coSupervisorEmail: { type: string }
+        coSupervisorPhone: { type: string }
+        topic: { type: string }
+        workProgram: { type: string }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        confidentialReport: { type: boolean }
+        partnershipConfirmed:
+          type: [boolean, 'null']
+          description: "`true` pour un stage à l'étranger validé, `null` sinon."
+        specialty:
+          description: |
+            Spécialité de l'étudiant, imprimée sur la convention ; lue dans le référentiel à chaque
+            demande. `null` s'il ne la désigne pas ou ne répond pas : la ligne se remplit à la main.
+          oneOf: [{ $ref: '#/components/schemas/Specialty' }, { type: 'null' }]
+        reason: { type: [string, 'null'], description: Motif d'un refus. }
+        decidedBy: { type: [string, 'null'] }
+        decidedAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    InternshipList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Internship' } }
+    InternshipDecision:
+      type: object
+      additionalProperties: false
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approval, rejection] }
+        reason:
+          {
+            type: string,
+            minLength: 10,
+            maxLength: 2000,
+            description: 'Obligatoire pour refuser, ignoré pour valider.',
+          }
+        partnershipConfirmed:
+          type: boolean
+          description: Accord de partenariat signé ; exigé pour valider un stage à l'étranger.
+
+    # ── Schémas : suivi, exports, relances et archives ──
+    Indicators:
+      description: Chiffres de l'année en cours ; chaque statut est présent, même à 0.
+      type: object
+      required:
+        [academicYear, specialty, generatedAt, subjects, applications, students, files, defenses]
+      properties:
+        academicYear: { type: string, examples: [2026-2027] }
+        specialty:
+          description: Le filtre appliqué ; null pour toutes les spécialités.
+          oneOf: [{ $ref: '#/components/schemas/Specialty' }, { type: 'null' }]
+        generatedAt: { type: string, format: date-time }
+        subjects:
+          type: object
+          required: [byStatus, capacity, placesTaken, withoutApplication, withoutAssignment]
+          properties:
+            byStatus:
+              type: object
+              required: [draft, submitted, in_review, approved, rejected, changes_requested, closed]
+              properties:
+                draft: { type: integer, minimum: 0 }
+                submitted: { type: integer, minimum: 0 }
+                in_review: { type: integer, minimum: 0 }
+                approved: { type: integer, minimum: 0 }
+                rejected: { type: integer, minimum: 0 }
+                changes_requested: { type: integer, minimum: 0 }
+                closed: { type: integer, minimum: 0 }
+            capacity: { type: integer, description: Places des sujets validés et complets. }
+            placesTaken: { type: integer, description: Affectations actives. }
+            withoutApplication:
+              { type: integer, description: Sujets offerts sans candidature non retirée. }
+            withoutAssignment:
+              { type: integer, description: Sujets offerts sans affectation active. }
+        applications:
+          type: object
+          required: [byStatus]
+          properties:
+            byStatus:
+              type: object
+              required: [pending, accepted, rejected, withdrawn]
+              properties:
+                pending: { type: integer, minimum: 0 }
+                accepted: { type: integer, minimum: 0 }
+                rejected: { type: integer, minimum: 0 }
+                withdrawn: { type: integer, minimum: 0 }
+        students:
+          description: Étudiants connus par leurs candidatures et affectations.
+          type: object
+          required: [applicants, assigned, unassigned]
+          properties:
+            applicants: { type: integer, minimum: 0 }
+            assigned: { type: integer, minimum: 0 }
+            unassigned: { type: integer, minimum: 0 }
+        files:
+          type: object
+          required: [complete, incomplete, missing]
+          properties:
+            complete: { type: integer }
+            incomplete: { type: integer }
+            missing:
+              description: Dossiers où manque chaque pièce.
+              type: object
+              required: [authorization, thesis, plagiarism_report]
+              properties:
+                authorization: { type: integer, minimum: 0 }
+                thesis: { type: integer, minimum: 0 }
+                plagiarism_report: { type: integer, minimum: 0 }
+        defenses:
+          type: object
+          required: [byStatus, toSchedule, upcoming]
+          properties:
+            byStatus:
+              type: object
+              required: [scheduled, held, report_submitted, archived]
+              properties:
+                scheduled: { type: integer, minimum: 0 }
+                held: { type: integer, minimum: 0 }
+                report_submitted: { type: integer, minimum: 0 }
+                archived: { type: integer, minimum: 0 }
+            toSchedule: { type: integer, description: Dossiers complets sans soutenance. }
+            upcoming:
+              { type: integer, description: Soutenances programmées qui n'ont pas commencé. }
+    WatchedSubject:
+      type: object
+      required:
+        [
+          subjectId,
+          title,
+          supervisorId,
+          domain,
+          specialties,
+          status,
+          capacity,
+          applications,
+          pendingApplications,
+          assigned,
+        ]
+      properties:
+        subjectId: { type: string, format: uuid }
+        title: { type: string }
+        supervisorId: { type: string, examples: [ens-0010] }
+        domain: { oneOf: [{ $ref: '#/components/schemas/Domain' }, { type: 'null' }] }
+        specialties: { type: array, items: { $ref: '#/components/schemas/Specialty' } }
+        status: { $ref: '#/components/schemas/SubjectStatus' }
+        capacity: { type: integer }
+        applications: { type: integer, description: Candidatures non retirées. }
+        pendingApplications: { type: integer }
+        assigned: { type: integer, description: Affectations actives. }
+    WatchedSubjectList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/WatchedSubject' } }
+    AssignmentSummaryRow:
+      type: object
+      required:
+        [
+          assignmentId,
+          studentId,
+          specialty,
+          subjectId,
+          subjectTitle,
+          domain,
+          supervisorId,
+          assignedAt,
+          fileStatus,
+          missingDocuments,
+          defense,
+        ]
+      properties:
+        assignmentId: { type: string, format: uuid, description: Aussi l'identifiant du dossier. }
+        studentId: { type: string, examples: [etu-0083] }
+        specialty:
+          description: null si le référentiel ne la désigne pas.
+          oneOf: [{ $ref: '#/components/schemas/Specialty' }, { type: 'null' }]
+        subjectId: { type: string, format: uuid }
+        subjectTitle: { type: string }
+        domain: { oneOf: [{ $ref: '#/components/schemas/Domain' }, { type: 'null' }] }
+        supervisorId: { type: string, examples: [ens-0010] }
+        assignedAt: { type: string, format: date-time }
+        fileStatus: { $ref: '#/components/schemas/PfeFileStatus' }
+        missingDocuments: { type: array, items: { $ref: '#/components/schemas/DocumentType' } }
+        defense:
+          oneOf:
+            - type: object
+              required: [id, status, startsAt, endsAt, roomId, presidentId]
+              properties:
+                id: { type: string, format: uuid }
+                status: { $ref: '#/components/schemas/DefenseStatus' }
+                startsAt: { type: string, format: date-time }
+                endsAt: { type: string, format: date-time }
+                roomId: { type: string, examples: [sal-b101] }
+                presidentId: { type: [string, 'null'], examples: [ens-0011] }
+            - { type: 'null' }
+    AssignmentSummaryList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AssignmentSummaryRow' } }
+    AuditEntity:
+      type: string
+      enum: [subject, assignment, document, defense, defense_report, internship]
+    AuditAction:
+      type: string
+      enum:
+        [
+          subject_approved,
+          subject_rejected,
+          subject_changes_requested,
+          assignment_created,
+          assignment_cancelled,
+          assignment_changed,
+          document_uploaded,
+          defense_scheduled,
+          defense_rescheduled,
+          defense_unscheduled,
+          defense_held,
+          defense_report_uploaded,
+          defense_archived,
+          internship_approved,
+          internship_rejected,
+        ]
+    AuditEvent:
+      type: object
+      required: [id, actorId, action, entityType, entityId, details, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        actorId: { type: string, examples: [adm-0001] }
+        action: { $ref: '#/components/schemas/AuditAction' }
+        entityType: { $ref: '#/components/schemas/AuditEntity' }
+        entityId:
+          type: string
+          format: uuid
+          description: Pour `document` et `defense_report`, la version déposée.
+        details:
+          type: object
+          description: Codes, identifiants et titres à afficher avec l'action.
+          additionalProperties: { type: string }
+        createdAt: { type: string, format: date-time }
+    AuditEventPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AuditEvent' } }
+        nextCursor:
+          type: [string, 'null']
+          format: uuid
+          description: null à la dernière page.
+    ReminderRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        fileIds:
+          type: [array, 'null']
+          minItems: 1
+          maxItems: 500
+          uniqueItems: true
+          items: { type: string, format: uuid }
+    ReminderRun:
+      type: object
+      required: [files, sent, skipped]
+      properties:
+        files: { type: integer, description: Dossiers incomplets concernés. }
+        sent: { type: integer, description: Une relance par personne et par dossier. }
+        skipped: { type: integer, description: Personnes relancées il y a moins de 24 heures. }
+    Archive:
+      description: Soutenance archivée et la dernière version de chaque pièce de son dossier.
+      allOf:
+        - { $ref: '#/components/schemas/Defense' }
+        - type: object
+          required: [documents]
+          properties:
+            documents: { type: array, items: { $ref: '#/components/schemas/DocumentVersion' } }
+    ArchiveList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Archive' } }
+    ArchiveManifest:
+      description: |
+        Entrée `manifest.json` du ZIP. Les noms viennent du référentiel au moment du téléchargement ;
+        l'identifiant les remplace quand il ne les connaît pas.
+      type: object
+      required:
+        [
+          format,
+          generatedAt,
+          defenseId,
+          assignmentId,
+          academicYear,
+          studentId,
+          studentName,
+          subjectId,
+          subjectTitle,
+          supervisorId,
+          supervisorName,
+          jury,
+          slot,
+          heldAt,
+          archivedAt,
+          files,
+        ]
+      properties:
+        format: { type: integer, const: 1 }
+        generatedAt: { type: string, format: date-time }
+        defenseId: { type: string, format: uuid }
+        assignmentId: { type: string, format: uuid }
+        academicYear: { type: string }
+        studentId: { type: string }
+        studentName: { type: string }
+        subjectId: { type: string, format: uuid }
+        subjectTitle: { type: string }
+        supervisorId: { type: string }
+        supervisorName: { type: string }
+        jury:
+          type: array
+          description: Le président, le membre, puis l'encadrant.
+          items:
+            type: object
+            required: [teacherId, name, role]
+            properties:
+              teacherId: { type: string }
+              name: { type: string }
+              role: { type: string, enum: [president, member, supervisor] }
+        slot:
+          type: object
+          required: [id, roomId, roomName, startsAt, endsAt]
+          properties:
+            id: { type: string, format: uuid }
+            roomId: { type: string }
+            roomName: { type: string }
+            startsAt: { type: string, format: date-time }
+            endsAt: { type: string, format: date-time }
+        heldAt: { type: string, format: date-time }
+        archivedAt: { type: string, format: date-time }
+        files:
+          type: array
+          description: Les PDF du ZIP, dans l'ordre des entrées.
+          items:
+            type: object
+            required:
+              [name, type, version, fileName, size, sha256, uploadedBy, uploadedByName, uploadedAt]
+            properties:
+              name: { type: string, description: Nom de l'entrée dans le ZIP. }
+              type:
+                { type: string, enum: [authorization, thesis, plagiarism_report, defense_report] }
+              version: { type: integer, minimum: 1 }
+              fileName: { type: string, description: Nom du fichier déposé. }
+              size: { type: integer }
+              sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+              uploadedBy: { type: string }
+              uploadedByName: { type: string }
+              uploadedAt: { type: string, format: date-time }

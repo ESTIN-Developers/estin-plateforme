@@ -7,7 +7,29 @@ import { createTestTokenIssuer, type TestAccountId } from '@estin/identity-auth/
 import { configureApp } from '@estin/shell-nest';
 import { IdentityAccountsModule } from './accounts.module.js';
 import type { AccountAuditEvent, AccountAuditSink } from './audit.js';
+import { DepartmentUnavailableError, type PersonDepartment } from './department-authority.js';
 import { InMemoryAccountDirectory } from './testing/index.js';
+
+class FakeDepartments {
+  readonly affiliations = new Map<string, PersonDepartment>([
+    ['ens-0009', { departmentId: 'dep-0002', isDepartmentHead: true }],
+    ['ens-0010', { departmentId: 'dep-0002', isDepartmentHead: false }],
+    ['etu-0001', { departmentId: 'dep-0001', isDepartmentHead: false }],
+    ['etu-0083', { departmentId: 'dep-0002', isDepartmentHead: false }],
+    ['adm-0001', { departmentId: null, isDepartmentHead: false }],
+    ['adm-0002', { departmentId: null, isDepartmentHead: false }],
+  ]);
+  unavailable = false;
+  lastAccessToken: string | undefined;
+
+  async lookup(personId: string, accessToken?: string): Promise<PersonDepartment> {
+    this.lastAccessToken = accessToken;
+    if (this.unavailable) {
+      throw new DepartmentUnavailableError('P2 indisponible');
+    }
+    return this.affiliations.get(personId) ?? { departmentId: null, isDepartmentHead: false };
+  }
+}
 
 const tokens = createTestTokenIssuer();
 const auth = (id: TestAccountId) => ({ Authorization: `Bearer ${tokens.tokenFor(id)}` });
@@ -62,10 +84,12 @@ function seed() {
 let app: INestApplication;
 let directory: InMemoryAccountDirectory;
 let audit: MemoryAuditSink;
+let departments: FakeDepartments;
 
 beforeAll(async () => {
   directory = seed();
   audit = new MemoryAuditSink();
+  departments = new FakeDepartments();
   const moduleRef = await Test.createTestingModule({
     imports: [
       IdentityAuthModule.forRoot(tokens.moduleOptions),
@@ -77,9 +101,14 @@ beforeAll(async () => {
           findByEmail: (e) => directory.findByEmail(e),
           create: (a) => directory.create(a),
           update: (id, c) => directory.update(id, c),
+          setRoles: (id, roles) => directory.setRoles(id, roles),
+          countEnabledAccountsWithRole: (role) => directory.countEnabledAccountsWithRole(role),
           endSessions: (id) => directory.endSessions(id),
         },
         audit: { record: (event) => audit.record(event) },
+        departmentAuthority: {
+          lookup: (id, token) => departments.lookup(id, token),
+        },
       }),
     ],
   }).compile();
@@ -94,6 +123,7 @@ afterAll(async () => {
 beforeEach(() => {
   directory = seed();
   audit = new MemoryAuditSink();
+  departments = new FakeDepartments();
 });
 
 const server = () => app.getHttpServer();
@@ -269,12 +299,13 @@ describe('modification, désactivation, réactivation', () => {
     ]);
   });
 
-  it('conserve department-head lors d’un changement de rôle principal', async () => {
+  it('conserve department-head et teacher lors d’un changement de rôle principal', async () => {
     const response = await request(server())
       .patch('/api/v1/identity/accounts/ens-0009')
       .set(ADMIN)
       .send({ role: 'administration' });
-    expect(response.body.roles).toEqual(['department-head', 'administration']);
+    expect(response.status).toBe(200);
+    expect(response.body.roles).toEqual(['teacher', 'administration', 'department-head']);
   });
 
   it('garde l’adresse @estin.dz et unique', async () => {
@@ -361,5 +392,229 @@ describe('modification, désactivation, réactivation', () => {
       detail: { dependency: 'keycloak' },
     });
     expect(JSON.stringify(response.body)).not.toContain('secret interne');
+  });
+});
+
+describe('catalogue et attribution des rôles (A1-03)', () => {
+  it('publie le catalogue en lecture seule aux administrateurs seulement', async () => {
+    const ok = await request(server()).get('/api/v1/identity/roles').set(ADMIN);
+    expect(ok.status).toBe(200);
+    expect(ok.body.roles.map((r: { code: string }) => r.code)).toEqual([
+      'student',
+      'teacher',
+      'administration',
+      'department-head',
+    ]);
+    expect(ok.body.roles[2]).toMatchObject({
+      code: 'administration',
+      label: 'Administration',
+      permissions: expect.arrayContaining([
+        { code: 'identity:role-assignments:write', scope: 'all' },
+      ]),
+    });
+    for (const who of ['etu-0083', 'ens-0010', 'ens-0009', 'tst-0001'] as const) {
+      const denied = await request(server()).get('/api/v1/identity/roles').set(auth(who));
+      expect(denied.status).toBe(403);
+    }
+    const anonymous = await request(server()).get('/api/v1/identity/roles');
+    expect(anonymous.status).toBe(401);
+    const write = await request(server())
+      .post('/api/v1/identity/roles')
+      .set(ADMIN)
+      .send({ roles: [] });
+    expect(write.status).toBe(404);
+  });
+
+  it('lit les rôles : administrateur partout, chef limité à son département', async () => {
+    const byAdmin = await request(server())
+      .get('/api/v1/identity/accounts/ens-0010/roles')
+      .set(ADMIN);
+    expect(byAdmin.status).toBe(200);
+    expect(byAdmin.body).toEqual({ personId: 'ens-0010', roles: ['teacher'] });
+
+    const byHead = await request(server())
+      .get('/api/v1/identity/accounts/etu-0083/roles')
+      .set(auth('ens-0009'));
+    expect(byHead.status).toBe(200);
+    expect(byHead.body).toEqual({ personId: 'etu-0083', roles: ['student'] });
+    expect(departments.lastAccessToken).toBeTypeOf('string');
+
+    const otherDepartment = await request(server())
+      .get('/api/v1/identity/accounts/etu-0001/roles')
+      .set(auth('ens-0009'));
+    expect(otherDepartment.status).toBe(403);
+    expect(otherDepartment.body.code).toBe('AUTH_FORBIDDEN');
+    expect(JSON.stringify(otherDepartment.body)).not.toContain('student');
+
+    for (const who of ['etu-0083', 'ens-0010'] as const) {
+      const forbidden = await request(server())
+        .get('/api/v1/identity/accounts/etu-0083/roles')
+        .set(auth(who));
+      expect(forbidden.status).toBe(403);
+    }
+    const unknown = await request(server())
+      .get('/api/v1/identity/accounts/etu-9999/roles')
+      .set(ADMIN);
+    expect(unknown.status).toBe(404);
+  });
+
+  it('remplace les rôles, coupe les sessions et journalise avant/après', async () => {
+    const response = await request(server())
+      .put('/api/v1/identity/accounts/ens-0010/roles')
+      .set(ADMIN)
+      .set('X-Request-Id', 'req-roles-0001')
+      .send({ roles: ['administration', 'teacher', 'teacher'] });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      personId: 'ens-0010',
+      roles: ['teacher', 'administration'],
+    });
+    expect(directory.accounts.get('ens-0010')?.sessionsEnded).toBe(1);
+    expect(audit.events).toEqual([
+      expect.objectContaining({
+        action: 'account.roles_replaced',
+        actor: 'adm-0001',
+        target: 'ens-0010',
+        changes: { roles: { from: ['teacher'], to: ['teacher', 'administration'] } },
+        requestId: 'req-roles-0001',
+      }),
+    ]);
+  });
+
+  it('accepte une liste vide et retire tous les rôles', async () => {
+    const response = await request(server())
+      .put('/api/v1/identity/accounts/etu-0083/roles')
+      .set(ADMIN)
+      .send({ roles: [] });
+    expect(response.status).toBe(200);
+    expect(response.body.roles).toEqual([]);
+    expect(directory.accounts.get('etu-0083')?.roles).toEqual([]);
+    expect(directory.accounts.get('etu-0083')?.role).toBeNull();
+    expect(directory.accounts.get('etu-0083')?.sessionsEnded).toBe(1);
+  });
+
+  it('est idempotent : aucune écriture, aucune fin de session, aucun journal', async () => {
+    const response = await request(server())
+      .put('/api/v1/identity/accounts/etu-0083/roles')
+      .set(ADMIN)
+      .send({ roles: ['student', 'student'] });
+    expect(response.status).toBe(200);
+    expect(response.body.roles).toEqual(['student']);
+    expect(directory.accounts.get('etu-0083')?.sessionsEnded).toBe(0);
+    expect(audit.events).toEqual([]);
+  });
+
+  it.each([
+    [{ roles: ['admin'] }, 422, 'VALIDATION_FAILED'],
+    [{ roles: ['student', 3] }, 422, 'VALIDATION_FAILED'],
+    [{ roles: 'student' }, 422, 'VALIDATION_FAILED'],
+    [{}, 422, 'VALIDATION_FAILED'],
+    [{ roles: ['student'], extra: true }, 422, 'VALIDATION_FAILED'],
+    [{ roles: ['department-head'] }, 422, 'IDENTITY_ROLE_COMBINATION_INVALID'],
+    [{ roles: ['teacher', 'department-head'] }, 422, 'IDENTITY_HEAD_MISMATCH'],
+  ])('refuse %o sans modifier le compte', async (body, status, code) => {
+    const response = await request(server())
+      .put('/api/v1/identity/accounts/ens-0010/roles')
+      .set(ADMIN)
+      .send(body);
+    expect(response.status).toBe(status);
+    expect(response.body.code).toBe(code);
+    expect(directory.accounts.get('ens-0010')?.roles).toEqual(['teacher']);
+    expect(directory.accounts.get('ens-0010')?.sessionsEnded).toBe(0);
+    expect(audit.events).toEqual([]);
+  });
+
+  it('attribue chef + enseignant à la personne désignée par P2', async () => {
+    departments.affiliations.set('ens-0010', {
+      departmentId: 'dep-0002',
+      isDepartmentHead: true,
+    });
+    const response = await request(server())
+      .put('/api/v1/identity/accounts/ens-0010/roles')
+      .set(ADMIN)
+      .send({ roles: ['teacher', 'department-head'] });
+    expect(response.status).toBe(200);
+    expect(response.body.roles).toEqual(['teacher', 'department-head']);
+    expect(directory.accounts.get('ens-0010')?.sessionsEnded).toBe(1);
+  });
+
+  it('refuse l’auto-rétrogradation et le dernier administrateur actif (409)', async () => {
+    const demote = await request(server())
+      .put('/api/v1/identity/accounts/adm-0001/roles')
+      .set(ADMIN)
+      .send({ roles: ['teacher'] });
+    expect(demote.status).toBe(409);
+    expect(demote.body.code).toBe('IDENTITY_ACCOUNT_SELF_DEMOTION');
+    expect(directory.accounts.get('adm-0001')?.roles).toEqual(['administration']);
+
+    // Le seul administrateur actif du référentiel est la cible, l'appelant n'a pas de compte
+    // dans l'annuaire : retirer son rôle laisserait zéro administrateur actif.
+    directory = new InMemoryAccountDirectory([
+      {
+        personId: 'adm-0002',
+        firstName: 'Autre',
+        lastName: 'Admin',
+        roles: ['administration'],
+      },
+    ]);
+    const last = await request(server())
+      .put('/api/v1/identity/accounts/adm-0002/roles')
+      .set(ADMIN)
+      .send({ roles: [] });
+    expect(last.status).toBe(409);
+    expect(last.body.code).toBe('IDENTITY_LAST_ADMIN');
+    expect(directory.accounts.get('adm-0002')?.roles).toEqual(['administration']);
+  });
+
+  it('échoue fermé (503) si P2 est indisponible pour vérifier un chef de département', async () => {
+    departments.unavailable = true;
+    const response = await request(server())
+      .put('/api/v1/identity/accounts/ens-0009/roles')
+      .set(ADMIN)
+      .send({ roles: ['department-head'] });
+    // L'invariant chef => enseignant est vérifié avant l'appel à P2.
+    expect(response.status).toBe(422);
+    const role = await request(server())
+      .put('/api/v1/identity/accounts/ens-0010/roles')
+      .set(ADMIN)
+      .send({ roles: ['teacher', 'department-head'] });
+    expect(role.status).toBe(503);
+    expect(role.body).toMatchObject({
+      code: 'SERVICE_UNAVAILABLE',
+      detail: { dependency: 'core-data' },
+    });
+    expect(JSON.stringify(role.body)).not.toContain('P2 indisponible');
+  });
+
+  it('refuse l’écriture aux rôles non administrateurs et sans jeton', async () => {
+    for (const who of ['etu-0083', 'ens-0010', 'ens-0009', 'tst-0001'] as const) {
+      const response = await request(server())
+        .put('/api/v1/identity/accounts/etu-0083/roles')
+        .set(auth(who))
+        .send({ roles: [] });
+      expect(response.status).toBe(403);
+    }
+    const anonymous = await request(server())
+      .put('/api/v1/identity/accounts/etu-0083/roles')
+      .send({ roles: [] });
+    expect(anonymous.status).toBe(401);
+  });
+
+  it('ne laisse pas PATCH role contourner la protection du dernier administrateur', async () => {
+    directory = new InMemoryAccountDirectory([
+      {
+        personId: 'adm-0002',
+        firstName: 'Autre',
+        lastName: 'Admin',
+        roles: ['administration'],
+      },
+    ]);
+    const response = await request(server())
+      .patch('/api/v1/identity/accounts/adm-0002')
+      .set(ADMIN)
+      .send({ role: 'teacher' });
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe('IDENTITY_LAST_ADMIN');
+    expect(directory.accounts.get('adm-0002')?.roles).toEqual(['administration']);
   });
 });
