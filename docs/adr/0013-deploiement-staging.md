@@ -82,7 +82,8 @@ journaux) proviennent de variables d'environnement ou de `staging.env` ; le mod�
 | `keycloak` | Keycloak 26.8.1, mode `start --import-realm`, thème et realm montés, volume `keycloak-data` | interne uniquement, via Caddy `/auth/*` |
 | `core-data-migrate` | one-shot `prisma migrate deploy` avant l'API du référentiel | aucun port |
 | `core-data-api` | service du référentiel (P2) | interne, via Caddy `/api/v1/core-data/*` |
-| `shell-api` | API hôte (P3) | interne, via Caddy `/api/*` |
+| `pfe-migrate`, `pfe-stages-migrate` | one-shot `prisma migrate deploy` des modules métier, image `shell-api` | aucun port |
+| `shell-api` | API hôte (P3) et modules métier, volumes `pfe-files` et `pfe-stages-files` | interne, via Caddy `/api/*` |
 | `shell-web` | coque Next.js (P3) | interne, via Caddy |
 | `caddy` | passerelle HTTPS, ajout de `X-Request-Id` s'il est absent | ports 80 et 443 de la VM |
 | `core-data-seed` | **profil `seed` optionnel**, désactivé par défaut | aucun port ; vide puis recharge les tables |

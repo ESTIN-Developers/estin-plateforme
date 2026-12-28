@@ -1,5 +1,18 @@
 # Notes de version — P3 Coque et DevOps
 
+## 0.3.1 — Modules PFE sur staging (2026-12-28)
+
+Correctif proposé par l'équipe 7 : l'image `estin-shell-api` ne se construisait plus avec les modules
+`pfe` et `pfe-stages`, et le Compose de staging ne leur donnait ni base, ni référentiel, ni dossier de
+fichiers.
+
+- [`api/Dockerfile`](../api/Dockerfile) : `pnpm deploy` n'exécute plus les scripts d'installation
+  (`ERR_PNPM_IGNORED_BUILDS`) ; l'image embarque la CLI Prisma, comme celle du référentiel.
+- [`infra/docker-compose.staging.yml`](../infra/docker-compose.staging.yml) : services one-shot
+  `pfe-migrate` et `pfe-stages-migrate` ; `CORE_DATA_URL`, `PFE_*` et `PFE_STAGES_*` sur `shell-api` ;
+  volumes `pfe-files` et `pfe-stages-files`.
+- Aucune variable à ajouter dans `staging.env`. Les deux volumes sont à sauvegarder avec la base.
+
 ## 0.3.0 — Déploiement staging (2026-12-22)
 
 Le socle dispose enfin d'une cible de **staging** reproductible : trois images Docker construites et

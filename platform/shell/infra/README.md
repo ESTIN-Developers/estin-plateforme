@@ -79,8 +79,11 @@ applicatifs le valident et joignent Keycloak en interne via `KEYCLOAK_INTERNAL_U
 2. `keycloak` (volume `keycloak-data`, realm et thème montés depuis les chemins fournis par la DSI) ;
 3. `core-data-migrate` : one-shot `prisma migrate deploy` uniquement, sans *seed* ;
 4. `core-data-api` : démarre après la réussite de la migration ;
-5. `shell-api`, puis `shell-web` ;
-6. `caddy` : démarre quand les services applicatifs et Keycloak sont sains.
+5. `pfe-migrate` et `pfe-stages-migrate` : one-shot `prisma migrate deploy` des modules métier, avec
+   l'image `shell-api` ;
+6. `shell-api` (volumes `pfe-files` et `pfe-stages-files`, à sauvegarder avec la base), puis
+   `shell-web` ;
+7. `caddy` : démarre quand les services applicatifs et Keycloak sont sains.
 
 ### Variables et secrets à fournir par la DSI
 
@@ -138,8 +141,13 @@ STAGING_IMAGE_TAG=<sha-ou-tag> docker compose -p estin-staging --env-file stagin
   -f docker-compose.staging.yml up -d --remove-orphans
 ```
 
-Les migrations sont appliquées automatiquement par le service one-shot `core-data-migrate`
-(`prisma migrate deploy`). **Le seed n'est jamais lancé par défaut.**
+Les migrations sont appliquées automatiquement par les services one-shot `core-data-migrate`,
+`pfe-migrate` et `pfe-stages-migrate` (`prisma migrate deploy`). **Le seed n'est jamais lancé par
+défaut.**
+
+Un nouveau module avec sa propre base ajoute au Compose : son service `<module>-migrate`, l'URL de
+son schéma et, s'il garde des fichiers, son dossier `/data/<module>` (créé dans l'image `shell-api`)
+et son volume.
 
 ### Retour arrière
 
