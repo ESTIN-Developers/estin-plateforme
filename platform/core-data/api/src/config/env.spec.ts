@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from './env.js';
+import { DEFAULT_FILES_DIR, loadConfig } from './env.js';
 
 const VALID_DATABASE_URL = 'postgresql://estin:estin-dev@localhost:5432/estin?schema=core_data';
 
@@ -12,7 +12,17 @@ describe('loadConfig', () => {
       databaseUrl: VALID_DATABASE_URL,
       identityIssuerUrl: 'http://localhost:8080/realms/estin',
       logLevel: 'info',
+      filesDir: DEFAULT_FILES_DIR,
     });
+  });
+
+  it('accepte un dossier de stockage explicite', () => {
+    const config = loadConfig({
+      DATABASE_URL: VALID_DATABASE_URL,
+      CORE_DATA_FILES_DIR: './var/files',
+    });
+
+    expect(config.filesDir).toMatch(/var[\\/]files$/);
   });
 
   it('refuse une configuration incomplète en listant toutes les erreurs', () => {

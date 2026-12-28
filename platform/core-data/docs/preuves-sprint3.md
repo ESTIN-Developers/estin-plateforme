@@ -3,7 +3,7 @@
 - **Date des mesures** : 22 décembre 2026, poste de P2, PostgreSQL 17 local (base `estin_s4`, migrée et peuplée par `db:setup`).
 - **Branche** : `feature/sprint3-p2-lot1`.
 - **Périmètre** : contrat v1.0.0 final, intégration de l'import CSV (lot 2), démonstration, documentation.
-- **Hors périmètre livré** : notifications in-app et fichiers (lot 4, non livrés, retirés du contrat).
+- **Hors périmètre livré au lot 1** : notifications in-app et fichiers, réintégrés et implémentés ensuite par le lot 3 (PR #53) et le service de fichiers (PR #54).
 
 ## 1. Contrat v1.0.0
 
@@ -13,7 +13,7 @@
 | Redocly, contrat publié `contracts/referentiel.openapi.yaml` | 0 erreur, 0 avertissement |
 | Tests de contrat (`@estin/core-data-contracts test`) | 30 / 30 verts |
 
-Contenu : 12 opérations de lecture v0.2.0 inchangées, écritures du lot 1 (`POST`/`PATCH` étudiants, enseignants, salles, réservés à `administration`), import CSV (`POST /imports/students`, `GET /imports/{importId}`, réservés à `administration`). Les endpoints `notifications` et `files` sont retirés : ils n'étaient pas implémentés.
+Contenu : 12 opérations de lecture v0.2.0 inchangées, écritures du lot 1 (`POST`/`PATCH` étudiants, enseignants, salles, réservés à `administration`), import CSV (`POST /imports/students`, `GET /imports/{importId}`, réservés à `administration`), opérations fichiers (`POST /files`, `GET /files/{fileId}`, `GET /files/{fileId}/content`, `DELETE /files/{fileId}`) et notifications, réintégrées et implémentées par le lot 3 (PR #53) et le service de fichiers (PR #54).
 
 ## 2. Tableau endpoint → tests
 
@@ -68,7 +68,7 @@ Requête 2 : `enrollments` filtré par `academic_year_id` et `status`, tri `coho
 
 ## 5. Limites connues
 
-- Les notifications et les fichiers ne sont pas livrés ; ils sont retirés du contrat.
+- Les notifications et fichiers ont été réintégrés et implémentés après le lot 1 par le lot 3 (PR #53) et le service de fichiers (PR #54).
 - L'image Docker n'est pas encore vérifiée : le build a réussi et le conteneur répond en 200 sur la route de santé, mais l'intégration dans l'API hôte reste à faire par P3 (voir `integration-p3.md`).
 - Le gain des index n'est pas mesurable sur ce volume (voir 4.2).
 - Les codes d'erreur d'import suivent l'énumération `FieldRule` de l'équipe 2 ; les codes détaillés de la version précédente (`COHORT_NOT_FOUND`, `DUPLICATE_IN_FILE`, `INCOMPLETE_ROW`) ne sont plus émis.

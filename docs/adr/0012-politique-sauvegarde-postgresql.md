@@ -1,4 +1,4 @@
-# ADR-0010 — Politique de sauvegarde PostgreSQL
+# ADR-0012 — Politique de sauvegarde PostgreSQL
 
 - **Statut** : Proposé
 - **Date** : 2026-12-22

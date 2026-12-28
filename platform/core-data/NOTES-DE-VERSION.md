@@ -1,6 +1,6 @@
 # Notes de version — Noyau de données (P2)
 
-## 0.6.0 — Sprint 2, lot 3 (2026-12-23) — notifications in-app, fichiers et conformité
+## 0.6.0 — Sprint 2, lot 3 et Sprint 3, lot 1 (2026-12-23) — notifications in-app, fichiers et conformité
 
 Le noyau gagne deux services transverses : les **notifications in-app** (rappel, décision, résultat)
 et le **dépôt de fichiers** (justificatifs, rapports). Le contrat reste **v1.0.0** : les schémas et
@@ -24,14 +24,18 @@ de conformité. Décision : `docs/adr/0011-notifications-fichiers.md` (`Proposé
 - `GET /files/{fileId}` (`200`) : métadonnées ; `GET /files/{fileId}/content` (`200`) : contenu
   binaire ; `DELETE /files/{fileId}` (`204`) : suppression **logique** (`deletedAt`). Accès :
   propriétaire ou `administration`.
-- Contenu stocké sur disque sous `platform/core-data/storage/` (ajouté au `.gitignore`), métadonnées
-  en base (`files`) ; empreinte `sha256` calculée à la volée.
-- Migration additive `20261222120000_notifications_files` (tables `notifications`, `files`,
-  `email_outbox` ; séquences `not-NNNN`, `fil-NNNN`, `eml-NNNN`).
+- Contenu stocké hors dépôt dans `CORE_DATA_FILES_DIR` (dossier temporaire système
+  `estin-core-data-files` par défaut, volume dédié en dev/staging), avec écriture atomique et
+  nettoyage si la création en base échoue ; métadonnées en base (`files`, clé `storageKey`) ;
+  empreinte `sha256` calculée à la volée.
+- Migration additive `20261222120000_notifications_files` (tables `notifications`, `files`
+  avec `storage_key`, `email_outbox` ; séquences `not-NNNN`, `fil-NNNN`, `eml-NNNN`).
 - Types exportés par `@estin/core-data-contracts` : `Notification`, `NotificationCreate`,
   `NotificationPage`, `FileObject`, `FileCreate`, `FileMimeType`.
-- Service **0.6.0** : tests de conformité AJV et de rôle pour chaque opération ; les 143 tests
-  existants et les 13 réponses golden restent verts. Rapport : `docs/rapport-conformite-lot3.md`.
+- Service **0.6.0** : tests de conformité AJV et de rôle pour chaque opération, plus 7 tests
+  d'intégration du service de fichiers (dépôt, métadonnées, contenu, accès, suppression logique,
+  traversée de chemin, validation) ; les 143 tests existants et les 13 réponses golden restent
+  verts. Documentation : `docs/fichiers.md`, rapport : `docs/rapport-conformite-lot3.md`.
 
 ### Compatibilité
 
@@ -86,34 +90,24 @@ const file = await get<FileObject>('/files/fil-0001');
 ### Comportements et limites connues
 
 - Le SMTP réel et le stockage objet (S3) sont hors périmètre du noyau (console et disque local).
+- Le dossier `CORE_DATA_FILES_DIR` doit être monté sur un volume persistant en staging ; P3 porte
+  le branchement Compose/volume.
 - La suppression d'un fichier est logique : le contenu physique n'est pas effacé dans ce lot.
-- `db:setup` recharge le référentiel mais ne touche ni aux notifications ni aux fichiers.
+- `db:setup` recharge le référentiel et réinitialise les fichiers (`files: 0`, séquence `fil-`
+  remise à 1), sans toucher aux notifications ni aux e-mails différés.
 - Le rapport de conformité (`docs/rapport-conformite-lot3.md`) détaille la matrice endpoint × rôle.
-
-## Sprint 3, lot 1 (2026-12-22) - contrat v1.0.0 final
-
-- Contrat v1.0.0 : 12 lectures v0.2.0 inchangées, écritures du lot 1, import CSV (`POST /imports/students`, `GET /imports/{importId}`). Redocly 0 erreur, 0 avertissement ; 30 tests de contrat verts.
-- Notifications et fichiers retirés du contrat : non implémentés, ne pas les exposer.
-- Import : `dryRun=false` par défaut (application) ; `dryRun=true` simule sans écrire.
-- Démonstration rejouée deux fois ; 146 tests API verts. Preuves : `docs/preuves-sprint3.md`.
-
-```bash
-# Simuler un import sans rien écrire
-curl -X POST "$BASE/imports/students?dryRun=true&fileName=rentree-2026.csv" \
-  -H "Authorization: Bearer $TOKEN" -H "Content-Type: text/csv; charset=utf-8" --data-binary @students.csv
-```
 
 ## Exploitation — Sauvegardes PostgreSQL (A2-06, issue #13) (2026-12-22)
 
 Sauvegardes automatiques et restaurations testées du référentiel (schéma `core_data`, extensible
 aux futurs schémas modules) pour la reprise après incident. **Aucun changement de service ni de
 contrat** : `@estin/core-data-api` reste en **0.4.0**, le contrat en **v1.0.0**, les **114 tests**
-et les **13 réponses golden** restent verts. Décision : `docs/adr/0010-politique-sauvegarde-postgresql.md`
+et les **13 réponses golden** restent verts. Décision : `docs/adr/0012-politique-sauvegarde-postgresql.md`
 (`Proposé`).
 
 ### Nouveautés
 
-- **ADR-0010 « Politique de sauvegarde PostgreSQL »** (`Proposé`) : outil `pg_dump` format custom,
+- **ADR-0012 « Politique de sauvegarde PostgreSQL »** (`Proposé`) : outil `pg_dump` format custom,
   un dump par schéma avec liste configurable (`BACKUP_SCHEMAS`, défaut `core_data`), checksum
   SHA-256, chiffrement OpenSSL optionnel avec passphrase dans un fichier hors dépôt
   (`BACKUP_PASSPHRASE_FILE`), destination hors dépôt (`BACKUP_DIR`), alerte, limites. La
@@ -176,7 +170,20 @@ bash platform/core-data/ops/backup/test-restore.sh
   charge de **P3** (demande dans `docs/coordination/interfaces.md`, dépend de l'issue #27
   « déployé sur staging »).
 - La politique (RPO, RTO, chiffrement obligatoire, rétention, emplacement hors site, canal
-  d'alerte) reste à valider par la **DSI** (ADR-0010 `Proposé`).
+  d'alerte) reste à valider par la **DSI** (ADR-0012 `Proposé`).
+
+## Sprint 3, lot 1 (2026-12-22) - contrat v1.0.0 final
+
+- Contrat v1.0.0 : 12 lectures v0.2.0 inchangées, écritures du lot 1, import CSV (`POST /imports/students`, `GET /imports/{importId}`). Redocly 0 erreur, 0 avertissement ; 30 tests de contrat verts.
+- Notifications et fichiers retirés du contrat : non implémentés, ne pas les exposer (réintégrés ensuite et implémentés par le lot 3 / PR #53 et le service de fichiers #31 / PR #54).
+- Import : `dryRun=false` par défaut (application) ; `dryRun=true` simule sans écrire.
+- Démonstration rejouée deux fois ; 146 tests API verts. Preuves : `docs/preuves-sprint3.md`.
+
+```bash
+# Simuler un import sans rien écrire
+curl -X POST "$BASE/imports/students?dryRun=true&fileName=rentree-2026.csv" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: text/csv; charset=utf-8" --data-binary @students.csv
+```
 
 ## 0.5.0 — Sprint 2, lot 2 (2026-12-15) — import CSV et performance
 

@@ -1,6 +1,7 @@
 import 'reflect-metadata';
-import { rmSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -13,8 +14,6 @@ import { bearer, createTestApp, PREFIX, type TestApp } from './testing/test-app.
  * Suite autonome : elle nettoie les tables `notifications`, `email_outbox` et `files` ainsi que le
  * stockage local avant et après chaque test, sans toucher aux données du référentiel.
  */
-
-const STORAGE_ROOT = fileURLToPath(new URL('../../storage/', import.meta.url));
 
 function expectValid(result: ValidationResult): void {
   expect(result.errors ?? []).toEqual([]);
@@ -42,6 +41,8 @@ describe('@estin/core-data-api — notifications et fichiers (PostgreSQL peuplé
   let app: INestApplication;
   let tokens: TestApp['tokens'];
   let prisma: PrismaService;
+  let filesDir: string;
+  let previousFilesDir: string | undefined;
 
   const admin = (): string => bearer(tokens, 'adm-0001');
   const teacher = (): string => bearer(tokens, 'ens-0010');
@@ -69,10 +70,14 @@ describe('@estin/core-data-api — notifications et fichiers (PostgreSQL peuplé
     await prisma.notification.deleteMany();
     await prisma.emailOutbox.deleteMany();
     await prisma.fileObject.deleteMany();
-    rmSync(STORAGE_ROOT, { recursive: true, force: true });
+    rmSync(filesDir, { recursive: true, force: true });
   }
 
   beforeAll(async () => {
+    previousFilesDir = process.env.CORE_DATA_FILES_DIR;
+    filesDir = mkdtempSync(join(tmpdir(), 'estin-core-data-files-test-'));
+    process.env.CORE_DATA_FILES_DIR = filesDir;
+
     const testApp = await createTestApp();
     app = testApp.app;
     tokens = testApp.tokens;
@@ -85,7 +90,14 @@ describe('@estin/core-data-api — notifications et fichiers (PostgreSQL peuplé
   });
 
   afterAll(async () => {
+    await resetState();
     await app.close();
+    if (previousFilesDir === undefined) {
+      delete process.env.CORE_DATA_FILES_DIR;
+    } else {
+      process.env.CORE_DATA_FILES_DIR = previousFilesDir;
+    }
+    rmSync(filesDir, { recursive: true, force: true });
   });
 
   describe('notifications', () => {

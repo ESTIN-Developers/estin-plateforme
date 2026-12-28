@@ -2,8 +2,8 @@
 
 Résumé : sauvegardes automatiques et testées du référentiel (`@estin/core-data-api`, schéma
 PostgreSQL `core_data`, extensible aux futurs schémas modules) pour garantir la reprise après
-incident (issue #13 — A2-06 « Auto save »). Décision et propositions : ADR-0010
-(`docs/adr/0010-politique-sauvegarde-postgresql.md`, statut `Proposé`).
+incident (issue #13 — A2-06 « Auto save »). Décision et propositions : ADR-0012
+(`docs/adr/0012-politique-sauvegarde-postgresql.md`, statut `Proposé`).
 
 ## Périmètre
 
@@ -35,7 +35,7 @@ incident (issue #13 — A2-06 « Auto save »). Décision et propositions : ADR-
 
 ### Ce qui est proposé à la DSI (à valider)
 
-Ces éléments sont des **propositions** tant que la DSI ne les a pas validés (voir ADR-0010) :
+Ces éléments sont des **propositions** tant que la DSI ne les a pas validés (voir ADR-0012) :
 
 - **Fréquence** : une sauvegarde quotidienne (fenêtre proposée 02 h 00 UTC) et une sauvegarde
   avant chaque migration de schéma (`prisma migrate deploy`).

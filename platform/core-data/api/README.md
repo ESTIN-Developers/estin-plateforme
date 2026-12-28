@@ -23,6 +23,7 @@ Copier `platform/core-data/api/.env.example` en `.env`, puis adapter :
 | `PORT` | non | `3333` | Port HTTP du service |
 | `IDENTITY_ISSUER_URL` | non | `http://localhost:8080/realms/estin` | Émetteur Keycloak de P1 (`iss` des jetons) |
 | `LOG_LEVEL` | non | `info` | `debug`, `info`, `warn`, `error` |
+| `CORE_DATA_FILES_DIR` | non | dossier temporaire système (`estin-core-data-files`) | Dossier de stockage des contenus de fichiers, hors dépôt (volume dédié en dev/staging) |
 
 ## Démarrage
 
@@ -35,7 +36,7 @@ pnpm --filter @estin/core-data-api build
 pnpm --filter @estin/core-data-api start         # http://localhost:3333/api/v1/core-data
 ```
 
-`GET /api/v1/core-data/health` répond `{ "status": "ok", "version": "0.5.0" }` sans jeton.
+`GET /api/v1/core-data/health` répond `{ "status": "ok", "version": "0.6.0" }` sans jeton.
 Une route inconnue répond `{ "code": "ROUTE_NOT_FOUND", … }` (format commun de la coque).
 
 ### Base locale sans Docker
@@ -50,8 +51,9 @@ pnpm --filter @estin/core-data-api db:setup
 `import_jobs` + index de performance) puis recharge le jeu de données de façon déterministe
 (`TRUNCATE` contrôlé + `platform/core-data/data/*.json`). Comptes attendus : 3 départements,
 2 années universitaires, 4 semestres, 10 promotions, 12 groupes, 24 enseignants, 106 étudiants,
-106 inscriptions, 21 salles et 0 import. Le *seed* replace aussi les séquences : la première
-création par l'API donne `etu-0107` et `ens-0025`, le premier import `imp-0001`.
+106 inscriptions, 21 salles, 0 import et 0 fichier. Le *seed* replace aussi les séquences : la
+première création par l'API donne `etu-0107`, `ens-0025`, le premier import `imp-0001` et le
+premier fichier `fil-0001`.
 
 ## Routes
 
@@ -83,6 +85,20 @@ salles. Tout paramètre de liste inconnu est refusé en `422 VALIDATION_FAILED`.
 - Upsert par `registrationNumber` (idempotent) ; identifiant interne `etu-NNNN` jamais réattribué.
 - Rapport ligne par ligne : `line`, `column`, `code` (`REQUIRED|TYPE|FORMAT|MIN_LENGTH|MAX_LENGTH|MINIMUM|MAXIMUM|NOT_ALLOWED`), `message`.
 - Documentation : `platform/core-data/docs/import-etudiants.md`. Fragment OpenAPI pour Lot 1 : `platform/core-data/docs/import-openapi-fragment.yaml`. Snippet démo : `platform/core-data/docs/import-demo-snippet.md`.
+
+### Fichiers (lot 3 et Sprint 3)
+
+- `POST /files` : corps JSON `{ fileName, mimeType, contentBase64 }`, 5 Mo au plus une fois
+  décodé, types `pdf`, `png`, `jpeg`, `docx` ou `txt` ; retourne `201` + `Location` +
+  `FileObject` (`fil-NNNN`).
+- `GET /files/{fileId}` : métadonnées ; `GET /files/{fileId}/content` : contenu binaire
+  (`application/octet-stream`).
+- `DELETE /files/{fileId}` : suppression logique (`204`), le fichier devient illisible (`404`).
+- Tous les rôles authentifiés peuvent déposer ; seul le propriétaire ou `administration` peut
+  lire ou supprimer.
+- Le contenu est stocké hors dépôt dans `CORE_DATA_FILES_DIR` (écriture atomique, clé
+  `fil-NNNN`) ; aucun nom fourni par l'utilisateur n'est utilisé comme chemin.
+- Documentation complète : `platform/core-data/docs/fichiers.md`.
 
 ### Écriture : payloads et règles
 
@@ -197,7 +213,7 @@ par défaut). Les rôles sont `student`, `teacher`, `administration`, `departmen
 - Application seule (CI, staging) : `pnpm --filter @estin/core-data-api db:deploy`.
 - Nouvelle migration en d?veloppement : `pnpm --filter @estin/core-data-api db:migrate`.
 - Ne jamais modifier une migration d?j? appliqu?e ; en ajouter une nouvelle.
-- Migrations actuelles : `20261130230558_init`, `20261214090000_id_sequences`, `20261219090000_import_students`.
+- Migrations actuelles : `20261130230558_init`, `20261214090000_id_sequences`, `20261219090000_import_students`, `20261222120000_notifications_files`.
 
 ## Tests
 
@@ -206,7 +222,7 @@ pnpm --filter @estin/core-data-api lint
 pnpm --filter @estin/core-data-api test
 ```
 
-La suite compte **143 tests** : unitaires (configuration, requêtes, parseur CSV) et intégration.
+La suite couvre les tests existants, le lot 3 (notifications et conformité AJV) et les fichiers (7 tests d'intégration dédiés au dépôt, aux métadonnées, au contenu, aux accès, à la suppression logique, à la traversée de chemin et à la validation) : unitaires (configuration, requêtes, parseur CSV) et intégration.
 Les tests d'intégration **ouvrent PostgreSQL** et supposent la base peuplée par `db:setup` (ils
 vérifient les 106 étudiants et 106 inscriptions au démarrage). Ils couvrent l'authentification,
 les rôles, les filtres, la pagination, les champs sensibles, les erreurs, la non-régression face à
@@ -230,7 +246,8 @@ Le script démarre le service en mémoire avec un émetteur de jetons de test lo
 nécessaire), déroule création → lecture → erreurs `401`/`403`/`409`/`422` sur des données fictives
 préfixées `demo`, puis nettoie ce qu'il a créé. Il peut être rejoué sans intervention manuelle.
 L'import CSV (lot 2) est documenté ci-dessus et dans `docs/import-etudiants.md` ; son scénario de
-démonstration sera branché dans le script par le lot 1. Les notifications relèvent du lot 3.
+démonstration sera branché dans le script par le lot 1. Les notifications et fichiers sont
+documentés ci-dessus.
 
 ## Comportements utiles
 
@@ -251,6 +268,7 @@ démonstration sera branché dans le script par le lot 1. Les notifications rel�
 - Contrat : `platform/core-data/contracts/source/referentiel.openapi.yaml` (fragment d'import intégré)
 - Modèle et conventions : `platform/core-data/docs/`
 - Import CSV : `platform/core-data/docs/import-etudiants.md`
+- Fichiers : `platform/core-data/docs/fichiers.md`
 - Nouveautés et exemples : `platform/core-data/NOTES-DE-VERSION.md` (§ 0.6.0)
 - Décisions d'architecture : `docs/adr/0007-service-referentiel.md`,
   `docs/adr/0008-api-ecriture-referentiel.md`, `docs/adr/0009-import-csv-etudiants.md`,
