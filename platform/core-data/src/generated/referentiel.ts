@@ -301,6 +301,118 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/core-data/notifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Lister les notifications de l'appelant
+     * @description Un appelant ne voit que les notifications dont il est le destinataire.
+     */
+    get: operations['listNotifications'];
+    put?: never;
+    /**
+     * Envoyer une notification in-app
+     * @description `administration` peut notifier tout destinataire ; `teacher` et `department-head` peuvent
+     *     notifier les destinataires de leur département. L'expéditeur est déduit du jeton.
+     */
+    post: operations['createNotification'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/core-data/notifications/{notificationId}/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Marquer une notification comme lue
+     * @description Marque comme lue la notification dont l'appelant est le destinataire. L'opération est
+     *     idempotente ; une notification inconnue ou destinée à un autre compte renvoie `404`.
+     */
+    patch: operations['markNotificationRead'];
+    trace?: never;
+  };
+  '/api/v1/core-data/files': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Déposer un fichier
+     * @description Dépose un fichier encodé en base64 (5 Mo au plus une fois décodé ; types pdf, png, jpeg,
+     *     docx ou txt). Le nom est nettoyé pour empêcher toute traversée de chemin.
+     */
+    post: operations['uploadFile'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/core-data/files/{fileId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Lire les métadonnées d'un fichier
+     * @description Accessible au propriétaire du fichier et à `administration`.
+     */
+    get: operations['getFileMetadata'];
+    put?: never;
+    post?: never;
+    /**
+     * Supprimer logiquement un fichier
+     * @description Suppression logique (`deletedAt`) : le fichier n'est plus lisible ensuite (`404`). Accessible
+     *     au propriétaire et à `administration`.
+     */
+    delete: operations['deleteFile'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/core-data/files/{fileId}/content': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Télécharger le contenu d'un fichier
+     * @description Accessible au propriétaire du fichier et à `administration`.
+     */
+    get: operations['getFileContent'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -366,6 +478,16 @@ export interface components {
     GroupId: string;
     /** @example sal-c101 */
     RoomId: string;
+    /**
+     * @description Identifiant d'une notification in-app (`not-XXXX`).
+     * @example not-0001
+     */
+    NotificationId: string;
+    /**
+     * @description Identifiant d'un fichier déposé (`fil-XXXX`).
+     * @example fil-0001
+     */
+    FileId: string;
     /**
      * @description Niveau d'études (1re/2e année du cycle préparatoire, 1re à 3e année du cycle supérieur).
      * @enum {string}
@@ -698,6 +820,67 @@ export interface components {
         | 'MAXIMUM'
         | 'NOT_ALLOWED';
       message: string;
+    };
+    Notification: {
+      id: components['schemas']['NotificationId'];
+      /** @description Identifiant de la personne destinataire. */
+      recipientId: string;
+      /** @description Identifiant de la personne expéditrice. */
+      senderId: string;
+      /** @description Type fonctionnel de la notification. */
+      type: string;
+      title: string;
+      body: string;
+      /** @description Données structurées optionnelles. */
+      metadata?: {
+        [key: string]: unknown;
+      } | null;
+      /** @description Date de lecture, ou `null` si non lue. */
+      readAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    NotificationCreate: {
+      /** @description Identifiant de la personne destinataire. */
+      recipientId: string;
+      type: string;
+      title: string;
+      body: string;
+      /** @description Données structurées optionnelles. */
+      metadata?: {
+        [key: string]: unknown;
+      };
+    };
+    NotificationPage: {
+      data: components['schemas']['Notification'][];
+      pagination: components['schemas']['Pagination'];
+    };
+    /** @enum {string} */
+    FileMimeType:
+      | 'application/pdf'
+      | 'image/png'
+      | 'image/jpeg'
+      | 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      | 'text/plain';
+    FileCreate: {
+      /** @description Nom du fichier (nettoyé, sans chemin). */
+      fileName: string;
+      mimeType: components['schemas']['FileMimeType'];
+      /** @description Contenu encodé en base64 (5 Mo au plus une fois décodé). */
+      contentBase64: string;
+    };
+    FileObject: {
+      id: components['schemas']['FileId'];
+      /** @description Identifiant du déposant. */
+      ownerId: string;
+      fileName: string;
+      mimeType: string;
+      /** @description Taille en octets. */
+      size: number;
+      /** @description Empreinte SHA-256 du contenu. */
+      sha256: string;
+      /** Format: date-time */
+      createdAt: string;
     };
     Pagination: {
       page: number;
@@ -1444,6 +1627,198 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+    };
+  };
+  listNotifications: {
+    parameters: {
+      query?: {
+        /** @description Numéro de page, à partir de 1. */
+        page?: components['parameters']['Page'];
+        /** @description Nombre d'éléments par page. */
+        pageSize?: components['parameters']['PageSize'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Page de notifications de l'appelant. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationPage'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      422: components['responses']['ValidationFailed'];
+      500: components['responses']['InternalError'];
+    };
+  };
+  createNotification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NotificationCreate'];
+      };
+    };
+    responses: {
+      /** @description Notification créée. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Notification'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      422: components['responses']['ValidationFailed'];
+      500: components['responses']['InternalError'];
+    };
+  };
+  markNotificationRead: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Identifiant de la notification (`not-XXXX`). */
+        notificationId: components['schemas']['NotificationId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Notification marquée comme lue. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Notification'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      404: components['responses']['NotFound'];
+      422: components['responses']['ValidationFailed'];
+      500: components['responses']['InternalError'];
+    };
+  };
+  uploadFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FileCreate'];
+      };
+    };
+    responses: {
+      /** @description Fichier déposé. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FileObject'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      422: components['responses']['ValidationFailed'];
+      500: components['responses']['InternalError'];
+    };
+  };
+  getFileMetadata: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Identifiant du fichier (`fil-XXXX`). */
+        fileId: components['schemas']['FileId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Métadonnées du fichier. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FileObject'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      422: components['responses']['ValidationFailed'];
+      500: components['responses']['InternalError'];
+    };
+  };
+  deleteFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Identifiant du fichier (`fil-XXXX`). */
+        fileId: components['schemas']['FileId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Fichier supprimé logiquement. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      422: components['responses']['ValidationFailed'];
+      500: components['responses']['InternalError'];
+    };
+  };
+  getFileContent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Identifiant du fichier (`fil-XXXX`). */
+        fileId: components['schemas']['FileId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Contenu binaire du fichier. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/octet-stream': string;
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
+      422: components['responses']['ValidationFailed'];
+      500: components['responses']['InternalError'];
     };
   };
 }

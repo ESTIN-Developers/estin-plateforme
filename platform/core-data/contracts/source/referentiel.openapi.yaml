@@ -67,6 +67,10 @@ tags:
     description: Départements et années universitaires.
   - name: Import
     description: Import en masse des étudiants depuis un fichier CSV (scolarité).
+  - name: Notifications
+    description: Notifications in-app des comptes de la plateforme.
+  - name: Fichiers
+    description: Dépôt, consultation et suppression logique de fichiers (loi 18-07, données fictives).
 
 paths:
   /api/v1/core-data/students:
@@ -763,6 +767,171 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/core-data/notifications:
+    get:
+      operationId: listNotifications
+      tags: [Notifications]
+      summary: Lister les notifications de l'appelant
+      description: Un appelant ne voit que les notifications dont il est le destinataire.
+      x-estin-roles: [student, teacher, administration, department-head]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Page de notifications de l'appelant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      operationId: createNotification
+      tags: [Notifications]
+      summary: Envoyer une notification in-app
+      description: |
+        `administration` peut notifier tout destinataire ; `teacher` et `department-head` peuvent
+        notifier les destinataires de leur département. L'expéditeur est déduit du jeton.
+      x-estin-roles: [teacher, department-head, administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotificationCreate' }
+      responses:
+        '201':
+          description: Notification créée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/core-data/notifications/{notificationId}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [Notifications]
+      summary: Marquer une notification comme lue
+      description: |
+        Marque comme lue la notification dont l'appelant est le destinataire. L'opération est
+        idempotente ; une notification inconnue ou destinée à un autre compte renvoie `404`.
+      x-estin-roles: [student, teacher, administration, department-head]
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          description: Identifiant de la notification (`not-XXXX`).
+          schema: { $ref: '#/components/schemas/NotificationId' }
+      responses:
+        '200':
+          description: Notification marquée comme lue.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  # --- Fichiers (v1.0.0) ---
+  /api/v1/core-data/files:
+    post:
+      operationId: uploadFile
+      tags: [Fichiers]
+      summary: Déposer un fichier
+      description: |
+        Dépose un fichier encodé en base64 (5 Mo au plus une fois décodé ; types pdf, png, jpeg,
+        docx ou txt). Le nom est nettoyé pour empêcher toute traversée de chemin.
+      x-estin-roles: [student, teacher, administration, department-head]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FileCreate' }
+      responses:
+        '201':
+          description: Fichier déposé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FileObject' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/core-data/files/{fileId}:
+    get:
+      operationId: getFileMetadata
+      tags: [Fichiers]
+      summary: Lire les métadonnées d'un fichier
+      description: Accessible au propriétaire du fichier et à `administration`.
+      x-estin-roles: [student, teacher, administration, department-head]
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          description: Identifiant du fichier (`fil-XXXX`).
+          schema: { $ref: '#/components/schemas/FileId' }
+      responses:
+        '200':
+          description: Métadonnées du fichier.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FileObject' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      operationId: deleteFile
+      tags: [Fichiers]
+      summary: Supprimer logiquement un fichier
+      description: |
+        Suppression logique (`deletedAt`) : le fichier n'est plus lisible ensuite (`404`). Accessible
+        au propriétaire et à `administration`.
+      x-estin-roles: [student, teacher, administration, department-head]
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          description: Identifiant du fichier (`fil-XXXX`).
+          schema: { $ref: '#/components/schemas/FileId' }
+      responses:
+        '204':
+          description: Fichier supprimé logiquement.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /api/v1/core-data/files/{fileId}/content:
+    get:
+      operationId: getFileContent
+      tags: [Fichiers]
+      summary: Télécharger le contenu d'un fichier
+      description: Accessible au propriétaire du fichier et à `administration`.
+      x-estin-roles: [student, teacher, administration, department-head]
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          description: Identifiant du fichier (`fil-XXXX`).
+          schema: { $ref: '#/components/schemas/FileId' }
+      responses:
+        '200':
+          description: Contenu binaire du fichier.
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
 components:
   securitySchemes:
@@ -919,6 +1088,14 @@ components:
       type: string
       pattern: '^sal-[a-z0-9-]{2,20}$'
       examples: [sal-c101]
+    NotificationId:
+      type: string
+      description: Identifiant d'une notification in-app (`not-XXXX`).
+      examples: [not-0001]
+    FileId:
+      type: string
+      description: Identifiant d'un fichier déposé (`fil-XXXX`).
+      examples: [fil-0001]
 
     # --- Énumérations ---
     Level:
@@ -1378,6 +1555,106 @@ components:
           type: string
           enum: [REQUIRED, TYPE, FORMAT, MIN_LENGTH, MAX_LENGTH, MINIMUM, MAXIMUM, NOT_ALLOWED]
         message: { type: string }
+
+    # --- Notifications (v1.0.0) ---
+    Notification:
+      type: object
+      additionalProperties: false
+      required: [id, recipientId, senderId, type, title, body, readAt, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/NotificationId' }
+        recipientId:
+          type: string
+          description: Identifiant de la personne destinataire.
+        senderId:
+          type: string
+          description: Identifiant de la personne expéditrice.
+        type:
+          type: string
+          description: Type fonctionnel de la notification.
+        title: { type: string }
+        body: { type: string }
+        metadata:
+          description: Données structurées optionnelles.
+          oneOf:
+            - type: object
+              additionalProperties: true
+            - type: 'null'
+        readAt:
+          description: Date de lecture, ou `null` si non lue.
+          oneOf:
+            - { type: string, format: date-time }
+            - { type: 'null' }
+        createdAt: { type: string, format: date-time }
+    NotificationCreate:
+      type: object
+      additionalProperties: false
+      required: [recipientId, type, title, body]
+      properties:
+        recipientId:
+          type: string
+          minLength: 1
+          description: Identifiant de la personne destinataire.
+        type: { type: string, minLength: 1, maxLength: 50 }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        body: { type: string, minLength: 1, maxLength: 4000 }
+        metadata:
+          type: object
+          additionalProperties: true
+          description: Données structurées optionnelles.
+    NotificationPage:
+      type: object
+      required: [data, pagination]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+        pagination: { $ref: '#/components/schemas/Pagination' }
+
+    # --- Fichiers (v1.0.0) ---
+    FileMimeType:
+      type: string
+      enum:
+        [
+          application/pdf,
+          image/png,
+          image/jpeg,
+          application/vnd.openxmlformats-officedocument.wordprocessingml.document,
+          text/plain,
+        ]
+    FileCreate:
+      type: object
+      additionalProperties: false
+      required: [fileName, mimeType, contentBase64]
+      properties:
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Nom du fichier (nettoyé, sans chemin).
+        mimeType: { $ref: '#/components/schemas/FileMimeType' }
+        contentBase64:
+          type: string
+          minLength: 1
+          description: Contenu encodé en base64 (5 Mo au plus une fois décodé).
+    FileObject:
+      type: object
+      additionalProperties: false
+      required: [id, ownerId, fileName, mimeType, size, sha256, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/FileId' }
+        ownerId:
+          type: string
+          description: Identifiant du déposant.
+        fileName: { type: string }
+        mimeType: { type: string }
+        size:
+          type: integer
+          minimum: 0
+          description: Taille en octets.
+        sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+          description: Empreinte SHA-256 du contenu.
+        createdAt: { type: string, format: date-time }
 
     # --- Pagination ---
     Pagination:

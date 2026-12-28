@@ -1,17 +1,182 @@
 # Notes de version — Noyau de données (P2)
 
-## Sprint 3, lot 1 (2026-12-22) - contrat v1.0.0 final
+## 0.6.0 — Sprint 2, lot 3 (2026-12-23) — notifications in-app, fichiers et conformité
 
-- Contrat v1.0.0 : 12 lectures v0.2.0 inchang?es, ?critures du lot 1, import CSV (`POST /imports/students`, `GET /imports/{importId}`). Redocly 0 erreur, 0 avertissement ; 30 tests de contrat verts.
-- Notifications et fichiers retir?s du contrat : non impl?ment?s, ne pas les exposer.
-- Import : `dryRun=false` par d?faut (application) ; `dryRun=true` simule sans ?crire.
-- D?monstration rejou?e deux fois ; 146 tests API verts. Preuves : `docs/preuves-sprint3.md`.
+Le noyau gagne deux services transverses : les **notifications in-app** (rappel, décision, résultat)
+et le **dépôt de fichiers** (justificatifs, rapports). Le contrat reste **v1.0.0** : les schémas et
+opérations notifications et fichiers, retirés au lot 1 faute d'implémentation, sont réintégrés au
+contrat ; le lot 3 en livre l'implémentation, les tests de conformité AJV et de rôle, et le rapport
+de conformité. Décision : `docs/adr/0011-notifications-fichiers.md` (`Proposé`).
+
+### Nouveautés
+
+- `GET /notifications` (`200`) : notifications de l'appelant uniquement, pagination
+  `{ data, pagination }`, de la plus récente à la plus ancienne.
+- `PATCH /notifications/{notificationId}/read` (`200`) : marque comme lue, **idempotent** ; `404`
+  si la notification est inconnue ou destinée à un autre compte.
+- `POST /notifications` (`201`) : `administration` notifie tout destinataire ; `teacher` et
+  `department-head` ne notifient que les destinataires de leur département (`403` sinon).
+  L'expéditeur est déduit du jeton. Destinataire inconnu : `422`.
+- E-mail différé : table `email_outbox` + interface `EmailTransport` avec implémentation **console**
+  (aucune dépendance, SMTP réel hors périmètre).
+- `POST /files` (`201` + en-tête `Location`) : corps JSON `{ fileName, mimeType, contentBase64 }`,
+  **5 Mo** décodés au plus, types `pdf`/`png`/`jpeg`/`docx`/`txt`, nom nettoyé (pas de traversée).
+- `GET /files/{fileId}` (`200`) : métadonnées ; `GET /files/{fileId}/content` (`200`) : contenu
+  binaire ; `DELETE /files/{fileId}` (`204`) : suppression **logique** (`deletedAt`). Accès :
+  propriétaire ou `administration`.
+- Contenu stocké sur disque sous `platform/core-data/storage/` (ajouté au `.gitignore`), métadonnées
+  en base (`files`) ; empreinte `sha256` calculée à la volée.
+- Migration additive `20261222120000_notifications_files` (tables `notifications`, `files`,
+  `email_outbox` ; séquences `not-NNNN`, `fil-NNNN`, `eml-NNNN`).
+- Types exportés par `@estin/core-data-contracts` : `Notification`, `NotificationCreate`,
+  `NotificationPage`, `FileObject`, `FileCreate`, `FileMimeType`.
+- Service **0.6.0** : tests de conformité AJV et de rôle pour chaque opération ; les 143 tests
+  existants et les 13 réponses golden restent verts. Rapport : `docs/rapport-conformite-lot3.md`.
+
+### Compatibilité
+
+Aucune opération existante ne change : les 12 lectures v0.2.0, les 6 écritures du lot 1 et l'import
+du lot 2 sont inchangés. Les migrations sont additives. Le contrat publié reste v1.0.0.
+
+### Exemples copiables
+
+Prérequis : le service tourne sur `3333` et `TOKEN` est un jeton `administration` (compte de test
+`adm-0001`).
 
 ```bash
-# Simuler un import sans rien ?crire
+export BASE=http://localhost:3333/api/v1/core-data
+export TOKEN='…'
+
+# Notifier un étudiant (administration)
+curl -X POST "$BASE/notifications" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"recipientId":"etu-0083","type":"pfe","title":"Sujet validé","body":"Votre sujet est validé."}'
+
+# L'étudiant relit ses notifications puis en marque une comme lue
+curl -H "Authorization: Bearer $TOKEN_STUDENT" "$BASE/notifications"
+curl -X PATCH -H "Authorization: Bearer $TOKEN_STUDENT" "$BASE/notifications/not-0001/read"
+
+# Déposer un fichier (base64)
+curl -X POST "$BASE/files" \
+  -H "Authorization: Bearer $TOKEN_STUDENT" -H "Content-Type: application/json" \
+  -d "{\"fileName\":\"rapport.txt\",\"mimeType\":\"text/plain\",\"contentBase64\":\"$(printf 'Hello' | base64)\"}"
+
+# Relire les métadonnées, le contenu, puis supprimer
+curl -H "Authorization: Bearer $TOKEN_STUDENT" "$BASE/files/fil-0001"
+curl -H "Authorization: Bearer $TOKEN_STUDENT" "$BASE/files/fil-0001/content"
+curl -X DELETE -H "Authorization: Bearer $TOKEN_STUDENT" "$BASE/files/fil-0001"
+```
+
+```ts
+import type { NotificationPage, FileObject } from '@estin/core-data-contracts';
+
+const notifs = await get<NotificationPage>('/notifications'); // get<T>() défini en 0.3.0
+const file = await get<FileObject>('/files/fil-0001');
+```
+
+### Erreurs courantes
+
+| Statut | Code | Cause |
+|---|---|---|
+| `401` | `AUTH_TOKEN_MISSING` | en-tête `Authorization` absent |
+| `403` | `AUTH_FORBIDDEN` | rôle insuffisant (étudiant qui envoie), destinataire hors département, fichier d'un autre compte |
+| `404` | `RESOURCE_NOT_FOUND` | notification/fichier inconnu, non destinataire, ou supprimé |
+| `422` | `VALIDATION_FAILED` | corps invalide (`detail.fields[]`), destinataire inconnu, type MIME non autorisé, fichier > 5 Mo |
+
+### Comportements et limites connues
+
+- Le SMTP réel et le stockage objet (S3) sont hors périmètre du noyau (console et disque local).
+- La suppression d'un fichier est logique : le contenu physique n'est pas effacé dans ce lot.
+- `db:setup` recharge le référentiel mais ne touche ni aux notifications ni aux fichiers.
+- Le rapport de conformité (`docs/rapport-conformite-lot3.md`) détaille la matrice endpoint × rôle.
+
+## Sprint 3, lot 1 (2026-12-22) - contrat v1.0.0 final
+
+- Contrat v1.0.0 : 12 lectures v0.2.0 inchangées, écritures du lot 1, import CSV (`POST /imports/students`, `GET /imports/{importId}`). Redocly 0 erreur, 0 avertissement ; 30 tests de contrat verts.
+- Notifications et fichiers retirés du contrat : non implémentés, ne pas les exposer.
+- Import : `dryRun=false` par défaut (application) ; `dryRun=true` simule sans écrire.
+- Démonstration rejouée deux fois ; 146 tests API verts. Preuves : `docs/preuves-sprint3.md`.
+
+```bash
+# Simuler un import sans rien écrire
 curl -X POST "$BASE/imports/students?dryRun=true&fileName=rentree-2026.csv" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: text/csv; charset=utf-8" --data-binary @students.csv
 ```
+
+## Exploitation — Sauvegardes PostgreSQL (A2-06, issue #13) (2026-12-22)
+
+Sauvegardes automatiques et restaurations testées du référentiel (schéma `core_data`, extensible
+aux futurs schémas modules) pour la reprise après incident. **Aucun changement de service ni de
+contrat** : `@estin/core-data-api` reste en **0.4.0**, le contrat en **v1.0.0**, les **114 tests**
+et les **13 réponses golden** restent verts. Décision : `docs/adr/0010-politique-sauvegarde-postgresql.md`
+(`Proposé`).
+
+### Nouveautés
+
+- **ADR-0010 « Politique de sauvegarde PostgreSQL »** (`Proposé`) : outil `pg_dump` format custom,
+  un dump par schéma avec liste configurable (`BACKUP_SCHEMAS`, défaut `core_data`), checksum
+  SHA-256, chiffrement OpenSSL optionnel avec passphrase dans un fichier hors dépôt
+  (`BACKUP_PASSPHRASE_FILE`), destination hors dépôt (`BACKUP_DIR`), alerte, limites. La
+  fréquence (quotidienne + avant chaque migration), la rétention (7 quotidiennes + 4
+  hebdomadaires), le chiffrement obligatoire, le RPO (24 h / 0 avant migration) et le RTO (1 h)
+  sont des **propositions à valider par la DSI**.
+- **Scripts** dans `platform/core-data/ops/backup/` :
+  - `backup.sh` — `pg_dump -Fc -n <schéma>` par schéma, nom horodaté UTC, `.sha256`, chiffrement
+    AES-256-CBC + PBKDF2 via OpenSSL (aucune passphrase affichée ni journalisée), rotation
+    quotidienne/hebdomadaire (`weekly/`), journal, code de sortie non nul et alerte en cas
+    d'échec ;
+  - `restore.sh` — vérifie le checksum `.sha256`, déchiffre si nécessaire, `pg_restore` vers une
+    base cible ; **refuse** une base cible non vide ou la base de développement
+    `localhost:5432/estin` sans `--force` ;
+  - `notify.sh` — message sur `stderr` + `alerts.log`, POST JSON vers `BACKUP_ALERT_WEBHOOK_URL`
+    uniquement si la variable est définie (aucune URL réelle dans le dépôt) ;
+  - `backup.ps1` — wrapper PowerShell pour Windows via un conteneur éphémère `postgres:18.6`,
+    sans dépendance supplémentaire ;
+  - `test-restore.sh` — test de bout en bout sur un conteneur jetable `estin-backup-test`
+    (`postgres:18.6`, port libre) ;
+  - `.env.example` (valeurs fictives), `.gitignore` local, `.gitattributes` (`*.sh text eol=lf`).
+- **Test de restauration validé** (exécuté avec Docker) : migrations + *seed*, sauvegarde chiffrée,
+  restauration dans une base vide, comptes identiques sur les **9 tables** (`academic_years` 2,
+  `semesters` 4, `departments` 3, `cohorts` 10, `groups` 12, `students` 106, `enrollments` 106,
+  `teachers` 24, `rooms` 21) et séquences alignées (`student_id_seq`, `teacher_id_seq`),
+  démarrage de `@estin/core-data-api` sur la base restaurée avec
+  `GET /api/v1/core-data/health` → `{"status":"ok","version":"0.4.0"}`, échec sur dump corrompu
+  avec alerte `notify.sh` (journal + POST webhook), refus base non vide, refus base de dev,
+  rotation de rétention (3/2) sans empreinte orpheline.
+- **Documentation** : `platform/core-data/docs/sauvegardes.md` (politique, variables, exemples,
+  restauration pas à pas pour la DSI, procédure de test, conduite à tenir en cas d'alerte) et
+  `platform/core-data/docs/backup-cron-proposition.md` (exemple en texte pour P3 : cron et/ou
+  workflow GitHub Actions + alerte).
+- **Interface** : une ligne ajoutée dans `docs/coordination/interfaces.md` demandant à P3
+  d'intégrer la planification et l'alerte sur staging.
+
+### Exemple d'utilisation
+
+```bash
+# Sauvegarde chiffrée (configuration hors dépôt, voir .env.example)
+export DATABASE_URL='postgresql://estin:estin-dev@localhost:5432/estin?schema=core_data'
+export BACKUP_DIR='/var/backups/estin-exemple'
+export BACKUP_PASSPHRASE_FILE='/run/secrets/estin_backup_passphrase_exemple'
+bash platform/core-data/ops/backup/backup.sh
+
+# Restauration dans une base vide (checksum vérifié, refus si base non vide)
+bash platform/core-data/ops/backup/restore.sh \
+  /var/backups/estin-exemple/core_data/core_data_20261222-020000.dump.enc \
+  'postgresql://estin:<mot_de_passe_cible>@pg-reprise.exemple.invalid:5432/estin_reprise?schema=core_data'
+
+# Test complet de restauration (conteneur jetable estin-backup-test uniquement)
+bash platform/core-data/ops/backup/test-restore.sh
+```
+
+### Limites et suites
+
+- Pas de PITR/WAL : le RPO dépend de la fréquence retenue ; le dump pré-migration couvre le RPO 0
+  avant migration.
+- La planification (cron ou workflow GitHub Actions) et l'alerte sur **staging** restent à la
+  charge de **P3** (demande dans `docs/coordination/interfaces.md`, dépend de l'issue #27
+  « déployé sur staging »).
+- La politique (RPO, RTO, chiffrement obligatoire, rétention, emplacement hors site, canal
+  d'alerte) reste à valider par la **DSI** (ADR-0010 `Proposé`).
 
 ## 0.5.0 — Sprint 2, lot 2 (2026-12-15) — import CSV et performance
 
@@ -564,14 +729,16 @@ les noms via `GET /students?ids=…` et `GET /teachers?ids=…`.
 - POST /api/v1/core-data/imports/students : import CSV d'étudiants + inscriptions annuelles (réservé dministration).
   - dryRun=true|false (d?faut false), mode=partial|atomic (défaut partial), ileName optionnel.
   - Corps 	ext/csv (UTF-8, BOM toléré, séparateur ; ou ,, guillemets doubles), limites 5 Mo / 5000 lignes.
-  - Upsert par egistrationNumber (idempotent) ; identifiant interne etu-NNNN jamais réattribué.
+  - Upsert par 
+egistrationNumber (idempotent) ; identifiant interne etu-NNNN jamais réattribué.
   - Rapport ligne par ligne (line, column, code, message) ; compteurs createdRows/updatedRows/skippedRows/errorCount.
   - mode=atomic : rollback complet si erreur ; mode=partial : applique les lignes valides.
 - GET /api/v1/core-data/imports/{importId} : consultation du rapport (404 si inconnu).
 - Traçabilité : table core_data.import_jobs (imp-NNNN) + migration additive.
 
 ### Performance (index additifs)
-- students(entry_year), enrollments(academic_year_id, status), 	eachers(active), ooms(active).
+- students(entry_year), enrollments(academic_year_id, status), 	eachers(active), 
+ooms(active).
 
 ### Docs / preuves
 - ADR : docs/adr/0009-import-csv-etudiants.md (Proposé).
