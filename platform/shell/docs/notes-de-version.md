@@ -1,5 +1,67 @@
 # Notes de version — P3 Coque et DevOps
 
+## 0.3.0 — Déploiement staging (2026-12-22)
+
+Le socle dispose enfin d'une cible de **staging** reproductible : trois images Docker construites et
+publiées par GitHub Actions, un Docker Compose de staging derrière Caddy (HTTPS), les migrations
+Prisma appliquées automatiquement et un smoke test après chaque déploiement depuis `main`.
+Décision : [ADR-0011](../../../docs/adr/0011-deploiement-staging.md) (Proposé).
+
+### Livré
+
+| Élément | Où | Pour qui |
+|---|---|---|
+| Dockerfiles multi-étapes (Node 24.15 slim, utilisateur non root `node`, healthcheck) pour la coque, l'API hôte et le référentiel | [`web/Dockerfile`](../web/Dockerfile), [`api/Dockerfile`](../api/Dockerfile), [`core-data/api/Dockerfile`](../../core-data/api/Dockerfile) et leurs `Dockerfile.dockerignore` | P3, P1, P2, DSI |
+| Compose de staging : PostgreSQL, Keycloak, migration one-shot, services applicatifs, Caddy | [`infra/docker-compose.staging.yml`](../infra/docker-compose.staging.yml) | P3, DSI |
+| Modèle de configuration de staging (valeurs fictives, jamais de secret réel) | [`infra/staging.env.example`](../infra/staging.env.example) | DSI, P3 |
+| Workflow de build/push GHCR (tag = SHA), déploiement conditionné par `STAGING_ENABLED` et smoke test | [`.github/workflows/deploy-staging.yml`](../../../.github/workflows/deploy-staging.yml) | P3, DSI |
+| Documentation d'exploitation : accès, routage, variables/secrets DSI, déploiement, retour arrière, smoke test, avertissement *seed* | [`infra/README.md`](../infra/README.md) | P3, DSI, équipes |
+| *Seed* du référentiel en profil Compose optionnel `seed`, désactivé par défaut (destructif) | `platform/shell/infra/docker-compose.staging.yml` | P2, P3, DSI |
+| Demandes de coordination : URL publique du realm Keycloak et variables/secrets `STAGING_*` | [`docs/coordination/interfaces.md`](../../../docs/coordination/interfaces.md) | P1, DSI |
+
+### Ce qui change pour les équipes
+
+- **Déploiement automatique** : un `push` sur `main` construit et publie les images
+  `ghcr.io/<owner>/estin-shell-web`, `estin-shell-api` et `estin-core-data-api`, taguées par le SHA
+  du commit. Le déploiement sur la VM de staging n'a lieu que si la variable GitHub
+  `STAGING_ENABLED=true` est définie par la DSI, puis un smoke test vérifie le portail, la
+  découverte OIDC et la santé du référentiel.
+- **Une seule adresse publique** : la coque et les API sont servies derrière Caddy ; les routes
+  `/api/v1/core-data/*`, `/api/*` et `/auth/*` sont inchangées pour les équipes métier.
+- **Migrations seules par défaut** : le service `core-data-migrate` exécute uniquement
+  `prisma migrate deploy` avant de démarrer `core-data-api`. Le *seed* n'est jamais lancé
+  automatiquement : le profil `seed` est séparé et **vide les tables** avant de recharger les
+  données fictives.
+- **Aucun secret dans le dépôt** : les valeurs réelles de staging sont fournies par la DSI via les
+  variables/secrets GitHub et `staging.env` sur la VM. P1 doit accepter l'URL publique de staging
+  dans le client `estin-shell` du realm Keycloak.
+
+### Exemple d'utilisation
+
+Pour qu'une équipe vérifie son module sur staging après fusion dans `main` :
+
+```bash
+# 1. Récupérer l'URL publique fournie par la DSI (variable STAGING_URL)
+base="${STAGING_URL%/}"
+
+# 2. Vérifier le portail, l'OIDC et la santé du référentiel
+curl -fsS -o /dev/null -w '%{http_code}\n' "$base/"
+curl -fsS "$base/auth/realms/${KEYCLOAK_REALM:-estin}/.well-known/openid-configuration"
+curl -fsS "$base/api/v1/core-data/health"
+```
+
+Sur la VM, le déploiement manuel ou un retour arrière se fait avec
+`docker compose -p estin-staging --env-file staging.env -f docker-compose.staging.yml up -d`
+(avec `STAGING_IMAGE_TAG=<SHA>` pour un retour arrière) ; détails dans
+[`infra/README.md`](../infra/README.md) § Staging.
+
+### À suivre
+
+- Fourniture par la DSI de la VM, du DNS/HTTPS, des secrets GitHub et du fichier `staging.env` ;
+  configuration du realm de staging par P1 (URL publique, SMTP le cas échéant).
+- Base PostgreSQL dédiée pour Keycloak si le staging doit dépasser le stade de la recette.
+- Validation de l'ADR-0011 par le comité d'architecture.
+
 ## 0.2.0 — Portail aux couleurs de l'ESTIN (2026-10-30)
 
 La page d'accueil `/` devient le **portail public** de la plateforme. Il reprend l'identité du site
