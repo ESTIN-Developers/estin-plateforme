@@ -1,8 +1,8 @@
 {
   "name": "@estin/identity-accounts",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Gestion des comptes par un administrateur (A1-02) : API /api/v1/identity/accounts adossée à l'API d'administration de Keycloak, journal des actions.",
+  "description": "Gestion des comptes par un administrateur (A1-02) : API /api/v1/identity/accounts adossée à l'API d'administration de Keycloak, journal des actions persistant et consultable (A1-06).",
   "type": "module",
   "exports": {
     ".": {
@@ -18,14 +18,21 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "lint": "eslint .",
-    "test": "vitest run"
+    "lint": "eslint . --ignore-pattern \"src/generated/**\"",
+    "test": "vitest run",
+    "db:generate": "prisma generate --config ./prisma.config.ts",
+    "db:validate": "prisma validate --config ./prisma.config.ts",
+    "db:migrate": "prisma migrate dev --config ./prisma.config.ts",
+    "db:deploy": "prisma migrate deploy --config ./prisma.config.ts"
   },
   "dependencies": {
     "@estin/identity-auth": "workspace:*",
     "@estin/identity-core": "workspace:*",
     "@estin/shell-errors": "workspace:*",
-    "@estin/shell-nest": "workspace:*"
+    "@estin/shell-nest": "workspace:*",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "8.23.1"
   },
   "peerDependencies": {
     "@nestjs/common": "^12.3.2",
@@ -38,7 +45,9 @@
     "@nestjs/core": "12.3.2",
     "@nestjs/platform-express": "12.3.2",
     "@nestjs/testing": "12.3.2",
+    "@types/pg": "8.23.1",
     "@types/supertest": "7.2.1",
+    "prisma": "7.10.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
     "supertest": "7.3.1",
@@ -49,6 +58,24 @@
       "scope:platform",
       "scope:identity",
       "type:backend"
-    ]
+    ],
+    "targets": {
+      "build": {
+        "dependsOn": [
+          "db:generate",
+          "^build"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "db:generate"
+        ]
+      },
+      "lint": {
+        "dependsOn": [
+          "db:generate"
+        ]
+      }
+    }
   }
 }
