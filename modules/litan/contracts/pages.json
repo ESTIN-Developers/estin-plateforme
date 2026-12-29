@@ -1,0 +1,57 @@
+[
+  {
+    "path": "",
+    "title": "Matériel LITAN",
+    "roles": ["student", "teacher", "department-head", "administration"]
+  },
+  {
+    "path": "catalogue",
+    "title": "Catalogue du matériel",
+    "roles": ["student", "teacher", "department-head", "administration"]
+  },
+  {
+    "path": "materiel/nouveau",
+    "title": "Enregistrer un matériel",
+    "roles": ["administration"]
+  },
+  {
+    "path": "materiel/:id",
+    "title": "Fiche matériel",
+    "roles": ["student", "teacher", "department-head", "administration"]
+  },
+  {
+    "path": "composants",
+    "title": "Stock des composants",
+    "roles": ["student", "teacher", "department-head", "administration"]
+  },
+  {
+    "path": "emprunts",
+    "title": "Emprunts de matériel",
+    "roles": ["student", "teacher", "department-head", "administration"]
+  },
+  {
+    "path": "maintenance",
+    "title": "Maintenance et interventions",
+    "roles": ["student", "teacher", "department-head", "administration"]
+  },
+  {
+    "path": "demandes",
+    "title": "Demandes internes",
+    "roles": ["student", "teacher", "department-head", "administration"]
+  },
+  {
+    "path": "referentiels",
+    "title": "Référentiels LITAN",
+    "roles": ["administration"]
+  },
+  {
+    "path": "membres",
+    "title": "Membres et équipes du laboratoire",
+    "roles": ["administration"]
+  },
+  {
+    "path": "journal",
+    "title": "Journal d'audit LITAN",
+    "roles": ["administration"]
+  }
+]

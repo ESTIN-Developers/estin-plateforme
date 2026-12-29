@@ -2,6 +2,7 @@ import type { ModuleManifest, NavItem } from '@estin/shell-ui';
 import { helloModule } from '@estin/hello-frontend';
 import { pfeModule } from '@estin/pfe-frontend';
 import { pfeStagesModule } from '@estin/pfe-stages-frontend';
+import { litanModule } from '@estin/litan-frontend';
 // estin:module-imports — `pnpm module:creer` ajoute les imports au-dessus de cette ligne.
 
 /**
@@ -11,6 +12,7 @@ import { pfeStagesModule } from '@estin/pfe-stages-frontend';
  */
 export const MODULES: ModuleManifest[] = [
   pfeStagesModule,
+  litanModule,
   helloModule,
   pfeModule,
   // estin:module-list — `pnpm module:creer` ajoute les modules au-dessus de cette ligne.

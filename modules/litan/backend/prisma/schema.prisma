@@ -1,0 +1,339 @@
+// Schéma Prisma du module LITAN — schéma PostgreSQL `litan` (un schéma par module, ADR-0002).
+// Règles :
+// - aucune table d'utilisateurs avec mot de passe, nom ou e-mail (loi 18-07) : les personnes sont
+//   désignées par leur identifiant P1/P2 (`person_id`, ex. `ens-0009`, `etu-0083`, `adm-0001`) et
+//   résolues à l'affichage via l'API du noyau (P2) ;
+// - le module ne lit ni n'écrit aucun autre schéma PostgreSQL.
+// Validation : pnpm --filter @estin/litan-backend prisma:validate
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["litan"]
+}
+
+enum LitanRole {
+  ADMIN
+  TEAM_LEAD
+  MEMBER
+  ASSOCIATE
+  GUEST
+
+  @@schema("litan")
+}
+
+enum EquipmentStatus {
+  AVAILABLE
+  LOANED
+  ASSIGNED
+  MAINTENANCE
+  BROKEN
+  ARCHIVED
+
+  @@schema("litan")
+}
+
+enum MovementType {
+  IN
+  OUT
+
+  @@schema("litan")
+}
+
+enum MovementReason {
+  LOAN
+  RETURN
+  DISPOSAL
+  RECEIPT
+  ADJUSTMENT
+
+  @@schema("litan")
+}
+
+enum ReturnCondition {
+  GOOD
+  BROKEN
+
+  @@schema("litan")
+}
+
+enum LoanStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  RETURNED
+  CANCELLED
+
+  @@schema("litan")
+}
+
+enum InterventionType {
+  CORRECTIVE
+  PREVENTIVE
+
+  @@schema("litan")
+}
+
+enum InterventionStatus {
+  OPEN
+  CLOSED
+
+  @@schema("litan")
+}
+
+enum RequestType {
+  NEW_EQUIPMENT
+  REPLENISHMENT
+
+  @@schema("litan")
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  IN_PROGRESS
+  DELIVERED
+  REJECTED
+
+  @@schema("litan")
+}
+
+model Team {
+  id           String      @id @default(cuid())
+  name         String      @unique
+  departmentId String?     @map("department_id") @db.VarChar(40)
+  isArchived   Boolean     @default(false) @map("is_archived")
+  members      LabMember[]
+  equipments   Equipment[]
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  @@map("teams")
+  @@schema("litan")
+}
+
+/// Profil local d'une personne ESTIN dans le laboratoire LITAN (rôle fin + équipe, sans PII).
+model LabMember {
+  personId  String    @id @map("person_id") @db.VarChar(40)
+  role      LitanRole @default(MEMBER)
+  teamId    String?   @map("team_id")
+  team      Team?     @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@index([teamId])
+  @@map("lab_members")
+  @@schema("litan")
+}
+
+model Category {
+  id         String      @id @default(cuid())
+  name       String      @unique
+  isArchived Boolean     @default(false) @map("is_archived")
+  equipments Equipment[]
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+
+  @@map("categories")
+  @@schema("litan")
+}
+
+model Location {
+  id         String      @id @default(cuid())
+  name       String      @unique
+  roomId     String?     @unique @map("room_id") @db.VarChar(40)
+  isArchived Boolean     @default(false) @map("is_archived")
+  equipments Equipment[]
+  components Component[]
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+
+  @@map("locations")
+  @@schema("litan")
+}
+
+model Supplier {
+  id         String      @id @default(cuid())
+  name       String      @unique
+  contact    String?
+  isArchived Boolean     @default(false) @map("is_archived")
+  equipments Equipment[]
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+
+  @@map("suppliers")
+  @@schema("litan")
+}
+
+model Equipment {
+  id              String          @id @default(cuid())
+  reference       String          @unique
+  designation     String
+  categoryId      String          @map("category_id")
+  category        Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  supplierId      String?         @map("supplier_id")
+  supplier        Supplier?       @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  locationId      String?         @map("location_id")
+  location        Location?       @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  acquisitionDate DateTime?       @map("acquisition_date")
+  status          EquipmentStatus @default(AVAILABLE)
+  currentPersonId String?         @map("current_person_id") @db.VarChar(40)
+  assignedTeamId  String?         @map("assigned_team_id")
+  assignedTeam    Team?           @relation(fields: [assignedTeamId], references: [id], onDelete: SetNull)
+  isArchived      Boolean         @default(false) @map("is_archived")
+  notes           String?
+
+  loans            Loan[]
+  interventions    Intervention[]
+  maintenancePlans MaintenancePlan[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([categoryId])
+  @@index([status])
+  @@index([designation])
+  @@index([currentPersonId])
+  @@map("equipments")
+  @@schema("litan")
+}
+
+model Component {
+  id           String          @id @default(cuid())
+  name         String
+  type         String
+  quantity     Int             @default(0)
+  minThreshold Int             @default(0) @map("min_threshold")
+  locationId   String?         @map("location_id")
+  location     Location?       @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  entryDate    DateTime        @default(now()) @map("entry_date")
+  exitDate     DateTime?       @map("exit_date")
+  movements    StockMovement[]
+  requests     Request[]
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+
+  @@index([name])
+  @@map("components")
+  @@schema("litan")
+}
+
+model StockMovement {
+  id            String         @id @default(cuid())
+  componentId   String         @map("component_id")
+  component     Component      @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  type          MovementType
+  reason        MovementReason @default(ADJUSTMENT)
+  quantity      Int
+  date          DateTime       @default(now())
+  actorPersonId String         @map("actor_person_id") @db.VarChar(40)
+  note          String?
+
+  @@index([componentId, date])
+  @@map("stock_movements")
+  @@schema("litan")
+}
+
+model Loan {
+  id                    String           @id @default(cuid())
+  equipmentId           String           @map("equipment_id")
+  equipment             Equipment        @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  requesterPersonId     String           @map("requester_person_id") @db.VarChar(40)
+  startDate             DateTime         @map("start_date")
+  endDate               DateTime         @map("end_date")
+  status                LoanStatus       @default(PENDING)
+  rejectReason          String?          @map("reject_reason")
+  validatedByPersonId   String?          @map("validated_by_person_id") @db.VarChar(40)
+  validatedAt           DateTime?        @map("validated_at")
+  returnedAt            DateTime?        @map("returned_at")
+  returnCondition       ReturnCondition? @map("return_condition")
+  overdueReminderSentAt DateTime?        @map("overdue_reminder_sent_at")
+  createdAt             DateTime         @default(now()) @map("created_at")
+  updatedAt             DateTime         @updatedAt @map("updated_at")
+
+  @@index([equipmentId, status, startDate, endDate])
+  @@index([requesterPersonId])
+  @@map("loans")
+  @@schema("litan")
+}
+
+model Intervention {
+  id               String             @id @default(cuid())
+  equipmentId      String             @map("equipment_id")
+  equipment        Equipment          @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  type             InterventionType
+  status           InterventionStatus @default(OPEN)
+  date             DateTime           @default(now())
+  technician       String?
+  cost             Decimal?           @db.Decimal(10, 2)
+  result           String?
+  description      String?
+  photoUrl         String?            @map("photo_url")
+  reportedByPersonId String?          @map("reported_by_person_id") @db.VarChar(40)
+  closedAt         DateTime?          @map("closed_at")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+
+  @@index([equipmentId, status])
+  @@map("interventions")
+  @@schema("litan")
+}
+
+model MaintenancePlan {
+  id             String    @id @default(cuid())
+  equipmentId    String    @map("equipment_id")
+  equipment      Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  intervalMonths Int       @map("interval_months")
+  lastDoneAt     DateTime? @map("last_done_at")
+  nextDueAt      DateTime  @map("next_due_at")
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([nextDueAt, isActive])
+  @@map("maintenance_plans")
+  @@schema("litan")
+}
+
+model Request {
+  id                String        @id @default(cuid())
+  requesterPersonId String        @map("requester_person_id") @db.VarChar(40)
+  type              RequestType
+  itemLabel         String        @map("item_label")
+  componentId       String?       @map("component_id")
+  component         Component?    @relation(fields: [componentId], references: [id], onDelete: SetNull)
+  justification     String
+  quantity          Int
+  status            RequestStatus @default(PENDING)
+  statusHistory     Json          @default("[]") @map("status_history")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  @@index([requesterPersonId, status])
+  @@map("requests")
+  @@schema("litan")
+}
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  actorPersonId String?  @map("actor_person_id") @db.VarChar(40)
+  action        String
+  entityType    String   @map("entity_type")
+  entityId      String?  @map("entity_id")
+  payload       Json?
+  ip            String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([actorPersonId, createdAt])
+  @@index([action, createdAt])
+  @@index([entityType, entityId, createdAt])
+  @@map("audit_logs")
+  @@schema("litan")
+}
