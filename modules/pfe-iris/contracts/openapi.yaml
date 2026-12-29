@@ -3,16 +3,38 @@ info:
   title: API du module « PFE IRIS »
   version: 0.1.0
   description: |
-    Contrat de l'API du module « PFE IRIS ». Le contrat d'abord, le code ensuite :
-    toute nouvelle route est décrite ici (avec ses rôles dans `x-roles`) avant d'être développée.
+    Contrat de l'API du module « PFE IRIS » (gestion des projets de fin d'études, schéma
+    PostgreSQL `pfe_iris`). Le contrat d'abord, le code ensuite : toute route est décrite ici
+    avec ses rôles dans `x-roles`.
+
+    Conventions :
+    - Préfixe : `/api/v1/pfe-iris`.
+    - Mauvais rôle : `403 AUTH_FORBIDDEN`. Objet hors portée de l'appelant : `404`.
+    - `department-head` dispose des mêmes droits que `teacher` dans ce module.
+    - Pagination : `page` (défaut 1) et `pageSize` (défaut 20, max 100).
+    - Identifiants métier internes en UUID ; identifiants du référentiel core-data conservés tels
+      quels (`etu-…`, `ens-…`, `sal-…`, `au-…`).
+    - Dates/heures en UTC (ISO 8601) ; affichage en `Africa/Algiers`.
 servers:
   - url: http://localhost:3000
     description: Coque en développement (relaie /api vers l'application hôte)
 security:
   - bearer: []
+tags:
+  - name: System
+  - name: Subjects
+  - name: Applications
+  - name: Assignments
+  - name: Dossiers
+  - name: Planning
+  - name: Defenses
+  - name: FollowUp
+  - name: Notifications
+
 paths:
   /api/v1/pfe-iris/health:
     get:
+      tags: [System]
       operationId: getHealth
       summary: Sonde de santé du module
       security: []
@@ -27,48 +49,1180 @@ paths:
                 required: [status]
                 properties:
                   status: { type: string, const: ok }
-  /api/v1/pfe-iris:
+
+  # ───────────────────────────── Subjects (US-04..13) ─────────────────────────────
+  /api/v1/pfe-iris/subjects:
     get:
-      operationId: getStatus
-      summary: Présentation du module
-      x-roles: [student, teacher, administration, department-head]
-      responses:
-        '200':
-          description: Présentation du module.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [module, label, message]
-                properties:
-                  module: { type: string, examples: [pfe-iris] }
-                  label: { type: string }
-                  message: { type: string }
-        '401': { $ref: '#/components/responses/Error' }
-        '403': { $ref: '#/components/responses/Error' }
-  /api/v1/pfe-iris/greetings/{name}:
-    get:
-      operationId: getGreeting
-      summary: Salue une personne
-      x-roles: [student, teacher, administration, department-head]
+      tags: [Subjects]
+      operationId: listSubjects
+      summary: Lister les sujets (filtrés par rôle et portée)
+      description: |
+        `student` ne voit que les sujets `validated`. `teacher`/`department-head` voit ses sujets
+        (et les sujets `validated`). `administration` voit tous les sujets.
+      x-roles: [student, teacher, department-head, administration]
       parameters:
-        - name: name
-          in: path
-          required: true
-          schema: { type: string, minLength: 2, maxLength: 50 }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/SubjectStatus' } }
+        - { name: academicYearId, in: query, schema: { type: string } }
+        - { name: supervisorId, in: query, schema: { type: string } }
+        - { name: domain, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string, maxLength: 120 } }
       responses:
         '200':
-          description: Salutation.
+          description: Page de sujets.
           content:
             application/json:
               schema:
-                type: object
-                required: [message]
-                properties:
-                  message: { type: string, examples: ['Bonjour Amina !'] }
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Subject' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Subjects]
+      operationId: createSubject
+      summary: Créer un brouillon de sujet
+      x-roles: [teacher, department-head]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubjectWrite' }
+      responses:
+        '201':
+          description: Sujet créé en `draft`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/subjects/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Subjects]
+      operationId: getSubject
+      summary: Consulter un sujet
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Détail du sujet.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [Subjects]
+      operationId: updateSubject
+      summary: Modifier un sujet (`draft` ou `to_revise` uniquement, par son encadrant)
+      x-roles: [teacher, department-head]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubjectWrite' }
+      responses:
+        '200':
+          description: Sujet mis à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/subjects/{id}/submission:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Subjects]
+      operationId: submitSubject
+      summary: Soumettre un sujet (`draft` ou `to_revise` → `submitted`)
+      x-roles: [teacher, department-head]
+      responses:
+        '200':
+          description: Sujet soumis.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/subjects/{id}/review:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Subjects]
+      operationId: reviewSubject
+      summary: Passer un sujet en cours d'examen (`submitted` → `in_review`)
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Sujet en cours d'examen.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/subjects/{id}/decision:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Subjects]
+      operationId: decideSubject
+      summary: Valider, demander une révision ou rejeter un sujet
+      description: Autorisé depuis `submitted` ou `in_review`. Commentaire requis pour `to_revise` et `rejected`.
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [validated, to_revise, rejected] }
+                comment: { type: [string, 'null'], maxLength: 1000 }
+      responses:
+        '200':
+          description: Décision enregistrée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/subjects/{id}/closure:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Subjects]
+      operationId: closeSubject
+      summary: Clôturer un sujet validé (`validated` → `closed`, administration uniquement)
+      x-roles: [administration]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment: { type: [string, 'null'], maxLength: 1000 }
+      responses:
+        '200':
+          description: Sujet clôturé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/subjects/{id}/history:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Subjects]
+      operationId: getSubjectHistory
+      summary: Historique des décisions d'un sujet (`administration` ou encadrant propriétaire)
+      x-roles: [teacher, department-head, administration]
+      responses:
+        '200':
+          description: Historique des transitions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/SubjectEvent' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  # ───────────────────────────── Applications (US-14..18) ─────────────────────────
+  /api/v1/pfe-iris/applications:
+    get:
+      tags: [Applications]
+      operationId: listApplications
+      summary: Lister les candidatures selon la portée du rôle
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ApplicationStatus' } }
+        - { name: subjectId, in: query, schema: { type: string, format: uuid } }
+        - { name: studentId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Page de candidatures.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/subjects/{id}/applications:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Applications]
+      operationId: createApplication
+      summary: Candidater à un sujet validé
+      description: |
+        Quota max `PFE_IRIS_MAX_APPLICATIONS` (défaut 3, compte `pending` + `accepted`).
+        Une candidature retirée permet de recandidater (unicité partielle sur `pending`/`accepted`).
+      x-roles: [student]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivation]
+              properties:
+                motivation: { type: string, minLength: 10, maxLength: 1000 }
+      responses:
+        '201':
+          description: Candidature créée en `pending`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/applications/{id}/withdrawal:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Applications]
+      operationId: withdrawApplication
+      summary: Retirer sa candidature (`pending` → `withdrawn`)
+      x-roles: [student]
+      responses:
+        '200':
+          description: Candidature retirée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/applications/{id}/decision:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Applications]
+      operationId: decideApplication
+      summary: Accepter ou refuser une candidature reçue (`pending` → `accepted` | `rejected`)
+      x-roles: [teacher, department-head]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [accepted, rejected] }
+                comment: { type: [string, 'null'], maxLength: 1000 }
+      responses:
+        '200':
+          description: Décision enregistrée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  # ───────────────────────────── Assignments (US-19..21) ──────────────────────────
+  /api/v1/pfe-iris/assignments:
+    get:
+      tags: [Assignments]
+      operationId: listAssignments
+      summary: Lister les affectations selon la portée du rôle
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/AssignmentStatus' } }
+        - { name: academicYearId, in: query, schema: { type: string } }
+        - { name: subjectId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Page d'affectations.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Assignment' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Assignments]
+      operationId: createAssignment
+      summary: Affecter un étudiant depuis une candidature acceptée
+      description: |
+        Dans la même transaction : vérifie la capacité du sujet (si renseignée) et l'absence
+        d'affectation active pour l'étudiant sur l'année ; passe les autres candidatures `pending`
+        de l'étudiant à `withdrawn` ; laisse les autres candidatures `accepted` telles quelles
+        (elles ne pourront plus être affectées).
+      x-roles: [teacher, department-head]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [applicationId]
+              properties:
+                applicationId: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Affectation créée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assignment' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/assignments/{id}/cancellation:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Assignments]
+      operationId: cancelAssignment
+      summary: Annuler une affectation avec motif (administration uniquement, audité)
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 1000 }
+      responses:
+        '200':
+          description: Affectation annulée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assignment' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  # ───────────────────────────── Dossiers & Documents (US-25..30) ─────────────────
+  /api/v1/pfe-iris/dossiers:
+    get:
+      tags: [Dossiers]
+      operationId: listDossiers
+      summary: Lister les dossiers PFE selon la portée du rôle
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - { name: complete, in: query, schema: { type: boolean } }
+        - { name: academicYearId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Page de dossiers avec complétude.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Dossier' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/dossiers/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Dossiers]
+      operationId: getDossier
+      summary: Consulter un dossier PFE et sa complétude
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Détail du dossier (accessible à l'étudiant, encadrant, membres du jury, administration).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dossier' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/dossiers/{id}/documents:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Dossiers]
+      operationId: uploadDossierDocument
+      summary: Déposer ou remplacer un document PDF du dossier
+      description: |
+        `authorization` : encadrant uniquement. `thesis` et `plagiarism_report` : étudiant
+        uniquement. Signature `%PDF-` et taille max `PFE_IRIS_MAX_FILE_MB` (10 Mo). Remplacement
+        autorisé jusqu'à la programmation d'une soutenance ; rouvert si la soutenance est annulée.
+      x-roles: [student, teacher, department-head]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [type, file]
+              properties:
+                type: { $ref: '#/components/schemas/DocumentType' }
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Version du document enregistrée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentVersion' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/dossiers/{id}/history:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Dossiers]
+      operationId: getDossierHistory
+      summary: Historique des dépôts et versions d'un dossier (administration)
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Versions chronologiques des documents du dossier.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/DocumentVersion' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/document-versions/{versionId}/content:
+    parameters:
+      - name: versionId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Dossiers]
+      operationId: downloadDocumentVersion
+      summary: Télécharger une version PDF d'un document de dossier
+      description: Accessible à l'étudiant, l'encadrant, aux membres du jury et à `administration`.
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Flux PDF.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  # ───────────────────────────── Planning (US-31) ─────────────────────────────────
+  /api/v1/pfe-iris/time-slots:
+    get:
+      tags: [Planning]
+      operationId: listTimeSlots
+      summary: Lister les créneaux de soutenance
+      x-roles: [administration]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Page de créneaux.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/TimeSlot' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Planning]
+      operationId: createTimeSlot
+      summary: Créer un créneau de soutenance
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TimeSlotWrite' }
+      responses:
+        '201':
+          description: Créneau créé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TimeSlot' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/time-slots/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Planning]
+      operationId: updateTimeSlot
+      summary: Modifier un créneau de soutenance
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TimeSlotWrite' }
+      responses:
+        '200':
+          description: Créneau mis à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TimeSlot' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/teacher-eligibilities:
+    get:
+      tags: [Planning]
+      operationId: listTeacherEligibilities
+      summary: Lister l'éligibilité jury des enseignants (non éligibles par défaut)
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Liste des statuts d'éligibilité enregistrés.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/TeacherEligibility' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Planning]
+      operationId: createTeacherEligibility
+      summary: Déclarer l'éligibilité jury d'un enseignant
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeacherEligibility' }
+      responses:
+        '201':
+          description: Éligibilité enregistrée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeacherEligibility' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/teacher-eligibilities/{teacherId}:
+    parameters:
+      - { name: teacherId, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Planning]
+      operationId: upsertTeacherEligibility
+      summary: Activer ou désactiver l'éligibilité jury d'un enseignant
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eligible]
+              properties:
+                eligible: { type: boolean }
+      responses:
+        '200':
+          description: Éligibilité mise à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeacherEligibility' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/teacher-unavailabilities:
+    get:
+      tags: [Planning]
+      operationId: listTeacherUnavailabilities
+      summary: Lister les indisponibilités enseignants
+      x-roles: [administration]
+      parameters:
+        - { name: teacherId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Liste des indisponibilités.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/TeacherUnavailability' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Planning]
+      operationId: createTeacherUnavailability
+      summary: Déclarer une indisponibilité enseignant
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeacherUnavailabilityWrite' }
+      responses:
+        '201':
+          description: Indisponibilité créée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeacherUnavailability' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/teacher-unavailabilities/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Planning]
+      operationId: updateTeacherUnavailability
+      summary: Modifier une indisponibilité enseignant
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeacherUnavailabilityWrite' }
+      responses:
+        '200':
+          description: Indisponibilité mise à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeacherUnavailability' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  # ───────────────────────────── Defenses (US-32..39) ─────────────────────────────
+  /api/v1/pfe-iris/defenses:
+    get:
+      tags: [Defenses]
+      operationId: listDefenses
+      summary: Lister les soutenances selon la portée du rôle
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/DefenseStatus' } }
+      responses:
+        '200':
+          description: Page de soutenances.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Defenses]
+      operationId: scheduleDefense
+      summary: Programmer une soutenance (vérifie 3 documents, jury de 3 éligibles, absence de conflit)
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefenseWrite' }
+      responses:
+        '201':
+          description: Soutenance programmée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/defenses/checks:
+    post:
+      tags: [Defenses]
+      operationId: checkDefenseConflicts
+      summary: Vérifier les prérequis et conflits horaires avant programmation
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefenseWrite' }
+      responses:
+        '200':
+          description: Résultat de vérification (documents manquants, conflits détectés).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, missingDocuments, conflicts]
+                properties:
+                  ok: { type: boolean }
+                  missingDocuments:
+                    type: array
+                    items: { $ref: '#/components/schemas/DocumentType' }
+                  conflicts:
+                    type: array
+                    items:
+                      type: object
+                      required: [kind, targetId, message]
+                      properties:
+                        kind:
+                          type: string
+                          enum: [room, jury, student, supervisor, eligibility, unavailability]
+                        targetId: { type: string }
+                        message: { type: string }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/defenses/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Defenses]
+      operationId: getDefense
+      summary: Consulter une soutenance selon la portée du rôle
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Détail de la soutenance.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [Defenses]
+      operationId: updateDefense
+      summary: Modifier une soutenance programmée (audité)
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefenseWrite' }
+      responses:
+        '200':
+          description: Soutenance mise à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/defenses/{id}/completion:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Defenses]
+      operationId: markDefenseHeld
+      summary: Marquer une soutenance comme tenue (`scheduled` → `held`)
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Soutenance marquée tenue.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/defenses/{id}/cancellation:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Defenses]
+      operationId: cancelDefense
+      summary: Annuler une soutenance (`scheduled` → `cancelled`, motif requis, audité)
+      description: Rouvre le remplacement des documents de dossier et libère la programmation d'une nouvelle soutenance.
+      x-roles: [administration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 1000 }
+      responses:
+        '200':
+          description: Soutenance annulée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/defenses/{id}/archive:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Defenses]
+      operationId: archiveDefense
+      summary: Archiver une soutenance après dépôt du rapport
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Soutenance archivée (`archivedAt` renseigné).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defense' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/defenses/{id}/reports:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Defenses]
+      operationId: listDefenseReports
+      summary: Lister les versions du rapport de soutenance (administration et président du jury)
+      x-roles: [teacher, department-head, administration]
+      responses:
+        '200':
+          description: Versions du rapport (sans champ note).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/DefenseReportVersion' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Defenses]
+      operationId: uploadDefenseReport
+      summary: Déposer une nouvelle version du rapport PDF (président du jury ou administration)
+      description: Autorisé dès que l'heure de début est passée, depuis `scheduled` ou `held`. Pas de champ note.
+      x-roles: [teacher, department-head, administration]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Version du rapport enregistrée.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefenseReportVersion' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/defense-reports/{versionId}/content:
+    parameters:
+      - name: versionId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Defenses]
+      operationId: downloadDefenseReport
+      summary: Télécharger une version PDF du rapport (administration et président du jury uniquement)
+      x-roles: [teacher, department-head, administration]
+      responses:
+        '200':
+          description: Flux PDF.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  # ───────────────────────────── Follow-up, Exports, Dashboards (US-22..24, 40..41) ─
+  /api/v1/pfe-iris/unassigned-students:
+    get:
+      tags: [FollowUp]
+      operationId: listUnassignedStudents
+      summary: Lister les étudiants de fin de cycle sans affectation active
+      x-roles: [administration]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - { name: academicYearId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Page d'étudiants non affectés.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: object
+                          required: [studentId, level, departmentId]
+                          properties:
+                            studentId: { type: string }
+                            level: { type: string }
+                            departmentId: { type: string }
+                            pendingApplications: { type: integer }
+                            acceptedApplications: { type: integer }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/students/{studentId}/summary:
+    parameters:
+      - { name: studentId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [FollowUp]
+      operationId: getStudentSummary
+      summary: Vue de suivi d'un étudiant (candidatures, affectation, anomalies)
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Synthèse et anomalies détectées.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudentSummary' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/exports/{reportType}:
+    parameters:
+      - name: reportType
+        in: path
+        required: true
+        schema: { type: string, enum: [assignments, subjects, dossiers, defenses] }
+      - name: format
+        in: query
+        required: true
+        schema: { type: string, enum: [xlsx, pdf] }
+    get:
+      tags: [FollowUp]
+      operationId: exportReport
+      summary: Exporter un rapport filtré en XLSX ou PDF (administration)
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Fichier exporté.
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/dashboards/me:
+    get:
+      tags: [FollowUp]
+      operationId: getMyDashboard
+      summary: Tableau de bord adapté au rôle de l'appelant
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Indicateurs et actions à traiter.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [role, academicYearId, metrics, todo]
+                properties:
+                  role: { type: string }
+                  academicYearId: { type: string }
+                  metrics: { type: object, additionalProperties: { type: integer } }
+                  todo:
+                    type: array
+                    items:
+                      type: object
+                      required: [label, count, link]
+                      properties:
+                        label: { type: string }
+                        count: { type: integer }
+                        link: { type: string }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+
+  # ───────────────────────────── Notifications ────────────────────────────────────
+  /api/v1/pfe-iris/notifications:
+    get:
+      tags: [Notifications]
+      operationId: listNotifications
+      summary: Lister les notifications de l'utilisateur courant
+      x-roles: [student, teacher, department-head, administration]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - { name: unreadOnly, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: Page de notifications.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /api/v1/pfe-iris/notifications/{id}/read:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Notifications]
+      operationId: markNotificationRead
+      summary: Marquer une notification comme lue (idempotent, aligné sur core-data)
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Notification marquée lue.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
 components:
   securitySchemes:
     bearer:
@@ -76,10 +1230,304 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: Jeton d'accès Keycloak (realm estin), voir platform/identity/docs/format-jwt.md.
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
   responses:
     Error:
-      description: Erreur au format commun { code, message, detail }.
+      description: Erreur au format commun `{ code, message, detail }` (codes métier préfixés `PFE_IRIS_`).
       content:
         application/json:
           schema:
             $ref: '../../../platform/shell/errors/error.schema.json'
+
+  schemas:
+    Paginated:
+      type: object
+      required: [pagination]
+      properties:
+        pagination:
+          type: object
+          required: [page, pageSize, total, totalPages]
+          properties:
+            page: { type: integer }
+            pageSize: { type: integer }
+            total: { type: integer }
+            totalPages: { type: integer }
+
+    SubjectStatus:
+      type: string
+      enum: [draft, submitted, in_review, validated, to_revise, rejected, closed]
+
+    ApplicationStatus:
+      type: string
+      enum: [pending, accepted, rejected, withdrawn]
+
+    AssignmentStatus:
+      type: string
+      enum: [active, cancelled]
+
+    DocumentType:
+      type: string
+      enum: [authorization, thesis, plagiarism_report]
+
+    DefenseStatus:
+      type: string
+      enum: [scheduled, held, report_submitted, cancelled]
+
+    SubjectWrite:
+      type: object
+      required: [title, description, problem, objectives, expectedResults, domain]
+      properties:
+        title: { type: string, minLength: 5, maxLength: 200 }
+        description: { type: string, minLength: 10, maxLength: 4000 }
+        problem: { type: string, minLength: 10, maxLength: 2000 }
+        objectives: { type: string, minLength: 10, maxLength: 2000 }
+        expectedResults: { type: string, minLength: 10, maxLength: 2000 }
+        technologies:
+          type: array
+          items: { type: string, maxLength: 60 }
+        domain: { type: string, minLength: 2, maxLength: 100 }
+        prerequisites: { type: [string, 'null'], maxLength: 1000 }
+        constraints: { type: [string, 'null'], maxLength: 1000 }
+        capacity: { type: [integer, 'null'], minimum: 1, maximum: 3 }
+
+    Subject:
+      allOf:
+        - $ref: '#/components/schemas/SubjectWrite'
+        - type: object
+          required: [id, status, supervisorId, academicYearId, createdAt, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            status: { $ref: '#/components/schemas/SubjectStatus' }
+            supervisorId: { type: string }
+            academicYearId: { type: string }
+            activeAssignmentsCount: { type: integer }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+
+    SubjectEvent:
+      type: object
+      required: [id, subjectId, toStatus, actorId, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        subjectId: { type: string, format: uuid }
+        fromStatus: { type: [string, 'null'] }
+        toStatus: { type: string }
+        actorId: { type: string }
+        comment: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+
+    Application:
+      type: object
+      required: [id, subjectId, studentId, motivation, status, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        subjectId: { type: string, format: uuid }
+        studentId: { type: string }
+        motivation: { type: string }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        decidedBy: { type: [string, 'null'] }
+        decidedAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    Assignment:
+      type: object
+      required:
+        [id, subjectId, studentId, supervisorId, academicYearId, status, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        subjectId: { type: string, format: uuid }
+        studentId: { type: string }
+        supervisorId: { type: string }
+        academicYearId: { type: string }
+        status: { $ref: '#/components/schemas/AssignmentStatus' }
+        cancelledReason: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    DocumentVersion:
+      type: object
+      required: [id, documentId, type, version, fileName, sizeBytes, sha256, uploadedBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        documentId: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/DocumentType' }
+        version: { type: integer, minimum: 1 }
+        fileName: { type: string }
+        sizeBytes: { type: integer }
+        sha256: { type: string }
+        uploadedBy: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    Dossier:
+      type: object
+      required: [assignmentId, studentId, subjectId, supervisorId, complete, documents]
+      properties:
+        assignmentId: { type: string, format: uuid }
+        studentId: { type: string }
+        subjectId: { type: string, format: uuid }
+        supervisorId: { type: string }
+        complete: { type: boolean }
+        documents:
+          type: array
+          items:
+            type: object
+            required: [type, present]
+            properties:
+              type: { $ref: '#/components/schemas/DocumentType' }
+              present: { type: boolean }
+              latestVersion:
+                oneOf:
+                  - $ref: '#/components/schemas/DocumentVersion'
+                  - type: 'null'
+        defenseId: { type: [string, 'null'], format: uuid }
+
+    TimeSlotWrite:
+      type: object
+      required: [label, startsAt, endsAt]
+      properties:
+        label: { type: string, minLength: 2, maxLength: 100 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        active: { type: boolean, default: true }
+
+    TimeSlot:
+      allOf:
+        - $ref: '#/components/schemas/TimeSlotWrite'
+        - type: object
+          required: [id, createdAt, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+
+    TeacherEligibility:
+      type: object
+      required: [teacherId, eligible]
+      properties:
+        teacherId: { type: string }
+        eligible: { type: boolean }
+
+    TeacherUnavailabilityWrite:
+      type: object
+      required: [teacherId, startsAt, endsAt]
+      properties:
+        teacherId: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        reason: { type: [string, 'null'], maxLength: 500 }
+
+    TeacherUnavailability:
+      allOf:
+        - $ref: '#/components/schemas/TeacherUnavailabilityWrite'
+        - type: object
+          required: [id, createdAt, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+
+    JuryMemberInput:
+      type: object
+      required: [teacherId, isPresident]
+      properties:
+        teacherId: { type: string }
+        isPresident: { type: boolean }
+
+    DefenseWrite:
+      type: object
+      required: [assignmentId, roomId, startsAt, endsAt, jury]
+      properties:
+        assignmentId: { type: string, format: uuid }
+        roomId: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        jury:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items: { $ref: '#/components/schemas/JuryMemberInput' }
+
+    Defense:
+      type: object
+      required: [id, assignmentId, roomId, startsAt, endsAt, status, jury, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        assignmentId: { type: string, format: uuid }
+        roomId: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/DefenseStatus' }
+        jury:
+          type: array
+          items: { $ref: '#/components/schemas/JuryMemberInput' }
+        cancelledReason: { type: [string, 'null'] }
+        archivedAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    DefenseReportVersion:
+      type: object
+      required: [id, defenseId, version, fileName, sizeBytes, sha256, uploadedBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        defenseId: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        fileName: { type: string }
+        sizeBytes: { type: integer }
+        sha256: { type: string }
+        uploadedBy: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    StudentSummary:
+      type: object
+      required: [studentId, applications, assignment, anomalies]
+      properties:
+        studentId: { type: string }
+        applications:
+          type: array
+          items: { $ref: '#/components/schemas/Application' }
+        assignment:
+          oneOf:
+            - $ref: '#/components/schemas/Assignment'
+            - type: 'null'
+        anomalies:
+          type: array
+          items:
+            type: object
+            required: [code, message]
+            properties:
+              code:
+                type: string
+                enum:
+                  - ACCEPTED_APPLICATION_WHILE_ASSIGNED
+                  - ASSIGNMENT_ON_CLOSED_SUBJECT
+                  - CAPACITY_EXCEEDED
+                  - INACTIVE_STUDENT
+              message: { type: string }
+
+    Notification:
+      type: object
+      required: [id, type, message, readAt, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string }
+        message: { type: string }
+        link: { type: [string, 'null'] }
+        readAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }

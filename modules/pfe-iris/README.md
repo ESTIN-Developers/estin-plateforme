@@ -1,8 +1,10 @@
 # PFE IRIS (module `pfe-iris`)
 
 - **Identifiant** : `pfe-iris` (dossier `modules/pfe-iris/`, API `/api/v1/pfe-iris/…`, pages `/pfe-iris/…`)
-- **Équipe** : _à compléter_
+- **Équipe** : `@ESTIN-Developers/amira-hamidi-s-team`
 - **Référent de domaine** : _à compléter_
+- **Schéma PostgreSQL** : `pfe_iris`
+- **Préfixes** : variables d'environnement `PFE_IRIS_` (sauf `CORE_DATA_URL`), codes d'erreur `PFE_IRIS_`
 
 Créé depuis le gabarit de P3 (`pnpm module:creer`). Guide :
 [platform/shell/docs/guide-integration-module.md](../../platform/shell/docs/guide-integration-module.md).
@@ -11,19 +13,79 @@ Créé depuis le gabarit de P3 (`pnpm module:creer`). Guide :
 
 | Dossier | Paquet | Rôle |
 |---|---|---|
-| `contracts/openapi.yaml` | — | Contrat de l'API du module (à écrire **avant** le code) |
+| `contracts/openapi.yaml` | — | Contrat complet de l'API (avec `x-roles`, écrit **avant** le code) |
 | `backend/` | `@estin/pfe-iris-backend` | Module NestJS, importé par l'application hôte |
 | `frontend/` | `@estin/pfe-iris-frontend` | Pages React, affichées par la coque |
 
+## Périmètre et écarts assumés
+
+| Sujet | Traitement dans `pfe-iris` |
+|---|---|
+| US-01 connexion & espaces de rôle | Fournis par P1 et la coque (aucune page de connexion dans le module) |
+| US-02 comptes et rôles | Fournis par P1 sur `/administration/comptes` |
+| US-03 association compte ↔ fiche | Fournie par P1/P2 via `person_id` |
+| US-31 salles | Lecture seule depuis le référentiel P2 (`CORE_DATA_URL`) ; ce module gère créneaux, éligibilité jury et indisponibilités |
+| Barre latérale, en-tête, polices, couleurs | Propriété de `@estin/shell-ui` (jetons `--ds-*`) ; pas de CSS global |
+| Stockage PDF & notifications | Stockage local versionné (10 Mo max, PDF seul, partageable avec encadrant/jury) et table `pfe_iris.notifications` dédiée (en attente d'une API compatible rôle/partage jury côté P2) |
+| Conflits horaires (US-34) | Vérifiés uniquement sur les réservations de `pfe_iris` (pas d'API emploi du temps disponible) |
+
+## Règles de gestion clés (dont « à valider »)
+
+- **`department-head`** : mêmes droits que `teacher` dans ce module.
+- **Erreurs d'accès** : mauvais rôle = `403 AUTH_FORBIDDEN` ; objet hors portée = `404`.
+- **Sujets** : `PFE_IRIS_MAX_SUBJECTS=3` (avertissement sous 2, à valider) ; modification par l'enseignant uniquement en `draft` ou `to_revise` ; clôture par `administration` uniquement ; `capacity` nullable.
+- **Candidatures** : `PFE_IRIS_MAX_APPLICATIONS=3` (`pending` + `accepted`) ; le retrait permet de recandidater (unicité partielle sur `pending`/`accepted`).
+- **Affectations** : lors de la création depuis une candidature `accepted`, les autres `pending` passent à `withdrawn` ; les autres `accepted` restent `accepted` mais ne peuvent plus être affectées.
+- **Documents de dossier** : lisibles par étudiant, encadrant, membres du jury et `administration` ; remplacement autorisé jusqu'à la programmation de soutenance et rouvert si elle est annulée.
+- **Jury & éligibilité** : enseignants non éligibles par défaut tant que `administration` ne les active pas ; l'encadrant peut siéger (à valider).
+- **Soutenances** : statut `cancelled` autorisé depuis `scheduled` uniquement ; unicité partielle sur `assignment_id` (`status != 'cancelled'`) ; rapport PDF déposables dès que l'heure de début est passée depuis `scheduled` ou `held`, versions conservées, lecture réservée à `administration` et au président du jury, sans champ note.
+- **Anomalies (US-23)** : candidature `accepted` alors qu'affecté ailleurs, affectation sur sujet clôturé, capacité dépassée, étudiant inactif.
+- **Étudiants concernés** : `PFE_IRIS_STUDENT_LEVEL=3CS` (à valider).
+
 ## Routes et rôles
 
-Tenir cette matrice à jour (relue en revue, voir `platform/identity/docs/routes-passerelle.md`).
+Tenir cette matrice à jour avec `contracts/openapi.yaml` (voir `platform/identity/docs/routes-passerelle.md`).
 
 | Méthode et chemin | Rôles | Description |
 |---|---|---|
 | `GET /api/v1/pfe-iris/health` | public | Sonde de santé |
-| `GET /api/v1/pfe-iris` | student, teacher, administration, department-head | Présentation du module |
-| `GET /api/v1/pfe-iris/greetings/{name}` | student, teacher, administration, department-head | Exemple avec validation (422) |
+| `GET /api/v1/pfe-iris/subjects` | student, teacher, department-head, administration | Liste filtrée par portée |
+| `POST /api/v1/pfe-iris/subjects` | teacher, department-head | Créer un brouillon |
+| `GET /api/v1/pfe-iris/subjects/{id}` | student, teacher, department-head, administration | Consulter un sujet |
+| `PUT /api/v1/pfe-iris/subjects/{id}` | teacher, department-head | Modifier (`draft`/`to_revise`) |
+| `POST /api/v1/pfe-iris/subjects/{id}/submission` | teacher, department-head | Soumettre |
+| `POST /api/v1/pfe-iris/subjects/{id}/review` | administration | Passer en examen |
+| `POST /api/v1/pfe-iris/subjects/{id}/decision` | administration | Valider / réviser / rejeter |
+| `POST /api/v1/pfe-iris/subjects/{id}/closure` | administration | Clôturer |
+| `GET /api/v1/pfe-iris/subjects/{id}/history` | teacher, department-head, administration | Historique des décisions |
+| `GET /api/v1/pfe-iris/applications` | student, teacher, department-head, administration | Lister les candidatures |
+| `POST /api/v1/pfe-iris/subjects/{id}/applications` | student | Candidater |
+| `POST /api/v1/pfe-iris/applications/{id}/withdrawal` | student | Retirer |
+| `POST /api/v1/pfe-iris/applications/{id}/decision` | teacher, department-head | Accepter / refuser |
+| `GET /api/v1/pfe-iris/assignments` | student, teacher, department-head, administration | Lister les affectations |
+| `POST /api/v1/pfe-iris/assignments` | teacher, department-head | Affecter depuis `accepted` |
+| `POST /api/v1/pfe-iris/assignments/{id}/cancellation` | administration | Annuler avec motif |
+| `GET /api/v1/pfe-iris/dossiers` | student, teacher, department-head, administration | Lister les dossiers |
+| `GET /api/v1/pfe-iris/dossiers/{id}` | student, teacher, department-head, administration | Détail et complétude |
+| `POST /api/v1/pfe-iris/dossiers/{id}/documents` | student, teacher, department-head | Déposer un PDF (`type` en multipart) |
+| `GET /api/v1/pfe-iris/dossiers/{id}/history` | administration | Historique des dépôts |
+| `GET /api/v1/pfe-iris/document-versions/{versionId}/content` | student, teacher, department-head, administration | Télécharger un PDF de dossier |
+| `GET, POST /api/v1/pfe-iris/time-slots` ; `PUT …/{id}` | administration | Créneaux de soutenance |
+| `GET, POST /api/v1/pfe-iris/teacher-eligibilities` ; `PUT …/{teacherId}` | administration | Éligibilité jury |
+| `GET, POST /api/v1/pfe-iris/teacher-unavailabilities` ; `PUT …/{id}` | administration | Indisponibilités |
+| `GET, POST /api/v1/pfe-iris/defenses` ; `GET, PUT …/{id}` | read: all; write: administration | Soutenances |
+| `POST /api/v1/pfe-iris/defenses/checks` | administration | Vérifier prérequis et conflits |
+| `POST /api/v1/pfe-iris/defenses/{id}/completion` | administration | Marquer tenue (`held`) |
+| `POST /api/v1/pfe-iris/defenses/{id}/cancellation` | administration | Annuler (`cancelled`) |
+| `POST /api/v1/pfe-iris/defenses/{id}/archive` | administration | Archiver |
+| `GET, POST /api/v1/pfe-iris/defenses/{id}/reports` | teacher, department-head, administration | Versions du rapport (président/admin) |
+| `GET /api/v1/pfe-iris/defense-reports/{versionId}/content` | teacher, department-head, administration | Télécharger le rapport (président/admin) |
+| `GET /api/v1/pfe-iris/unassigned-students` | administration | Étudiants non affectés |
+| `GET /api/v1/pfe-iris/students/{studentId}/summary` | administration | Synthèse et anomalies |
+| `GET /api/v1/pfe-iris/exports/{reportType}` | administration | Export XLSX/PDF |
+| `GET /api/v1/pfe-iris/dashboards/me` | student, teacher, department-head, administration | Tableau de bord par rôle |
+| `GET /api/v1/pfe-iris/notifications` | student, teacher, department-head, administration | Liste des notifications |
+| `PATCH /api/v1/pfe-iris/notifications/{id}/read` | student, teacher, department-head, administration | Marquer lue (idempotent) |
 
 ## Commandes
 
