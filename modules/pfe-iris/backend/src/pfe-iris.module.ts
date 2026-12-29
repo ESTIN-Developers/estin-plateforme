@@ -1,10 +1,19 @@
 import { Module } from '@nestjs/common';
+import { AuditService } from './audit/audit.service.js';
+import { PrismaService } from './database/prisma.service.js';
 import { PfeIrisController } from './pfe-iris.controller.js';
-import { PfeIrisService } from './pfe-iris.service.js';
+import { HttpReferenceDataClient, ReferenceDataClient } from './reference/reference-data.client.js';
+import { StorageService } from './storage/storage.service.js';
 
-/** Module NestJS importé par l'application hôte (platform/shell/api/src/modules.ts). */
+/** Module NestJS importé par l'application hôte (`platform/shell/api/src/modules.ts`). */
 @Module({
   controllers: [PfeIrisController],
-  providers: [PfeIrisService],
+  providers: [
+    PrismaService,
+    StorageService,
+    AuditService,
+    { provide: ReferenceDataClient, useClass: HttpReferenceDataClient },
+  ],
+  exports: [PrismaService, StorageService, AuditService, ReferenceDataClient],
 })
 export class PfeIrisModule {}
