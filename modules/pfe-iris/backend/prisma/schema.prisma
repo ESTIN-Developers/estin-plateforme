@@ -1,0 +1,247 @@
+// Schéma PostgreSQL `pfe_iris` (module PFE IRIS).
+// Aucune table de personnes ni de salles : uniquement les identifiants core-data (`etu-…`, `ens-…`,
+// `sal-…`, `au-…`). Les contraintes CHECK et les index uniques partiels sont définis dans la
+// migration SQL pour une couverture PostgreSQL complète.
+
+generator client {
+  provider            = "prisma-client"
+  previewFeatures     = ["partialIndexes"]
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["pfe_iris"]
+}
+
+model Subject {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title           String
+  description     String
+  problem         String
+  objectives      String
+  expectedResults String         @map("expected_results")
+  technologies    String[]       @default([])
+  domain          String
+  prerequisites   String?
+  constraints     String?
+  capacity        Int?           @db.SmallInt
+  status          String         @default("draft")
+  supervisorId    String         @map("supervisor_id")
+  academicYearId  String         @map("academic_year_id")
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  events          SubjectEvent[]
+  applications    Application[]
+  assignments     Assignment[]
+
+  @@index([academicYearId, status])
+  @@index([supervisorId, academicYearId])
+  @@map("subjects")
+  @@schema("pfe_iris")
+}
+
+model SubjectEvent {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subjectId  String   @map("subject_id") @db.Uuid
+  fromStatus String?  @map("from_status")
+  toStatus   String   @map("to_status")
+  actorId    String   @map("actor_id")
+  comment    String?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  subject    Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([subjectId, createdAt])
+  @@map("subject_events")
+  @@schema("pfe_iris")
+}
+
+model Application {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subjectId  String    @map("subject_id") @db.Uuid
+  studentId  String    @map("student_id")
+  motivation String
+  status     String    @default("pending")
+  decidedBy  String?   @map("decided_by")
+  decidedAt  DateTime? @map("decided_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  subject    Subject   @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, subjectId], map: "applications_active_student_subject_key", where: raw("status IN ('pending', 'accepted')"))
+  @@index([studentId, status])
+  @@index([subjectId, status])
+  @@map("applications")
+  @@schema("pfe_iris")
+}
+
+model Assignment {
+  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subjectId       String     @map("subject_id") @db.Uuid
+  studentId       String     @map("student_id")
+  supervisorId    String     @map("supervisor_id")
+  academicYearId  String     @map("academic_year_id")
+  status          String     @default("active")
+  cancelledReason String?    @map("cancelled_reason")
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  subject         Subject    @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  documents       Document[]
+  defenses        Defense[]
+
+  @@unique([studentId, academicYearId], map: "assignments_active_student_year_key", where: { status: "active" })
+  @@index([subjectId, status])
+  @@index([supervisorId, academicYearId])
+  @@map("assignments")
+  @@schema("pfe_iris")
+}
+
+model Document {
+  id           String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  assignmentId String            @map("assignment_id") @db.Uuid
+  type         String
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  assignment   Assignment        @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  versions     DocumentVersion[]
+
+  @@unique([assignmentId, type])
+  @@map("documents")
+  @@schema("pfe_iris")
+}
+
+model DocumentVersion {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId String   @map("document_id") @db.Uuid
+  version    Int
+  fileName   String   @map("file_name")
+  storageKey String   @unique @map("storage_key")
+  sizeBytes  Int      @map("size_bytes")
+  sha256     String
+  uploadedBy String   @map("uploaded_by")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Restrict)
+
+  @@unique([documentId, version])
+  @@map("document_versions")
+  @@schema("pfe_iris")
+}
+
+model TimeSlot {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  label     String
+  startsAt  DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt    DateTime @map("ends_at") @db.Timestamptz(6)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([startsAt, endsAt])
+  @@map("time_slots")
+  @@schema("pfe_iris")
+}
+
+model TeacherEligibility {
+  teacherId String   @id @map("teacher_id")
+  eligible  Boolean  @default(false)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("teacher_eligibility")
+  @@schema("pfe_iris")
+}
+
+model TeacherUnavailability {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  teacherId String   @map("teacher_id")
+  startsAt  DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt    DateTime @map("ends_at") @db.Timestamptz(6)
+  reason    String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([teacherId, startsAt, endsAt])
+  @@map("teacher_unavailability")
+  @@schema("pfe_iris")
+}
+
+model Defense {
+  id              String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  assignmentId    String                 @map("assignment_id") @db.Uuid
+  roomId          String                 @map("room_id")
+  startsAt        DateTime               @map("starts_at") @db.Timestamptz(6)
+  endsAt          DateTime               @map("ends_at") @db.Timestamptz(6)
+  status          String                 @default("scheduled")
+  cancelledReason String?                @map("cancelled_reason")
+  archivedAt      DateTime?              @map("archived_at") @db.Timestamptz(6)
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  assignment      Assignment             @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  jury            JuryMember[]
+  reports         DefenseReportVersion[]
+
+  @@unique([assignmentId], map: "defenses_non_cancelled_assignment_key", where: raw("status != 'cancelled'"))
+  @@index([roomId, startsAt, endsAt])
+  @@index([status])
+  @@map("defenses")
+  @@schema("pfe_iris")
+}
+
+model JuryMember {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  defenseId   String  @map("defense_id") @db.Uuid
+  teacherId   String  @map("teacher_id")
+  isPresident Boolean @default(false) @map("is_president")
+  defense     Defense @relation(fields: [defenseId], references: [id], onDelete: Cascade)
+
+  @@unique([defenseId, teacherId])
+  @@index([teacherId])
+  @@map("jury_members")
+  @@schema("pfe_iris")
+}
+
+model DefenseReportVersion {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  defenseId  String   @map("defense_id") @db.Uuid
+  version    Int
+  fileName   String   @map("file_name")
+  storageKey String   @unique @map("storage_key")
+  sizeBytes  Int      @map("size_bytes")
+  sha256     String
+  uploadedBy String   @map("uploaded_by")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  defense    Defense  @relation(fields: [defenseId], references: [id], onDelete: Restrict)
+
+  @@unique([defenseId, version])
+  @@map("defense_report_versions")
+  @@schema("pfe_iris")
+}
+
+model Notification {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recipientId String    @map("recipient_id")
+  type        String
+  message     String
+  link        String?
+  readAt      DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([recipientId, readAt, createdAt])
+  @@map("notifications")
+  @@schema("pfe_iris")
+}
+
+model AuditEvent {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId   String   @map("actor_id")
+  action    String
+  entity    String
+  entityId  String   @map("entity_id")
+  details   Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([entity, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("audit_events")
+  @@schema("pfe_iris")
+}
