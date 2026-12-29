@@ -15,6 +15,7 @@
     "@estin/hello-backend": "workspace:*",
     "@estin/identity-accounts": "workspace:*",
     "@estin/identity-auth": "workspace:*",
+    "@estin/litan-backend": "workspace:*",
     "@estin/pfe-backend": "workspace:*",
     "@estin/pfe-stages-backend": "workspace:*",
     "@estin/shell-errors": "workspace:*",
