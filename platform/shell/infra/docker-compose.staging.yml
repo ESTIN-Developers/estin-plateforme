@@ -146,6 +146,18 @@ services:
     working_dir: /app/node_modules/@estin/pfe-stages-backend
     command: ['node', '/app/node_modules/prisma/build/index.js', 'migrate', 'deploy']
 
+  pfe-iris-migrate:
+    image: ${SHELL_API_IMAGE:?SHELL_API_IMAGE est obligatoire}:${STAGING_IMAGE_TAG:?STAGING_IMAGE_TAG est obligatoire}
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PFE_IRIS_DATABASE_URL: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}?schema=pfe_iris
+    working_dir: /app/node_modules/@estin/pfe-iris-backend
+    command: ['node', '/app/node_modules/prisma/build/index.js', 'migrate', 'deploy']
+
   shell-api:
     image: ${SHELL_API_IMAGE:?SHELL_API_IMAGE est obligatoire}:${STAGING_IMAGE_TAG:?STAGING_IMAGE_TAG est obligatoire}
     restart: unless-stopped
@@ -156,10 +168,13 @@ services:
         condition: service_completed_successfully
       pfe-stages-migrate:
         condition: service_completed_successfully
+      pfe-iris-migrate:
+        condition: service_completed_successfully
     volumes:
       # Fichiers déposés : à sauvegarder avec la base.
       - pfe-files:/data/pfe
       - pfe-stages-files:/data/pfe-stages
+      - pfe-iris-files:/data/pfe-iris
     environment:
       NODE_ENV: production
       PORT: 3333
@@ -176,6 +191,8 @@ services:
       PFE_STORAGE_DIR: /data/pfe
       PFE_STAGES_DATABASE_URL: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}?schema=pfe_stages
       PFE_STAGES_STORAGE_DIR: /data/pfe-stages
+      PFE_IRIS_DATABASE_URL: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}?schema=pfe_iris
+      PFE_IRIS_STORAGE_DIR: /data/pfe-iris
 
   shell-web:
     image: ${SHELL_WEB_IMAGE:?SHELL_WEB_IMAGE est obligatoire}:${STAGING_IMAGE_TAG:?STAGING_IMAGE_TAG est obligatoire}
@@ -263,3 +280,4 @@ volumes:
   keycloak-data:
   pfe-files:
   pfe-stages-files:
+  pfe-iris-files:

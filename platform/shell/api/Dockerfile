@@ -37,7 +37,7 @@ WORKDIR /app
 COPY --from=builder --chown=node:node /prod/api /app
 # `prisma/config`, importé par le prisma.config.ts des modules, doit être résolvable.
 RUN ln -s /opt/prisma/node_modules/prisma node_modules/prisma \
-    && install -d -o node -g node /data/pfe /data/pfe-stages
+    && install -d -o node -g node /data/pfe /data/pfe-stages /data/pfe-iris
 USER node
 EXPOSE 3333
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \

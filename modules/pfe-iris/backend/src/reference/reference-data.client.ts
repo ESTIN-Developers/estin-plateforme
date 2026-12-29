@@ -1,4 +1,6 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Optional } from '@nestjs/common';
+
+export const REFERENCE_DATA_URL = Symbol('PFE_IRIS_REFERENCE_DATA_URL');
 import {
   CORE_DATA_API_PREFIX,
   type AcademicYear,
@@ -29,7 +31,7 @@ export abstract class ReferenceDataClient {
 export class HttpReferenceDataClient extends ReferenceDataClient {
   private readonly baseUrl: string;
 
-  constructor(baseUrl?: string) {
+  constructor(@Optional() @Inject(REFERENCE_DATA_URL) baseUrl?: string) {
     super();
     this.baseUrl = (baseUrl ?? loadConfig().coreDataUrl).replace(/\/+$/, '');
   }
