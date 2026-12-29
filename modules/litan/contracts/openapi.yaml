@@ -1,0 +1,487 @@
+openapi: 3.1.0
+info:
+  title: Module LITAN — Gestion du matériel de laboratoire (ESTIN)
+  version: 0.1.0
+  description: |
+    Contrat d'API du module métier `litan` hébergé par l'API de la plateforme ESTIN
+    sous `/api/v1/litan/*`. Authentification assurée par Keycloak (P1, `@estin/identity-auth`),
+    référentiel des personnes/salles lu via P2 (`CORE_DATA_URL`).
+servers:
+  - url: http://localhost:3333
+    description: API hôte locale
+  - url: http://localhost:8000
+    description: Passerelle Caddy (staging/local)
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ApiError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        detail:
+          type: object
+          additionalProperties: true
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/litan/health:
+    get:
+      operationId: getHealth
+      summary: Sonde de santé du module LITAN
+      security: []
+      x-roles: []
+      responses:
+        '200':
+          description: Module opérationnel
+  /api/v1/litan/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Indicateurs du tableau de bord LITAN
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Indicateurs et compteurs du laboratoire
+  /api/v1/litan/categories:
+    get:
+      operationId: listCategories
+      summary: Lister les catégories de matériel
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Liste des catégories
+    post:
+      operationId: createCategory
+      summary: Créer une catégorie
+      x-roles: [administration]
+      responses:
+        '201':
+          description: Catégorie créée
+  /api/v1/litan/categories/{id}:
+    patch:
+      operationId: updateCategory
+      summary: Modifier ou archiver une catégorie
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Catégorie mise à jour
+    delete:
+      operationId: deleteCategory
+      summary: Supprimer une catégorie inutilisée
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Catégorie supprimée
+  /api/v1/litan/locations:
+    get:
+      operationId: listLocations
+      summary: Lister les emplacements du laboratoire
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Liste des emplacements
+    post:
+      operationId: createLocation
+      summary: Créer un emplacement
+      x-roles: [administration]
+      responses:
+        '201':
+          description: Emplacement créé
+  /api/v1/litan/locations/sync-estin:
+    post:
+      operationId: syncEstinRooms
+      summary: Synchroniser les salles du référentiel ESTIN P2
+      x-roles: [administration]
+      responses:
+        '201':
+          description: Salles synchronisées
+  /api/v1/litan/locations/{id}:
+    patch:
+      operationId: updateLocation
+      summary: Modifier ou archiver un emplacement
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Emplacement mis à jour
+    delete:
+      operationId: deleteLocation
+      summary: Supprimer un emplacement inutilisé
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Emplacement supprimé
+  /api/v1/litan/suppliers:
+    get:
+      operationId: listSuppliers
+      summary: Lister les fournisseurs
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Liste des fournisseurs
+    post:
+      operationId: createSupplier
+      summary: Créer un fournisseur
+      x-roles: [administration]
+      responses:
+        '201':
+          description: Fournisseur créé
+  /api/v1/litan/suppliers/{id}:
+    patch:
+      operationId: updateSupplier
+      summary: Modifier ou archiver un fournisseur
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Fournisseur mis à jour
+    delete:
+      operationId: deleteSupplier
+      summary: Supprimer un fournisseur inutilisé
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Fournisseur supprimé
+  /api/v1/litan/teams:
+    get:
+      operationId: listTeams
+      summary: Lister les équipes du laboratoire
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Liste des équipes
+    post:
+      operationId: createTeam
+      summary: Créer une équipe du laboratoire
+      x-roles: [administration]
+      responses:
+        '201':
+          description: Équipe créée
+  /api/v1/litan/teams/{id}:
+    patch:
+      operationId: updateTeam
+      summary: Modifier ou archiver une équipe
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Équipe mise à jour
+    delete:
+      operationId: deleteTeam
+      summary: Supprimer une équipe inutilisée
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Équipe supprimée
+  /api/v1/litan/members:
+    get:
+      operationId: listMembers
+      summary: Lister les membres du laboratoire et leurs rôles locaux
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Liste des membres enrichie via P2
+    post:
+      operationId: upsertMember
+      summary: Enregistrer ou mettre à jour un membre du laboratoire par personId
+      x-roles: [administration]
+      responses:
+        '201':
+          description: Membre enregistré
+  /api/v1/litan/members/directory:
+    get:
+      operationId: searchDirectory
+      summary: Rechercher des personnes dans le référentiel ESTIN P2
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Résultats de recherche P2
+  /api/v1/litan/members/{personId}:
+    patch:
+      operationId: updateMember
+      summary: Modifier le rôle, l'équipe ou le statut actif d'un membre
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Membre mis à jour
+  /api/v1/litan/equipment:
+    get:
+      operationId: listEquipment
+      summary: Rechercher et filtrer l'inventaire du matériel
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Liste paginée de matériel
+    post:
+      operationId: createEquipment
+      summary: Enregistrer un nouveau matériel
+      x-roles: [administration]
+      responses:
+        '201':
+          description: Matériel créé
+  /api/v1/litan/equipment/export:
+    get:
+      operationId: exportEquipment
+      summary: Exporter l'inventaire en Excel ou PDF
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Fichier binaire XLSX ou PDF
+  /api/v1/litan/equipment/{id}:
+    get:
+      operationId: getEquipment
+      summary: Consulter la fiche d'un matériel
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Fiche matériel
+    patch:
+      operationId: updateEquipment
+      summary: Modifier un matériel
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Matériel mis à jour
+    delete:
+      operationId: archiveEquipment
+      summary: Archiver un matériel
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Matériel archivé
+  /api/v1/litan/equipment/{id}/restore:
+    post:
+      operationId: restoreEquipment
+      summary: Restaurer un matériel archivé
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Matériel restauré
+  /api/v1/litan/equipment/{id}/assign:
+    post:
+      operationId: assignEquipment
+      summary: Affecter durablement un matériel à une personne ou une équipe
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Affectation mise à jour
+  /api/v1/litan/equipment/{id}/history:
+    get:
+      operationId: getEquipmentHistory
+      summary: Consulter l'historique d'un matériel
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Historique chronologique
+  /api/v1/litan/equipment/{id}/history/export:
+    get:
+      operationId: exportEquipmentHistory
+      summary: Exporter l'historique d'un matériel en Excel ou PDF
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Fichier binaire XLSX ou PDF
+  /api/v1/litan/equipment/{id}/qr:
+    get:
+      operationId: getEquipmentQr
+      summary: Générer l'étiquette QR code (SVG) d'un matériel
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Données QR et SVG
+  /api/v1/litan/components:
+    get:
+      operationId: listComponents
+      summary: Lister les composants en stock et les alertes de seuil
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Liste des composants
+    post:
+      operationId: createComponent
+      summary: Créer un composant
+      x-roles: [administration]
+      responses:
+        '201':
+          description: Composant créé
+  /api/v1/litan/components/export:
+    get:
+      operationId: exportComponents
+      summary: Exporter le stock des composants en Excel ou PDF
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Fichier binaire XLSX ou PDF
+  /api/v1/litan/components/{id}:
+    patch:
+      operationId: updateComponent
+      summary: Modifier un composant (nom, type, seuil, emplacement)
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Composant mis à jour
+    delete:
+      operationId: deleteComponent
+      summary: Supprimer un composant sans mouvement
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Composant supprimé
+  /api/v1/litan/components/{id}/movements:
+    get:
+      operationId: listComponentMovements
+      summary: Lister les mouvements d'un composant
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Historique des mouvements
+    post:
+      operationId: recordComponentMovement
+      summary: Enregistrer une entrée ou une sortie de stock
+      x-roles: [administration]
+      responses:
+        '201':
+          description: Mouvement enregistré et stock mis à jour
+  /api/v1/litan/loans:
+    get:
+      operationId: listLoans
+      summary: Lister les emprunts (portée selon le rôle)
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Liste des emprunts
+    post:
+      operationId: createLoan
+      summary: Demander l'emprunt d'un matériel
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '201':
+          description: Demande d'emprunt créée
+  /api/v1/litan/loans/{id}/approve:
+    post:
+      operationId: approveLoan
+      summary: Valider une demande d'emprunt
+      x-roles: [department-head, administration]
+      responses:
+        '200':
+          description: Emprunt validé
+  /api/v1/litan/loans/{id}/reject:
+    post:
+      operationId: rejectLoan
+      summary: Refuser une demande d'emprunt avec motif
+      x-roles: [department-head, administration]
+      responses:
+        '200':
+          description: Emprunt refusé
+  /api/v1/litan/loans/{id}/return:
+    post:
+      operationId: returnLoan
+      summary: Enregistrer le retour d'un matériel emprunté
+      x-roles: [department-head, administration]
+      responses:
+        '200':
+          description: Retour enregistré
+  /api/v1/litan/interventions:
+    get:
+      operationId: listInterventions
+      summary: Lister les interventions et pannes
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Liste des interventions
+    post:
+      operationId: reportFailure
+      summary: Signaler une panne sur un matériel
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '201':
+          description: Panne signalée
+  /api/v1/litan/interventions/records:
+    post:
+      operationId: recordIntervention
+      summary: Enregistrer une intervention corrective ou préventive
+      x-roles: [administration]
+      responses:
+        '201':
+          description: Intervention enregistrée
+  /api/v1/litan/interventions/{id}/close:
+    post:
+      operationId: closeIntervention
+      summary: Clôturer une intervention et remettre le matériel disponible
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Intervention clôturée
+  /api/v1/litan/interventions/export:
+    get:
+      operationId: exportInterventions
+      summary: Exporter l'historique des interventions en Excel ou PDF
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Fichier binaire XLSX ou PDF
+  /api/v1/litan/maintenance-plans:
+    get:
+      operationId: listMaintenancePlans
+      summary: Lister les plans de maintenance préventive
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Liste des plans préventifs
+    post:
+      operationId: createMaintenancePlan
+      summary: Créer un plan de maintenance préventive périodique
+      x-roles: [administration]
+      responses:
+        '201':
+          description: Plan créé
+  /api/v1/litan/maintenance-plans/{id}:
+    patch:
+      operationId: updateMaintenancePlan
+      summary: Modifier ou activer/désactiver un plan préventif
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Plan mis à jour
+    delete:
+      operationId: deleteMaintenancePlan
+      summary: Supprimer un plan préventif
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Plan supprimé
+  /api/v1/litan/requests:
+    get:
+      operationId: listRequests
+      summary: Lister les demandes internes
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '200':
+          description: Liste des demandes
+    post:
+      operationId: createRequest
+      summary: Créer une demande interne (nouveau matériel ou réapprovisionnement)
+      x-roles: [student, teacher, department-head, administration]
+      responses:
+        '201':
+          description: Demande créée
+  /api/v1/litan/requests/{id}/transition:
+    post:
+      operationId: transitionRequest
+      summary: Faire évoluer le statut d'une demande interne
+      x-roles: [department-head, administration]
+      responses:
+        '200':
+          description: Statut mis à jour
+  /api/v1/litan/audit:
+    get:
+      operationId: listAuditLogs
+      summary: Consulter le journal d'audit filtrable
+      x-roles: [administration]
+      responses:
+        '200':
+          description: Entrées du journal
