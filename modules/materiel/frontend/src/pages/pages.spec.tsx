@@ -1,7 +1,16 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Refusal, fakeApi, pageOf } from '../testing/fake-api';
-import { ID, laptop, meriem, rayan, references, request, sensor } from '../testing/fixtures';
+import {
+  ID,
+  OTHER_ID,
+  laptop,
+  meriem,
+  rayan,
+  references,
+  request,
+  sensor,
+} from '../testing/fixtures';
 import { renderPage } from '../testing/render-page';
 
 const goTo = vi.hoisted(() => vi.fn());
@@ -149,6 +158,164 @@ describe('matériel (E5 à E7)', () => {
     expect(calls.map((call) => call.path)).toEqual(['/me', `/equipment/${ID}`]);
     expect(screen.queryByText('Signaler une anomalie')).toBeNull();
     expect(screen.queryByText('Modifier')).toBeNull();
+  });
+});
+
+describe('composants et emprunts (E8, E9)', () => {
+  it('prévient d’un stock insuffisant avant l’envoi, et n’appelle pas l’API', async () => {
+    const calls = fakeApi('permanent', {
+      'GET /components': pageOf([sensor]),
+      'GET /loans/mine': pageOf([]),
+    });
+    renderPage('emprunts');
+    await screen.findByRole('option', { name: /Capteur HC-SR04/ });
+    type(/^Composant/, ID);
+    expect(screen.getByText('Disponible : 3')).toBeTruthy();
+    type(/^Quantité/, '5');
+    expect(screen.getByRole('alert').textContent).toBe('Stock insuffisant : 3 disponible(s).');
+    click("Confirmer l'emprunt");
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+  });
+
+  it('montre le refus de l’API si le stock a baissé entre-temps', async () => {
+    fakeApi('permanent', {
+      [`GET /components/${ID}`]: sensor,
+      'GET /components': pageOf([sensor]),
+      'GET /loans/mine': pageOf([]),
+      'POST /loans': new Refusal(409, {
+        code: 'MATERIEL_INSUFFICIENT_STOCK',
+        message: 'Stock insuffisant : 0 unité disponible.',
+      }),
+    });
+    renderPage(`emprunts?composant=${ID}`);
+    await screen.findByText('Disponible : 3');
+    click("Confirmer l'emprunt");
+    expect(await screen.findByText('Stock insuffisant : 0 unité disponible.')).toBeTruthy();
+  });
+
+  it('rend une partie d’un emprunt', async () => {
+    const loan = {
+      id: OTHER_ID,
+      component: { id: ID, name: 'Carte Arduino Uno' },
+      borrower: rayan,
+      quantity: 2,
+      remaining: 2,
+      borrowedAt: '2026-12-10T09:00:00.000Z',
+      closedAt: null,
+    };
+    const calls = fakeApi('permanent', {
+      'GET /components': pageOf([]),
+      'GET /loans/mine': pageOf([loan]),
+      [`POST /loans/${OTHER_ID}/returns`]: { ...loan, remaining: 1 },
+    });
+    renderPage('emprunts');
+    const table = await screen.findByRole('table', { name: 'Mes emprunts en cours' });
+    fireEvent.change(within(table).getByLabelText(/Quantité à rendre/), { target: { value: '1' } });
+    fireEvent.click(within(table).getByRole('button', { name: 'Retourner' }));
+    await screen.findByText('Le retour est enregistré.');
+    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ quantity: 1 });
+  });
+});
+
+describe('demandes (E11 à E13)', () => {
+  it('signale une justification vide et n’enregistre pas', async () => {
+    const calls = fakeApi('associate', {
+      'POST /requests': invalid(['justification', 'Ce champ est obligatoire.']),
+    });
+    renderPage('demandes/nouvelle');
+    await screen.findByLabelText(/^Type/);
+    type(/^Type/, 'restocking');
+    type(/^Désignation/, 'Câbles HDMI');
+    type(/^Quantité/, '5');
+    click('Envoyer la demande');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Ce champ est obligatoire.');
+    expect(calls.at(-1)?.body).toEqual({
+      type: 'restocking',
+      designation: 'Câbles HDMI',
+      quantity: 5,
+      justification: '',
+    });
+    expect(goTo).not.toHaveBeenCalled();
+  });
+
+  it('montre la date de chaque étape et « à venir » pour les suivantes', async () => {
+    fakeApi('permanent', {
+      'GET /requests/mine': pageOf([
+        {
+          ...request,
+          status: 'approved',
+          events: [
+            ...request.events,
+            { status: 'approved', at: '2026-12-13T09:00:00.000Z', author: meriem, reason: null },
+          ],
+        },
+      ]),
+    });
+    renderPage('demandes');
+    const steps = within(await screen.findByRole('list', { name: 'Avancement' })).getAllByRole(
+      'listitem',
+    );
+    expect(steps.map((step) => step.textContent)).toEqual([
+      'En attente12/12/2026par Rayan Yahiaoui',
+      'Validée13/12/2026par Meriem Lounis',
+      'En coursà venir',
+      'Livréeà venir',
+    ]);
+  });
+
+  it('exige un motif pour refuser, puis enregistre la décision', async () => {
+    let status = 'pending';
+    const calls = fakeApi('team_lead', {
+      [`GET /requests/${ID}`]: () => ({ ...request, status }),
+      [`POST /requests/${ID}/refusal`]: (call: { body: unknown }) => {
+        if (!(call.body as { reason: string }).reason)
+          return invalid(['reason', 'Indiquez le motif du refus.']);
+        status = 'refused';
+        return { ...request, status };
+      },
+    });
+    renderPage(`demandes/${ID}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Refuser' }));
+    await screen.findByText('Indiquez le motif du refus.');
+    type(/^Motif/, 'Déjà en stock.');
+    click('Refuser');
+    await screen.findByText(/Le statut de la demande est à jour/);
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(2);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Valider' })).toBeNull());
+  });
+
+  it('ne propose aucune décision au demandeur', async () => {
+    fakeApi('permanent', { [`GET /requests/${ID}`]: request });
+    renderPage(`demandes/${ID}`);
+    await screen.findByText('Nécessaire aux essais.');
+    expect(screen.queryByRole('button', { name: 'Valider' })).toBeNull();
+  });
+
+  it('propose d’ajouter une demande livrée à l’inventaire', async () => {
+    const delivered = {
+      ...request,
+      status: 'delivered',
+      type: 'restocking',
+      quantity: 20,
+      integratedQuantity: 5,
+    };
+    const calls = fakeApi('team_lead', {
+      [`GET /requests/${ID}`]: delivered,
+      'GET /components': pageOf([{ ...sensor, id: OTHER_ID }]),
+      [`POST /requests/${ID}/integration`]: delivered,
+    });
+    renderPage(`demandes/${ID}`);
+    await screen.findByText('Reste à ajouter : 15 sur 20.');
+    await screen.findByRole('option', { name: /Capteur HC-SR04/ });
+    type(/^Composant/, OTHER_ID);
+    click('Ajouter au stock');
+    await screen.findByText("L'ajout est enregistré.");
+    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
+      target: 'existing_component',
+      componentId: OTHER_ID,
+      quantity: 15,
+    });
   });
 });
 

@@ -1,9 +1,11 @@
-import { expect, test } from 'playwright/test';
+import { expect, test, type Page } from 'playwright/test';
 import { ACCOUNTS, openAs, signIn } from './session';
 
 /** Suffixe propre à chaque passage : les parcours se rejouent sur la même base. */
 const run = Date.now().toString(36).toUpperCase();
 const reference = `E2E-${run}`;
+
+const row = (page: Page, text: string) => page.getByRole('row').filter({ hasText: text });
 
 test('connexion : une personne sans adhésion voit un refus clair', async ({ browser }) => {
   const { page, context } = await openAs(browser, ACCOUNTS.outsider);
@@ -68,4 +70,80 @@ test('scan : sans session, la connexion ramène à la fiche', async ({ browser }
   await expect(page.getByRole('heading', { level: 1 })).toContainText('LIT-PC-014');
   await expect(page.getByRole('table', { name: 'Historique des mouvements' })).toHaveCount(0);
   await context.close();
+});
+
+test('composants : emprunter, être refusé, rendre', async ({ browser }) => {
+  const { page, context } = await openAs(browser, ACCOUNTS.permanent, '/materiel/emprunts');
+  const component = page.getByLabel(/^Composant/);
+  await page.getByLabel(/^Rechercher/).fill('Ethernet');
+  await expect(component.locator('option')).toHaveCount(2);
+  await component.selectOption({ index: 1 });
+  await page.getByLabel('Quantité (obligatoire)').fill('9999');
+  await expect(page.getByText(/^Stock insuffisant/)).toBeVisible();
+  await page.getByLabel('Quantité (obligatoire)').fill('2');
+  await page.getByRole('button', { name: "Confirmer l'emprunt" }).click();
+  await expect(page.getByText("L'emprunt est enregistré.")).toBeVisible();
+
+  const mine = page.getByRole('table', { name: 'Mes emprunts en cours' });
+  const loan = mine.getByRole('row').filter({ hasText: 'Câble Ethernet' }).first();
+  await expect(loan).toContainText('2 sur 2');
+  const before = await mine.getByRole('row').filter({ hasText: 'Câble Ethernet' }).count();
+  await loan.getByRole('button', { name: 'Retourner' }).click();
+  await expect(page.getByText('Le retour est enregistré.')).toBeVisible();
+  await expect(mine.getByRole('row').filter({ hasText: 'Câble Ethernet' })).toHaveCount(before - 1);
+  await context.close();
+});
+
+test('demande : déclarer, valider, livrer, ajouter à l’inventaire, être prévenu', async ({
+  browser,
+}) => {
+  const title = `Demande ${run}`;
+  const author = await openAs(browser, ACCOUNTS.associate, '/materiel/demandes/nouvelle');
+  await author.page.getByLabel(/^Type/).selectOption({ label: 'Nouveau matériel' });
+  await author.page.getByLabel(/^Désignation/).fill(title);
+  await author.page.getByRole('button', { name: 'Envoyer la demande' }).click();
+  await expect(author.page.getByText('Ce champ est obligatoire.')).toBeVisible();
+  await author.page.getByLabel(/^Justification/).fill('Parcours de test.');
+  await author.page.getByRole('button', { name: 'Envoyer la demande' }).click();
+  await expect(author.page.getByText(/La demande est envoyée/)).toBeVisible();
+
+  const lead = await openAs(browser, ACCOUNTS.lead, '/materiel/demandes/a-traiter');
+  await row(lead.page, title).getByRole('link').click();
+  await lead.page.getByRole('button', { name: 'Refuser' }).click();
+  await expect(lead.page.getByText('Indiquez le motif du refus.')).toBeVisible();
+  await lead.page.getByRole('button', { name: 'Valider' }).click();
+  await lead.page.getByRole('button', { name: 'Passer « En cours »' }).click();
+  await lead.page.getByRole('button', { name: 'Marquer comme livrée' }).click();
+  await lead.page.getByLabel(/^Référence/).fill(`LIV-${run}`);
+  await lead.page.getByLabel(/^Catégorie/).selectOption({ label: 'Mesure' });
+  await lead.page.getByLabel(/^Localisation/).selectOption({ label: 'Réserve' });
+  await lead.page.getByRole('button', { name: 'Ajouter un matériel' }).click();
+  await expect(lead.page.getByRole('link', { name: `LIV-${run}` })).toBeVisible();
+
+  await author.page.goto('/materiel');
+  await expect(author.page.getByRole('link', { name: `Demande livrée : ${title}` })).toBeVisible();
+  await author.page.goto('/materiel/demandes');
+  await row(author.page, title).getByRole('link').click();
+  await expect(author.page.getByRole('list', { name: 'Avancement' })).not.toContainText('à venir');
+  await author.context.close();
+  await lead.context.close();
+});
+
+test('administration : double authentification, membres, journal', async ({ browser }) => {
+  const { page, context } = await openAs(browser, ACCOUNTS.admin, '/materiel/membres');
+  const role = page.getByRole('table').getByLabel(/etu-0055|Nassim Mansouri/);
+  await role.selectOption({ label: 'Membre associé' });
+  await expect(page.getByRole('status').filter({ hasText: 'est à jour' })).toBeVisible();
+  await role.selectOption({ label: 'Invité' });
+  await expect(role).toBeEnabled();
+
+  await page.goto('/materiel/journal');
+  await expect(row(page, 'Changement de rôle').first()).toContainText('etu-0055');
+  await page.getByLabel('Résultat').selectOption({ label: 'Refusée' });
+  await expect(row(page, 'etu-0001').first()).toContainText('Accès au module');
+  await context.close();
+
+  const lead = await openAs(browser, ACCOUNTS.lead, '/materiel/journal');
+  await expect(lead.page.getByText(/ne donne pas accès à cette page/)).toBeVisible();
+  await lead.context.close();
 });
