@@ -89,6 +89,8 @@ Tenir cette matrice à jour avec `contracts/openapi.yaml` (voir `platform/identi
 
 ## Traçabilité des user stories (Phase 2)
 
+> Hors périmètre (fournies par P1/P2/P3) : **US-01** (connexion/espaces de rôle), **US-02** (comptes/rôles sur `/administration/comptes`), **US-03** (association compte ↔ `person_id`), CRUD salles de **US-31** (lecture seule via `CORE_DATA_URL`).
+
 | Story | Priorité | API / Pages | Tests nommés |
 |---|---|---|---|
 | US-04 (proposer et soumettre 2–3 sujets) | Must | `POST /subjects`, `POST /subjects/{id}/submission`, `sujets/nouveau` | `subjects.spec.ts` (« normalise un corps valide… »), `subjects.db.spec.ts` (« permet à un enseignant… », « applique le quota PFE_IRIS_MAX_SUBJECTS… »), `subject-form.spec.tsx` |
@@ -151,14 +153,72 @@ Tenir cette matrice à jour avec `contracts/openapi.yaml` (voir `platform/identi
 | US-41 (exports sujets, dossiers, soutenances XLSX/PDF) | Could | `GET /exports/{reportType}?format=xlsx\|pdf`, `sujets`, `dossiers`, `soutenances` | `exports.db.spec.ts` (« exporte les sujets, dossiers et soutenances en PDF filtré ») |
 | Notifications in-app & aide | — | `GET /notifications`, `PATCH /notifications/{id}/read`, `/`, `aide` | `notifications.db.spec.ts` (isolation, idempotence, 6 déclencheurs, résilience panne), `follow-up.spec.tsx`, `contract.spec.ts` (**48/48** opérations) |
 
+## Configuration (variables d'environnement)
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `PFE_IRIS_DATABASE_URL` | `postgresql://estin:estin-dev@localhost:5432/estin?schema=pfe_iris` | Connexion PostgreSQL (schéma `pfe_iris`) |
+| `PFE_IRIS_STORAGE_DIR` | `./storage` | Dossier local des PDF versionnés (`/data/pfe-iris` en staging) |
+| `PFE_IRIS_MAX_FILE_MB` | `10` | Taille maximale d'un PDF (Mo) |
+| `PFE_IRIS_MAX_SUBJECTS` | `3` | Quota annuel maximal de sujets par enseignant (à valider) |
+| `PFE_IRIS_MAX_APPLICATIONS` | `3` | Quota annuel de candidatures actives par étudiant (`pending` + `accepted`) |
+| `PFE_IRIS_STUDENT_LEVEL` | `3CS` | Niveau considéré comme fin de cycle pour les non-affectés (à valider) |
+| `PFE_IRIS_SUPERVISOR_BLOCKING` | `true` | Indisponibilité/conflit de l'encadrant bloquant à la programmation |
+| `CORE_DATA_URL` | `http://localhost:4011` | URL de base du référentiel P2 (jeton Bearer relayé) |
+
+## Décisions ouvertes (« à valider »)
+
+| Point | Choix actuel | Référence |
+|---|---|---|
+| Nombre de sujets par enseignant (2–3) | Blocage à `> 3`, avertissement non bloquant sous `2` | `PFE_IRIS_MAX_SUBJECTS` |
+| Niveau des étudiants concernés | `3CS` | `PFE_IRIS_STUDENT_LEVEL` |
+| Encadrant membre du jury | Autorisé (aligné sur les maquettes Figma) | US-33 |
+| Portée du rôle `department-head` | Mêmes droits que `teacher` dans `pfe-iris` | Décision Phase 0 |
+| Note / décision finale sur le rapport de soutenance | Non stockée (PDF versionné uniquement) | US-37 |
+| Conflits horaires externes (emploi du temps) | Vérifiés uniquement dans `pfe_iris` (pas d'API EDT) | US-34 |
+| Stockage fichiers et notifications P2 | Implémentation locale temporaire (PDF 10 Mo, partage jury, notifications hors département) | `docs/coordination/interfaces.md` |
+
+## Installation et exécution locale (PowerShell)
+
+```powershell
+# 1. Démarrer PostgreSQL, Keycloak et Caddy
+docker compose -f platform/shell/infra/docker-compose.yml up -d
+
+# 2. Terminal 2 : serveur de maquettes du référentiel P2
+node platform/core-data/mock/server.mjs --port 4011
+
+# 3. Terminal 3 : migrations, build, seed fictif idempotent et démarrage
+$env:CORE_DATA_URL = "http://localhost:4011"
+$env:IDENTITY_SESSION_SECRET = "dev-only-secret-change-me-32-characters"
+pnpm --filter @estin/pfe-iris-backend db:migrate
+pnpm --filter @estin/pfe-iris-backend build
+pnpm --filter @estin/pfe-iris-backend db:seed
+pnpm dev
+```
+
+Pages : `http://localhost:3000/pfe-iris` — API : `http://localhost:3333/api/v1/pfe-iris`.
+Comptes de test : [platform/identity/docs/comptes-de-test.md](../../platform/identity/docs/comptes-de-test.md).
+Note : `adm-0001` et les comptes `department-head` (`ens-0001`, `ens-0009`, `ens-0017`) imposent
+l'enrôlement TOTP à la première connexion navigateur (P1 A1-08).
+
+## Scénario de vérification navigateur multi-rôles
+
+1. **Étudiant (`etu-0083@estin.dz`)** : consulter `/` (tableau de bord + notifications), rechercher un sujet validé sur `/pfe-iris/sujets`, déposer/consulter un PDF sur `/pfe-iris/dossiers`, vérifier que `/pfe-iris/planification` et `/pfe-iris/etudiants/etu-0083` sont refusés.
+2. **Enseignant (`ens-0009@estin.dz`)** : créer un brouillon sur `/pfe-iris/sujets/nouveau`, consulter `/pfe-iris/candidatures` et `/pfe-iris/affectations`, déposer une autorisation sur `/pfe-iris/autorisations`.
+3. **Chef de département (`ens-0001@estin.dz`, TOTP)** : vérifier la parité de droits avec `teacher` et l'accès à la soutenance où il est président du jury (`/pfe-iris/soutenances`).
+4. **Administration (`adm-0001@estin.dz`, TOTP)** : examiner/décider les sujets, ouvrir les onglets `Étudiants non affectés` et `Sujets sans affectation` sur `/pfe-iris/affectations`, consulter `/pfe-iris/etudiants/etu-0083`, tester un export XLSX et PDF (dont un filtre vide refusé sans fichier), gérer `/pfe-iris/planification` et `/pfe-iris/soutenances`.
+
 ## Commandes
 
 ```bash
 pnpm nx run-many -t lint test build -p @estin/pfe-iris-backend @estin/pfe-iris-frontend
+pnpm --filter @estin/pfe-iris-backend test:db
+pnpm --filter @estin/pfe-iris-backend db:seed
 pnpm dev    # coque sur http://localhost:3000/pfe-iris, API sur http://localhost:3333/api/v1/pfe-iris
 ```
 
 ## Données
 
 Uniquement fictives (loi 18-07). Étudiants, enseignants, promotions et salles : lus via l'API du
-noyau (P2), jamais recopiés ; ne stocker que leurs identifiants.
+noyau (P2), jamais recopiés ; ne stocker que leurs identifiants. Le seed `scripts/seed.mjs` est
+100 % idempotent (UUID déterministes) et vérifié par `src/database/seed.db.spec.ts`.
