@@ -1,10 +1,23 @@
 import { defineModule } from '@estin/shell-ui';
 import { HomePage } from './pages/home-page';
+import { EditSubjectPage } from './subjects/edit-subject-page';
+import { NewSubjectPage } from './subjects/new-subject-page';
+import { SubjectListPage } from './subjects/subject-list-page';
 
 /** Déclaration du module pour la coque : menu et pages sous /pfe-iris. */
 export const pfeIrisModule = defineModule({
   id: 'pfe-iris',
   label: 'PFE IRIS',
-  description: 'À compléter : une phrase qui présente le module.',
-  pages: [{ path: '', title: 'PFE IRIS', component: HomePage }],
+  description:
+    'Gestion des projets de fin d’études (sujets, candidatures, dossiers et soutenances).',
+  pages: [
+    { path: '', title: 'PFE IRIS', component: HomePage },
+    { path: 'sujets', title: 'Sujets — PFE IRIS', component: SubjectListPage },
+    { path: 'sujets/nouveau', title: 'Proposer un sujet — PFE IRIS', component: NewSubjectPage },
+    {
+      path: 'sujets/:id/modifier',
+      title: 'Modifier un sujet — PFE IRIS',
+      component: EditSubjectPage,
+    },
+  ],
 });

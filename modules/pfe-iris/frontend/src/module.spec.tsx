@@ -3,11 +3,24 @@ import { matchModulePage } from '@estin/shell-ui';
 import { describe, expect, it } from 'vitest';
 import { pfeIrisModule } from './index';
 import { HomePage } from './pages/home-page';
+import { EditSubjectPage } from './subjects/edit-subject-page';
+import { NewSubjectPage } from './subjects/new-subject-page';
+import { SubjectListPage } from './subjects/subject-list-page';
 
 describe('module pfe-iris (frontend)', () => {
-  it('se déclare sous /pfe-iris avec une page d’accueil', () => {
+  it('se déclare sous /pfe-iris avec ses routes sujets', () => {
     expect(pfeIrisModule.id).toBe('pfe-iris');
     expect(matchModulePage(pfeIrisModule, [])?.page.component).toBe(HomePage);
+    expect(matchModulePage(pfeIrisModule, ['sujets'])?.page.component).toBe(SubjectListPage);
+    expect(matchModulePage(pfeIrisModule, ['sujets', 'nouveau'])?.page.component).toBe(
+      NewSubjectPage,
+    );
+    expect(matchModulePage(pfeIrisModule, ['sujets', 'abc-123', 'modifier'])?.page.component).toBe(
+      EditSubjectPage,
+    );
+    expect(matchModulePage(pfeIrisModule, ['sujets', 'abc-123', 'modifier'])?.params).toEqual({
+      id: 'abc-123',
+    });
   });
 
   it('affiche le titre du module au premier rendu', () => {
