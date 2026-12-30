@@ -16,7 +16,14 @@ interface Contract {
  * Chaque phase ajoute ici les routes qu'elle implémente ; toute route présente dans le code
  * doit obligatoirement exister dans `contracts/openapi.yaml` avec exactement les mêmes rôles.
  */
-const IMPLEMENTED_SCOPE = new Set<string>(['get /api/v1/pfe-iris/health']);
+const IMPLEMENTED_SCOPE = new Set<string>([
+  'get /api/v1/pfe-iris/health',
+  'get /api/v1/pfe-iris/subjects',
+  'post /api/v1/pfe-iris/subjects',
+  'get /api/v1/pfe-iris/subjects/{id}',
+  'put /api/v1/pfe-iris/subjects/{id}',
+  'post /api/v1/pfe-iris/subjects/{id}/submission',
+]);
 
 const contract = parse(
   readFileSync(new URL('../../contracts/openapi.yaml', import.meta.url), 'utf8'),
