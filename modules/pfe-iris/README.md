@@ -126,6 +126,20 @@ Tenir cette matrice à jour avec `contracts/openapi.yaml` (voir `platform/identi
 | US-29 (téléchargement sécurisé par portée/jury) | Must | `GET /document-versions/{versionId}/content` | `dossiers.db.spec.ts` (« streaming PDF et droits », « lecture jury ») |
 | US-30 (historique des dépôts et remplacements) | Should | `GET /dossiers/{id}/history`, `dossiers/:id` | `dossiers.db.spec.ts` (« numérote les remplacements… », « rouvre après annulation… historique admin »), `dossiers-page.spec.tsx`, `contract.spec.ts` (21 routes métier + `/health`) |
 
+## Traçabilité des user stories (Phase 5)
+
+| Story | Priorité | API / Pages | Tests nommés |
+|---|---|---|---|
+| US-31 (créneaux, éligibilité jury, indisponibilités) | Must | `time-slots`, `teacher-eligibilities`, `teacher-unavailabilities`, `planification` | `planning.spec.ts`, `planning.db.spec.ts`, `defenses-page.spec.tsx` |
+| US-32 (programmer une soutenance) | Must | `POST /defenses`, `PUT /defenses/{id}`, `soutenances/programmer/:id` | `defenses.spec.ts`, `defenses.db.spec.ts` (« programme… », « annule… reprogrammer ») |
+| US-33 (jury de 3 éligibles/disponibles + 1 président) | Must | `POST /defenses`, `POST /defenses/checks` | `defenses.spec.ts` (« refuse jury incomplet… »), `defenses.db.spec.ts` (« PFE_IRIS_NOT_ELIGIBLE ») |
+| US-34 (vérifier les conflits salle/jury/étudiant/encadrant) | Must | `POST /defenses/checks`, `POST /defenses` | `defenses.db.spec.ts` (« détecte les conflits… indisponibilité ») |
+| US-35 (bloquer si les 3 documents ne sont pas présents) | Must | `POST /defenses/checks`, `POST /defenses` | `defenses.db.spec.ts` (« PFE_IRIS_INCOMPLETE_DOSSIER ») |
+| US-36 (consulter les infos de soutenance par portée) | Should | `GET /defenses`, `GET /defenses/{id}`, `soutenances`, `soutenances/:id` | `defenses.db.spec.ts` (« Portée de lecture »), `defenses-page.spec.tsx` |
+| US-37 (dépôt rapport PDF par président ou admin) | Must | `POST /defenses/{id}/reports`, `soutenances/:id` | `defenses.db.spec.ts` (« dépôt et téléchargement du rapport PDF ») |
+| US-38 (métadonnées auteur/date du rapport) | Should | `GET /defenses/{id}/reports`, `GET /defense-reports/{versionId}/content` | `defenses.db.spec.ts` (« Consultation/téléchargement réservés »), `defenses-page.spec.tsx` |
+| US-39 (statut `scheduled` → `held` → `report_submitted`, annulation, archivage) | Must | `completion`, `cancellation`, `archive`, `soutenances/:id` | `defenses.db.spec.ts` (« cycle complet jusqu’à archivage »), `contract.spec.ts` (41 routes métier + `/health`) |
+
 ## Commandes
 
 ```bash

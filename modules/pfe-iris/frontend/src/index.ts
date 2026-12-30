@@ -1,6 +1,10 @@
 import { defineModule } from '@estin/shell-ui';
 import { ApplicationsPage } from './applications/applications-page';
 import { AssignmentsPage } from './assignments/assignments-page';
+import { DefenseDetailPage } from './defenses/defense-detail-page';
+import { DefensesPage } from './defenses/defenses-page';
+import { PlanningPage } from './defenses/planning-page';
+import { ScheduleDefensePage } from './defenses/schedule-defense-page';
 import { AuthorizationsPage } from './dossiers/authorizations-page';
 import { DossierDetailPage } from './dossiers/dossier-detail-page';
 import { DossiersPage } from './dossiers/dossiers-page';
@@ -34,6 +38,18 @@ export const pfeIrisModule = defineModule({
       path: 'autorisations',
       title: 'Autorisations de soutenance — PFE IRIS',
       component: AuthorizationsPage,
+    },
+    { path: 'planification', title: 'Planification — PFE IRIS', component: PlanningPage },
+    { path: 'soutenances', title: 'Soutenances — PFE IRIS', component: DefensesPage },
+    {
+      path: 'soutenances/programmer/:id',
+      title: 'Programmer une soutenance — PFE IRIS',
+      component: ScheduleDefensePage,
+    },
+    {
+      path: 'soutenances/:id',
+      title: 'Détail de soutenance — PFE IRIS',
+      component: DefenseDetailPage,
     },
   ],
 });

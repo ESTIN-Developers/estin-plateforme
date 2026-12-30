@@ -3,6 +3,10 @@ import { matchModulePage } from '@estin/shell-ui';
 import { describe, expect, it } from 'vitest';
 import { ApplicationsPage } from './applications/applications-page';
 import { AssignmentsPage } from './assignments/assignments-page';
+import { DefenseDetailPage } from './defenses/defense-detail-page';
+import { DefensesPage } from './defenses/defenses-page';
+import { PlanningPage } from './defenses/planning-page';
+import { ScheduleDefensePage } from './defenses/schedule-defense-page';
 import { AuthorizationsPage } from './dossiers/authorizations-page';
 import { DossierDetailPage } from './dossiers/dossier-detail-page';
 import { DossiersPage } from './dossiers/dossiers-page';
@@ -41,6 +45,14 @@ describe('module pfe-iris (frontend)', () => {
     );
     expect(matchModulePage(pfeIrisModule, ['autorisations'])?.page.component).toBe(
       AuthorizationsPage,
+    );
+    expect(matchModulePage(pfeIrisModule, ['planification'])?.page.component).toBe(PlanningPage);
+    expect(matchModulePage(pfeIrisModule, ['soutenances'])?.page.component).toBe(DefensesPage);
+    expect(
+      matchModulePage(pfeIrisModule, ['soutenances', 'programmer', 'a-1'])?.page.component,
+    ).toBe(ScheduleDefensePage);
+    expect(matchModulePage(pfeIrisModule, ['soutenances', 'def-1'])?.page.component).toBe(
+      DefenseDetailPage,
     );
   });
 

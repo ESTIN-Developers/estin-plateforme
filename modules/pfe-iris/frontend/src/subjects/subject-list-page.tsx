@@ -47,7 +47,19 @@ export function subjectsNavItems(user: IdentityUser, activePath: string) {
       label: 'Dossiers',
       active: activePath === 'dossiers',
     },
+    {
+      href: '/pfe-iris/soutenances',
+      label: 'Soutenances',
+      active: activePath === 'soutenances',
+    },
   ];
+  if (isAdmin(user)) {
+    items.push({
+      href: '/pfe-iris/planification',
+      label: 'Planification',
+      active: activePath === 'planification',
+    });
+  }
   if (isTeacher(user)) {
     items.push({
       href: '/pfe-iris/autorisations',
