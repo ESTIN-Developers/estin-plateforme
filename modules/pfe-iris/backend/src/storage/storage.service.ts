@@ -110,4 +110,12 @@ export class StorageService {
     }
     return createReadStream(target);
   }
+
+  /** Suppression interne utilisée uniquement en cas d’échec transactionnel après écriture. */
+  async deletePdf(storageKey: string): Promise<void> {
+    if (!STORAGE_KEY_PATTERN.test(storageKey)) return;
+    const target = resolve(this.rootDir, storageKey);
+    if (!target.startsWith(`${this.rootDir}${sep}`)) return;
+    await rm(target, { force: true });
+  }
 }
