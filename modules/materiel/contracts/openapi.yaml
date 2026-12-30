@@ -64,6 +64,185 @@ paths:
           $ref: '#/components/responses/Error'
         '403':
           $ref: '#/components/responses/Error'
+  /api/v1/materiel/members:
+    get:
+      operationId: listMembers
+      summary: Membres du laboratoire
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+      parameters:
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page de membres.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Member'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createMember
+      summary: Ajouter un membre
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - personId
+                - role
+              properties:
+                personId:
+                  $ref: '#/components/schemas/PersonId'
+                role:
+                  $ref: '#/components/schemas/LabRole'
+      responses:
+        '201':
+          description: Membre ajouté.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/members/{personId}:
+    patch:
+      operationId: updateMember
+      summary: Changer le rôle d'un membre, le désactiver ou le réactiver
+      description: 409 `MATERIEL_LAST_ADMIN` si l'opération retire le dernier administrateur actif.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+      parameters:
+        - $ref: '#/components/parameters/PersonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                role:
+                  $ref: '#/components/schemas/LabRole'
+                active:
+                  type: boolean
+      responses:
+        '200':
+          description: Membre modifié.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/people/{personId}:
+    get:
+      operationId: getPerson
+      summary: Vérifier un identifiant auprès du référentiel avant d'ajouter un membre
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+      parameters:
+        - $ref: '#/components/parameters/PersonId'
+      responses:
+        '200':
+          description: Personne, inconnue ou non vérifiable.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - person
+                  - status
+                properties:
+                  person:
+                    $ref: '#/components/schemas/Person'
+                  status:
+                    type: string
+                    enum:
+                      - found
+                      - unknown
+                      - unavailable
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/assignable-members:
+    get:
+      operationId: listAssignableMembers
+      summary: Membres actifs, pour choisir un utilisateur ou un intervenant
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      responses:
+        '200':
+          description: Personnes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Person'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
   /api/v1/materiel/reference-values:
     get:
       operationId: listReferenceValues
@@ -815,6 +994,505 @@ paths:
           $ref: '#/components/responses/Error'
         '422':
           $ref: '#/components/responses/Error'
+  /api/v1/materiel/loans:
+    get:
+      operationId: listOpenLoans
+      summary: Emprunts en cours de tout le laboratoire
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page d'emprunts en cours.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Loan'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createLoan
+      summary: Emprunter un composant
+      description: 409 `MATERIEL_INSUFFICIENT_STOCK` (`detail.available`) si le stock ne suffit pas.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - componentId
+                - quantity
+              properties:
+                componentId:
+                  type: string
+                  format: uuid
+                quantity:
+                  type: integer
+                  minimum: 1
+      responses:
+        '201':
+          description: Emprunt enregistré.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/loans/mine:
+    get:
+      operationId: listMyLoans
+      summary: Mes emprunts en cours
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+      parameters:
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page d'emprunts en cours.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Loan'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/loans/{id}/returns:
+    post:
+      operationId: returnLoan
+      summary: Rendre tout ou partie d'un emprunt
+      description: >
+        Par l'emprunteur, ou par un administrateur ou responsable. 409
+        `MATERIEL_RETURN_EXCEEDS_LOAN`
+
+        (`detail.remaining`) au-delà de ce qui reste à rendre ; 404 pour l'emprunt d'un autre
+        membre.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - quantity
+              properties:
+                quantity:
+                  type: integer
+                  minimum: 1
+      responses:
+        '201':
+          description: Retour enregistré.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/requests:
+    get:
+      operationId: listRequests
+      summary: Demandes de tout le laboratoire
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/RequestStatus'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page de demandes, de la plus récente à la plus ancienne.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createRequest
+      summary: Déclarer un besoin
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestInput'
+      responses:
+        '201':
+          description: Demande créée « En attente ».
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/requests/mine:
+    get:
+      operationId: listMyRequests
+      summary: Mes demandes
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/RequestStatus'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page de mes demandes.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/requests/{id}:
+    get:
+      operationId: getRequest
+      summary: Une demande et la date de chaque étape
+      description: |
+        Hors administrateur et responsable : ses propres demandes seulement, sinon 404.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Demande.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/requests/{id}/validation:
+    post:
+      operationId: approveRequest
+      summary: Valider une demande en attente
+      description: |
+        409 `MATERIEL_REQUEST_ALREADY_DECIDED` si elle a déjà été traitée. Le demandeur est prévenu.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type:
+                    - string
+                    - 'null'
+                  maxLength: 1000
+      responses:
+        '200':
+          description: Demande validée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/requests/{id}/refusal:
+    post:
+      operationId: refuseRequest
+      summary: Refuser une demande en attente
+      description: |
+        Motif obligatoire. 409 `MATERIEL_REQUEST_ALREADY_DECIDED` si elle a déjà été traitée.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+      responses:
+        '200':
+          description: Demande refusée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/requests/{id}/processing:
+    post:
+      operationId: startRequest
+      summary: Passer une demande validée « En cours »
+      description: |
+        409 `MATERIEL_INVALID_TRANSITION` depuis un autre statut.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Demande en cours.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/requests/{id}/delivery:
+    post:
+      operationId: deliverRequest
+      summary: Marquer comme livrée une demande en cours
+      description: |
+        409 `MATERIEL_INVALID_TRANSITION` depuis un autre statut.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Demande livrée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/requests/{id}/integration:
+    post:
+      operationId: integrateRequest
+      summary: Ajouter une demande livrée au matériel ou au stock
+      description: |
+        En une ou plusieurs fois, sans dépasser la quantité demandée
+        (409 `MATERIEL_INTEGRATION_EXCEEDS_REQUEST`). Un matériel s'ajoute un par un.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationInput'
+      responses:
+        '201':
+          description: Ajout enregistré.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
 components:
   securitySchemes:
     bearer:
@@ -938,6 +1616,23 @@ components:
               - manageMaintenance
               - manageMembers
               - viewJournal
+    Member:
+      type: object
+      required:
+        - person
+        - role
+        - active
+        - createdAt
+      properties:
+        person:
+          $ref: '#/components/schemas/Person'
+        role:
+          $ref: '#/components/schemas/LabRole'
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
     ReferenceKind:
       type: string
       enum:
@@ -1307,3 +2002,276 @@ components:
           minimum: 0
         author:
           $ref: '#/components/schemas/Person'
+    Loan:
+      type: object
+      required:
+        - id
+        - component
+        - borrower
+        - quantity
+        - remaining
+        - borrowedAt
+        - closedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        component:
+          type: object
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+        borrower:
+          $ref: '#/components/schemas/Person'
+        quantity:
+          type: integer
+          minimum: 1
+        remaining:
+          type: integer
+          minimum: 0
+        borrowedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    RequestType:
+      type: string
+      enum:
+        - new_equipment
+        - restocking
+        - other
+    RequestStatus:
+      type: string
+      enum:
+        - pending
+        - approved
+        - in_progress
+        - delivered
+        - refused
+    RequestInput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - designation
+        - quantity
+        - justification
+      properties:
+        type:
+          $ref: '#/components/schemas/RequestType'
+        designation:
+          type: string
+          minLength: 1
+          maxLength: 150
+        quantity:
+          type: integer
+          minimum: 1
+        justification:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    IntegrationInput:
+      oneOf:
+        - type: object
+          description: Champs de EquipmentInput, plus `target`.
+          additionalProperties: false
+          required:
+            - target
+            - designation
+            - reference
+            - categoryId
+            - locationId
+            - state
+          properties:
+            designation:
+              type: string
+              minLength: 1
+              maxLength: 150
+            reference:
+              type: string
+              minLength: 1
+              maxLength: 50
+            categoryId:
+              type: string
+              format: uuid
+            locationId:
+              type: string
+              format: uuid
+            state:
+              $ref: '#/components/schemas/EquipmentState'
+            supplier:
+              type:
+                - string
+                - 'null'
+              maxLength: 150
+            acquiredOn:
+              type:
+                - string
+                - 'null'
+              format: date
+              description: Pas dans le futur.
+            currentUserId:
+              type:
+                - string
+                - 'null'
+              description: Membre actif du laboratoire.
+            target:
+              type: string
+              const: equipment
+        - type: object
+          additionalProperties: false
+          required:
+            - target
+            - componentId
+            - quantity
+          properties:
+            target:
+              type: string
+              const: existing_component
+            componentId:
+              type: string
+              format: uuid
+            quantity:
+              type: integer
+              minimum: 1
+        - type: object
+          description: Champs de ComponentInput, plus `target` ; quantité d'au moins 1.
+          additionalProperties: false
+          required:
+            - target
+            - name
+            - typeId
+            - storageId
+            - quantity
+            - threshold
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 150
+            typeId:
+              type: string
+              format: uuid
+            storageId:
+              type: string
+              format: uuid
+            quantity:
+              type: integer
+              minimum: 1
+            threshold:
+              type: integer
+              minimum: 0
+            enteredOn:
+              type: string
+              format: date
+              description: Aujourd'hui par défaut ; pas dans le futur.
+            target:
+              type: string
+              const: new_component
+    Request:
+      type: object
+      required:
+        - id
+        - type
+        - designation
+        - quantity
+        - justification
+        - requester
+        - status
+        - decisionReason
+        - createdAt
+        - integratedQuantity
+        - events
+        - integrations
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/RequestType'
+        designation:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        justification:
+          type: string
+        requester:
+          $ref: '#/components/schemas/Person'
+        status:
+          $ref: '#/components/schemas/RequestStatus'
+        decisionReason:
+          type:
+            - string
+            - 'null'
+        createdAt:
+          type: string
+          format: date-time
+        integratedQuantity:
+          type: integer
+          minimum: 0
+          description: Déjà ajoutée au matériel ou au stock.
+        events:
+          type: array
+          description: Chaque statut atteint, dans l'ordre.
+          items:
+            type: object
+            required:
+              - status
+              - at
+              - author
+              - reason
+            properties:
+              status:
+                $ref: '#/components/schemas/RequestStatus'
+              at:
+                type: string
+                format: date-time
+              author:
+                $ref: '#/components/schemas/Person'
+              reason:
+                type:
+                  - string
+                  - 'null'
+        integrations:
+          type: array
+          items:
+            type: object
+            required:
+              - at
+              - quantity
+              - equipment
+              - component
+            properties:
+              at:
+                type: string
+                format: date-time
+              quantity:
+                type: integer
+              equipment:
+                type:
+                  - object
+                  - 'null'
+                properties:
+                  id:
+                    type: string
+                  reference:
+                    type: string
+              component:
+                type:
+                  - object
+                  - 'null'
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
