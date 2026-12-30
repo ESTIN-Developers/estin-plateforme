@@ -129,6 +129,36 @@ test('demande : déclarer, valider, livrer, ajouter à l’inventaire, être pr�
   await lead.context.close();
 });
 
+test('maintenance : signaler, prendre en charge, intervenir, résoudre', async ({ browser }) => {
+  const reporter = await openAs(browser, ACCOUNTS.associate, '/materiel/equipements');
+  await reporter.page.getByLabel('Désignation ou référence').fill('LIT-ROB-003');
+  await expect(reporter.page.getByText('1 résultat')).toBeVisible();
+  await reporter.page.getByRole('link', { name: 'Kit robot mobile' }).click();
+  await reporter.page.getByRole('link', { name: 'Signaler une anomalie' }).click();
+  await expect(reporter.page.getByLabel(/^Équipement/)).toContainText('LIT-ROB-003');
+  await reporter.page.getByLabel(/^Description/).fill(`Roue bloquée ${run}`);
+  await reporter.page.getByRole('button', { name: 'Envoyer le signalement' }).click();
+  await expect(reporter.page.getByText(/Le signalement est envoyé/)).toBeVisible();
+
+  const { page, context } = await openAs(browser, ACCOUNTS.lead, '/materiel/maintenance');
+  await row(page, 'LIT-ROB-003').first().getByRole('link').click();
+  await expect(page.getByText(`Roue bloquée ${run}`)).toBeVisible();
+  await page.getByRole('button', { name: 'Prendre en charge' }).click();
+  await expect(page.locator('dl').first()).toContainText('En panne');
+  await page.getByLabel(/^Type/).selectOption({ label: 'Réparation' });
+  await page.getByLabel(/^Intervenant/).selectOption({ label: 'Rayan Yahiaoui' });
+  await page.getByLabel(/^Description/).fill('Roulement remplacé.');
+  await page.getByRole('button', { name: "Enregistrer l'intervention" }).click();
+  await expect(page.getByRole('table', { name: 'Interventions techniques' })).toContainText(
+    'Roulement remplacé.',
+  );
+  await page.getByLabel(/^Compte rendu/).fill('Robot de nouveau utilisable.');
+  await page.getByRole('button', { name: 'Marquer comme résolue' }).click();
+  await expect(page.locator('dl').first()).toContainText('Disponible');
+  await context.close();
+  await reporter.context.close();
+});
+
 test('administration : double authentification, membres, journal', async ({ browser }) => {
   const { page, context } = await openAs(browser, ACCOUNTS.admin, '/materiel/membres');
   const role = page.getByRole('table').getByLabel(/etu-0055|Nassim Mansouri/);
@@ -146,4 +176,61 @@ test('administration : double authentification, membres, journal', async ({ brow
   const lead = await openAs(browser, ACCOUNTS.lead, '/materiel/journal');
   await expect(lead.page.getByText(/ne donne pas accès à cette page/)).toBeVisible();
   await lead.context.close();
+});
+
+test('mobile (390 px) : aucun défilement horizontal, menu replié, tableaux en cartes', async ({
+  browser,
+}) => {
+  const { page, context } = await openAs(browser, ACCOUNTS.admin);
+  await page.setViewportSize({ width: 390, height: 844 });
+  // L'en-tête de la coque (P3) déborde de 103 px sur toutes les pages, /hello comprise :
+  // on le laisse passer à la ligne pour ne mesurer que nos écrans. Demandé à P3.
+  await page.addInitScript(() => {
+    addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style');
+      style.textContent = '.ds-app-shell__header, .ds-app-shell__header * { flex-wrap: wrap }';
+      document.head.append(style);
+    });
+  });
+  const link = async (path: string) => {
+    await page.goto(path);
+    return page.getByRole('main').locator('li h2 a, li p a').first().getAttribute('href');
+  };
+  const pages = [
+    '/materiel',
+    '/materiel/equipements',
+    '/materiel/equipements/nouveau',
+    await link('/materiel/equipements'),
+    '/materiel/composants',
+    '/materiel/composants/nouveau',
+    await link('/materiel/composants'),
+    '/materiel/emprunts',
+    '/materiel/maintenance',
+    '/materiel/maintenance/signaler',
+    '/materiel/maintenance/preventive',
+    await link('/materiel/maintenance'),
+    '/materiel/demandes',
+    '/materiel/demandes/nouvelle',
+    '/materiel/demandes/a-traiter',
+    await link('/materiel/demandes/a-traiter'),
+    '/materiel/membres',
+    '/materiel/journal',
+  ];
+  for (const path of pages) {
+    await page.goto(path ?? '');
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByText('Chargement…')).toHaveCount(0);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `défilement horizontal sur ${path}`).toBeLessThanOrEqual(0);
+    await expect(page.getByRole('table')).toHaveCount(0);
+  }
+  await page.goto('/materiel/equipements');
+  const menu = page.getByRole('navigation', { name: 'Matériel du laboratoire' });
+  await expect(menu.getByRole('link', { name: 'Journal' })).toBeHidden();
+  await menu.getByRole('button').click();
+  await menu.getByRole('link', { name: 'Journal' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Journal des actions');
+  await context.close();
 });

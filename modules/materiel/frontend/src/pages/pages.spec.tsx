@@ -162,6 +162,18 @@ describe('matériel (E5 à E7)', () => {
 });
 
 describe('composants et emprunts (E8, E9)', () => {
+  it('limite la liste aux stocks faibles', async () => {
+    const calls = fakeApi('associate', {
+      'GET /reference-values': references,
+      'GET /components': pageOf([sensor]),
+    });
+    renderPage('composants');
+    const table = await screen.findByRole('table', { name: 'Composants électroniques' });
+    expect(within(table).getByText('Stock faible')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Stock faible uniquement'));
+    await waitFor(() => expect(calls.at(-1)?.query.get('low')).toBe('true'));
+  });
+
   it('prévient d’un stock insuffisant avant l’envoi, et n’appelle pas l’API', async () => {
     const calls = fakeApi('permanent', {
       'GET /components': pageOf([sensor]),
@@ -214,6 +226,21 @@ describe('composants et emprunts (E8, E9)', () => {
     fireEvent.click(within(table).getByRole('button', { name: 'Retourner' }));
     await screen.findByText('Le retour est enregistré.');
     expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ quantity: 1 });
+  });
+
+  it('n’envoie que les champs modifiés d’un composant', async () => {
+    const calls = fakeApi('team_lead', {
+      'GET /reference-values': references,
+      [`GET /components/${ID}`]: sensor,
+      [`GET /components/${ID}/stock-movements`]: pageOf([]),
+      [`PATCH /components/${ID}`]: sensor,
+    });
+    renderPage(`composants/${ID}`);
+    await screen.findByLabelText(/^Seuil minimal/);
+    type(/^Seuil minimal/, '2');
+    click('Enregistrer');
+    await screen.findByText('Le composant est à jour.');
+    expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ threshold: 2 });
   });
 });
 
@@ -320,6 +347,84 @@ describe('demandes (E11 à E13)', () => {
 });
 
 describe('maintenance (E10), journal (E4) et accueil (E2)', () => {
+  const anomaly = {
+    id: OTHER_ID,
+    equipment: {
+      id: ID,
+      reference: 'LIT-IMP-001',
+      designation: 'Imprimante 3D',
+      state: 'available',
+    },
+    description: 'La buse ne chauffe plus.',
+    reporter: rayan,
+    status: 'reported',
+    createdAt: '2026-12-14T08:00:00.000Z',
+    handledBy: null,
+    handledAt: null,
+    resolvedBy: null,
+    resolvedAt: null,
+    resolution: null,
+  };
+
+  it('préremplit l’équipement quand on vient de sa fiche', async () => {
+    const calls = fakeApi('associate', {
+      [`GET /equipment/${ID}`]: laptop,
+      'GET /equipment': pageOf([]),
+      'POST /anomalies': anomaly,
+    });
+    renderPage(`maintenance/signaler?equipement=${ID}`);
+    await waitFor(() =>
+      expect((screen.getByLabelText(/^Équipement/) as HTMLSelectElement).value).toBe(ID),
+    );
+    type(/^Description/, 'Écran noir.');
+    click('Envoyer le signalement');
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith('/materiel/maintenance', 'sent'));
+    expect(calls.at(-1)?.body).toEqual({ equipmentId: ID, description: 'Écran noir.' });
+  });
+
+  it('prend en charge une anomalie en choisissant l’état', async () => {
+    const calls = fakeApi('team_lead', {
+      [`GET /anomalies/${OTHER_ID}`]: anomaly,
+      'GET /interventions': pageOf([]),
+      'GET /assignable-members': [rayan],
+      [`POST /anomalies/${OTHER_ID}/handling`]: anomaly,
+    });
+    renderPage(`maintenance/anomalies/${OTHER_ID}`);
+    await screen.findByLabelText("Nouvel état de l'équipement");
+    type("Nouvel état de l'équipement", 'under_maintenance');
+    click('Prendre en charge');
+    await screen.findByText(/L'anomalie est prise en charge/);
+    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
+      state: 'under_maintenance',
+    });
+  });
+
+  it('marque une échéance comme effectuée et annonce la suivante', async () => {
+    const plan = {
+      id: ID,
+      equipment: anomaly.equipment,
+      title: 'Graissage',
+      plannedOn: '2027-01-10',
+      periodDays: 90,
+      reminderDays: 7,
+      active: true,
+      due: 'soon',
+      lastCompletedOn: null,
+    };
+    const calls = fakeApi('team_lead', {
+      'GET /maintenance-plans': pageOf([plan]),
+      'GET /equipment': pageOf([]),
+      [`POST /maintenance-plans/${ID}/completion`]: { ...plan, plannedOn: '2027-03-27' },
+    });
+    renderPage('maintenance/preventive');
+    const table = await screen.findByRole('table');
+    fireEvent.click(within(table).getByRole('button', { name: 'Marquer comme effectuée' }));
+    await screen.findByText('Maintenance effectuée. Prochaine échéance : 27/03/2027.');
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+      plannedOn: '2027-01-10',
+    });
+  });
+
   it('filtre le journal et n’offre aucune action dessus', async () => {
     const calls = fakeApi('admin', {
       'GET /journal-entries': pageOf([
