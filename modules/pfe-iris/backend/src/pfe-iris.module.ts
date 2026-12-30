@@ -11,6 +11,8 @@ import { DefenseReportsController, DefensesController } from './defenses/defense
 import { DefensesService } from './defenses/defenses.service.js';
 import { DossiersController } from './dossiers/dossiers.controller.js';
 import { DossiersService } from './dossiers/dossiers.service.js';
+import { ExportsController } from './follow-up/exports.controller.js';
+import { ExportsService } from './follow-up/exports.service.js';
 import { FollowUpController } from './follow-up/follow-up.controller.js';
 import { FollowUpService } from './follow-up/follow-up.service.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
@@ -35,6 +37,7 @@ import { SubjectsService } from './subjects/subjects.service.js';
     DefensesController,
     DefenseReportsController,
     FollowUpController,
+    ExportsController,
     DashboardsController,
     NotificationsController,
   ],
@@ -50,6 +53,7 @@ import { SubjectsService } from './subjects/subjects.service.js';
     PlanningService,
     DefensesService,
     FollowUpService,
+    ExportsService,
     DashboardsService,
     { provide: ReferenceDataClient, useClass: HttpReferenceDataClient },
   ],

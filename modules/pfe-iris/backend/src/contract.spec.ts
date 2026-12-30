@@ -61,6 +61,7 @@ const IMPLEMENTED_SCOPE = new Set<string>([
   'get /api/v1/pfe-iris/defense-reports/{versionId}/content',
   'get /api/v1/pfe-iris/unassigned-students',
   'get /api/v1/pfe-iris/students/{studentId}/summary',
+  'get /api/v1/pfe-iris/exports/{reportType}',
   'get /api/v1/pfe-iris/dashboards/me',
   'get /api/v1/pfe-iris/notifications',
   'patch /api/v1/pfe-iris/notifications/{id}/read',
