@@ -1,8 +1,12 @@
 import { Module, RequestMethod, type MiddlewareConsumer, type NestModule } from '@nestjs/common';
 import { AccessLogMiddleware } from './access-log.middleware.js';
+import { ComponentsController } from './components/components.controller.js';
+import { ComponentsService } from './components/components.service.js';
 import { MaterielPrismaService } from './database/materiel-prisma.service.js';
 import { CallerTokenMiddleware } from './directory/caller-token.js';
 import { DirectoryClient } from './directory/directory.client.js';
+import { EquipmentController } from './equipment/equipment.controller.js';
+import { EquipmentService } from './equipment/equipment.service.js';
 import { JournalController } from './journal/journal.controller.js';
 import { JournalService } from './journal/journal.service.js';
 import { LabRoleGuard } from './lab/lab-role.guard.js';
@@ -19,6 +23,8 @@ import { ReferenceValuesService } from './reference-values/reference-values.serv
     HealthController,
     MeController,
     ReferenceValuesController,
+    EquipmentController,
+    ComponentsController,
     NotificationsController,
     JournalController,
   ],
@@ -30,6 +36,8 @@ import { ReferenceValuesService } from './reference-values/reference-values.serv
     RefusalInterceptor,
     { provide: Notifier, useClass: DatabaseNotifier },
     ReferenceValuesService,
+    EquipmentService,
+    ComponentsService,
   ],
 })
 export class MaterielModule implements NestModule {
