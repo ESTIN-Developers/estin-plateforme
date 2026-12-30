@@ -5,6 +5,7 @@ import { pfeIrisModule } from './index';
 import { HomePage } from './pages/home-page';
 import { EditSubjectPage } from './subjects/edit-subject-page';
 import { NewSubjectPage } from './subjects/new-subject-page';
+import { SubjectDetailPage } from './subjects/subject-detail-page';
 import { SubjectListPage } from './subjects/subject-list-page';
 
 describe('module pfe-iris (frontend)', () => {
@@ -15,6 +16,12 @@ describe('module pfe-iris (frontend)', () => {
     expect(matchModulePage(pfeIrisModule, ['sujets', 'nouveau'])?.page.component).toBe(
       NewSubjectPage,
     );
+    expect(matchModulePage(pfeIrisModule, ['sujets', 'abc-123'])?.page.component).toBe(
+      SubjectDetailPage,
+    );
+    expect(matchModulePage(pfeIrisModule, ['sujets', 'abc-123'])?.params).toEqual({
+      id: 'abc-123',
+    });
     expect(matchModulePage(pfeIrisModule, ['sujets', 'abc-123', 'modifier'])?.page.component).toBe(
       EditSubjectPage,
     );

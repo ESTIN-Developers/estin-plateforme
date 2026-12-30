@@ -2,6 +2,7 @@ import { defineModule } from '@estin/shell-ui';
 import { HomePage } from './pages/home-page';
 import { EditSubjectPage } from './subjects/edit-subject-page';
 import { NewSubjectPage } from './subjects/new-subject-page';
+import { SubjectDetailPage } from './subjects/subject-detail-page';
 import { SubjectListPage } from './subjects/subject-list-page';
 
 /** Déclaration du module pour la coque : menu et pages sous /pfe-iris. */
@@ -19,5 +20,6 @@ export const pfeIrisModule = defineModule({
       title: 'Modifier un sujet — PFE IRIS',
       component: EditSubjectPage,
     },
+    { path: 'sujets/:id', title: 'Détail du sujet — PFE IRIS', component: SubjectDetailPage },
   ],
 });

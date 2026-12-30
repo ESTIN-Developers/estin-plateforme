@@ -87,6 +87,18 @@ Tenir cette matrice à jour avec `contracts/openapi.yaml` (voir `platform/identi
 | `GET /api/v1/pfe-iris/notifications` | student, teacher, department-head, administration | Liste des notifications |
 | `PATCH /api/v1/pfe-iris/notifications/{id}/read` | student, teacher, department-head, administration | Marquer lue (idempotent) |
 
+## Traçabilité des user stories (Phase 2)
+
+| Story | Priorité | API / Pages | Tests nommés |
+|---|---|---|---|
+| US-04 (proposer et soumettre 2–3 sujets) | Must | `POST /subjects`, `POST /subjects/{id}/submission`, `sujets/nouveau` | `subjects.spec.ts` (« normalise un corps valide… »), `subjects.db.spec.ts` (« permet à un enseignant… », « applique le quota PFE_IRIS_MAX_SUBJECTS… »), `subject-form.spec.tsx` |
+| US-05 (corriger et resoumettre `to_revise`) | Must | `PUT /subjects/{id}`, `POST /subjects/{id}/submission`, `sujets/:id/modifier` | `subjects.db.spec.ts` (« applique la portée 404… », « soumet un brouillon… resoumission après to_revise »), `subject-form.spec.tsx` (« affiche le bandeau de retour administratif ») |
+| US-06 (consulter, filtrer et rechercher les sujets) | Must | `GET /subjects`, `GET /subjects/{id}`, `GET /subjects/{id}/history`, `sujets`, `sujets/:id` | `subjects.db.spec.ts` (« filtre par recherche q… », « autorise un chef de département… »), `subject-list-page.spec.tsx` |
+| US-07 (valider un sujet pour publication) | Must | `POST /subjects/{id}/decision`, `sujets/:id` | `subjects.db.spec.ts` (« couvre le cycle complet… »), `subject-detail-page.spec.tsx` |
+| US-08 (refuser un sujet avec motif obligatoire) | Must | `POST /subjects/{id}/decision`, `sujets/:id` | `subjects.spec.ts` (« valide les décisions administratives… »), `subjects.db.spec.ts` (« exige un motif pour un refus… »), `subject-detail-page.spec.tsx` |
+| US-09 (demander des modifications avec observations) | Should | `POST /subjects/{id}/decision`, `sujets/:id`, `sujets/:id/modifier` | `subjects.db.spec.ts` (« couvre le cycle complet… »), `subject-form.spec.tsx`, `subject-detail-page.spec.tsx` |
+| US-10 (cycle de vie `draft` → `closed` et transitions) | Should | `POST /subjects/{id}/review`, `POST /subjects/{id}/closure`, `GET /subjects/{id}/history` | `subjects.db.spec.ts` (« couvre le cycle complet… », « refuse toute transition incompatible… »), `contract.spec.ts` (9 routes Subjects + `/health`) |
+
 ## Commandes
 
 ```bash
