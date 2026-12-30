@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { matchModulePage } from '@estin/shell-ui';
 import { describe, expect, it } from 'vitest';
+import { ApplicationsPage } from './applications/applications-page';
 import { pfeIrisModule } from './index';
 import { HomePage } from './pages/home-page';
 import { EditSubjectPage } from './subjects/edit-subject-page';
@@ -28,6 +29,7 @@ describe('module pfe-iris (frontend)', () => {
     expect(matchModulePage(pfeIrisModule, ['sujets', 'abc-123', 'modifier'])?.params).toEqual({
       id: 'abc-123',
     });
+    expect(matchModulePage(pfeIrisModule, ['candidatures'])?.page.component).toBe(ApplicationsPage);
   });
 
   it('affiche le titre du module au premier rendu', () => {

@@ -1,4 +1,5 @@
 import { defineModule } from '@estin/shell-ui';
+import { ApplicationsPage } from './applications/applications-page';
 import { HomePage } from './pages/home-page';
 import { EditSubjectPage } from './subjects/edit-subject-page';
 import { NewSubjectPage } from './subjects/new-subject-page';
@@ -21,5 +22,6 @@ export const pfeIrisModule = defineModule({
       component: EditSubjectPage,
     },
     { path: 'sujets/:id', title: 'Détail du sujet — PFE IRIS', component: SubjectDetailPage },
+    { path: 'candidatures', title: 'Candidatures — PFE IRIS', component: ApplicationsPage },
   ],
 });

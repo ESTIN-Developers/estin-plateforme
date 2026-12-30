@@ -31,6 +31,11 @@ export function subjectsNavItems(user: IdentityUser, activePath: string) {
   const items = [
     { href: '/pfe-iris', label: 'Accueil', active: activePath === '' },
     { href: '/pfe-iris/sujets', label: 'Sujets', active: activePath === 'sujets' },
+    {
+      href: '/pfe-iris/candidatures',
+      label: 'Candidatures',
+      active: activePath === 'candidatures',
+    },
   ];
   if (isTeacher(user)) {
     items.push({

@@ -83,9 +83,10 @@ describe('détail, décisions et historique d’un sujet (US-06..10)', () => {
         subject={{ ...SAMPLE_SUBJECT, status: 'validated' }}
         history={null}
         viewer={{ role: 'student', isOwner: false }}
+        onStudentApply={vi.fn()}
       />,
     );
-    expect(studentHtml).toContain('Fiche en lecture seule');
+    expect(studentHtml).toContain('Candidater à ce sujet');
     expect(studentHtml).not.toContain('Historique des décisions');
     expect(studentHtml).not.toContain('Modifier le sujet');
 
