@@ -5,6 +5,8 @@ import { AssignmentsController } from './assignments/assignments.controller.js';
 import { AssignmentsService } from './assignments/assignments.service.js';
 import { AuditService } from './audit/audit.service.js';
 import { PrismaService } from './database/prisma.service.js';
+import { DefensesController } from './defenses/defenses.controller.js';
+import { DefensesService } from './defenses/defenses.service.js';
 import { DossiersController } from './dossiers/dossiers.controller.js';
 import { DossiersService } from './dossiers/dossiers.service.js';
 import { PfeIrisController } from './pfe-iris.controller.js';
@@ -24,6 +26,7 @@ import { SubjectsService } from './subjects/subjects.service.js';
     AssignmentsController,
     DossiersController,
     PlanningController,
+    DefensesController,
   ],
   providers: [
     PrismaService,
@@ -34,6 +37,7 @@ import { SubjectsService } from './subjects/subjects.service.js';
     AssignmentsService,
     DossiersService,
     PlanningService,
+    DefensesService,
     { provide: ReferenceDataClient, useClass: HttpReferenceDataClient },
   ],
   exports: [PrismaService, StorageService, AuditService, ReferenceDataClient],
