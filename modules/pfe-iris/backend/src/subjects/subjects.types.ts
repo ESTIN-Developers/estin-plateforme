@@ -24,6 +24,35 @@ export const SUBJECT_QUOTA_STATUSES: readonly SubjectStatus[] = [
 /** Statuts autorisant la modification et la soumission par l'enseignant propriétaire. */
 export const SUBJECT_EDITABLE_STATUSES: readonly SubjectStatus[] = ['draft', 'to_revise'];
 
+export const SUBJECT_DECISIONS = ['validated', 'to_revise', 'rejected'] as const;
+export type SubjectDecision = (typeof SUBJECT_DECISIONS)[number];
+
+/** Statuts depuis lesquels l'administration peut prendre une décision. */
+export const SUBJECT_DECIDABLE_STATUSES: readonly SubjectStatus[] = ['submitted', 'in_review'];
+
+export interface SubjectDecisionInput {
+  decision: SubjectDecision;
+  comment: string | null;
+}
+
+export interface SubjectClosureInput {
+  comment: string | null;
+}
+
+export interface SubjectEventResponse {
+  id: string;
+  subjectId: string;
+  fromStatus: string | null;
+  toStatus: string;
+  actorId: string;
+  comment: string | null;
+  createdAt: string;
+}
+
+export interface SubjectHistoryResponse {
+  data: SubjectEventResponse[];
+}
+
 export interface FieldError {
   path: string;
   rule: string;
@@ -391,6 +420,77 @@ export function parseSubjectListQuery(query: Record<string, unknown>): SubjectLi
   if (errors.length > 0) throwValidation(errors);
 
   return { page, pageSize, status, academicYearId, supervisorId, domain, q };
+}
+
+export function parseSubjectDecision(body: unknown): SubjectDecisionInput {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throwValidation([
+      { path: 'body', rule: 'TYPE', message: 'Le corps de la requête doit être un objet JSON.' },
+    ]);
+  }
+  const raw = body as Record<string, unknown>;
+  const errors: FieldError[] = [];
+
+  const decision = raw['decision'];
+  const validDecision =
+    typeof decision === 'string' && (SUBJECT_DECISIONS as readonly string[]).includes(decision);
+  if (!validDecision) {
+    errors.push({
+      path: 'decision',
+      rule: 'FORMAT',
+      message: 'La décision doit être « validated », « to_revise » ou « rejected ».',
+    });
+  }
+
+  const comment = checkOptionalString(raw, 'comment', 'commentaire', 1000, errors);
+  if (validDecision && (decision === 'to_revise' || decision === 'rejected') && !comment) {
+    errors.push({
+      path: 'comment',
+      rule: 'REQUIRED',
+      message:
+        decision === 'rejected'
+          ? 'Un motif est obligatoire pour refuser un sujet.'
+          : 'Des observations sont obligatoires pour demander des modifications.',
+    });
+  }
+
+  if (errors.length > 0) throwValidation(errors);
+
+  return { decision: decision as SubjectDecision, comment };
+}
+
+export function parseSubjectClosure(body: unknown): SubjectClosureInput {
+  if (body === undefined || body === null) return { comment: null };
+  if (typeof body !== 'object' || Array.isArray(body)) {
+    throwValidation([
+      { path: 'body', rule: 'TYPE', message: 'Le corps de la requête doit être un objet JSON.' },
+    ]);
+  }
+  const raw = body as Record<string, unknown>;
+  const errors: FieldError[] = [];
+  const comment = checkOptionalString(raw, 'comment', 'commentaire', 1000, errors);
+  if (errors.length > 0) throwValidation(errors);
+  return { comment };
+}
+
+export function toSubjectEventResponse(row: {
+  id: string;
+  subjectId: string;
+  fromStatus: string | null;
+  toStatus: string;
+  actorId: string;
+  comment: string | null;
+  createdAt: Date;
+}): SubjectEventResponse {
+  return {
+    id: row.id,
+    subjectId: row.subjectId,
+    fromStatus: row.fromStatus,
+    toStatus: row.toStatus,
+    actorId: row.actorId,
+    comment: row.comment,
+    createdAt: row.createdAt.toISOString(),
+  };
 }
 
 export function toSubjectResponse(row: SubjectWithCount): SubjectResponse {

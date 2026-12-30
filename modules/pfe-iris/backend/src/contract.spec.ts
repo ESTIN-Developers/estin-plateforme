@@ -23,6 +23,10 @@ const IMPLEMENTED_SCOPE = new Set<string>([
   'get /api/v1/pfe-iris/subjects/{id}',
   'put /api/v1/pfe-iris/subjects/{id}',
   'post /api/v1/pfe-iris/subjects/{id}/submission',
+  'post /api/v1/pfe-iris/subjects/{id}/review',
+  'post /api/v1/pfe-iris/subjects/{id}/decision',
+  'post /api/v1/pfe-iris/subjects/{id}/closure',
+  'get /api/v1/pfe-iris/subjects/{id}/history',
 ]);
 
 const contract = parse(

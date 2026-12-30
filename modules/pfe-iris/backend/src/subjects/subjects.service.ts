@@ -8,10 +8,15 @@ import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { ReferenceDataClient } from '../reference/reference-data.client.js';
 import {
+  SUBJECT_DECIDABLE_STATUSES,
   SUBJECT_EDITABLE_STATUSES,
   SUBJECT_QUOTA_STATUSES,
   isUuid,
+  toSubjectEventResponse,
   toSubjectResponse,
+  type SubjectClosureInput,
+  type SubjectDecisionInput,
+  type SubjectHistoryResponse,
   type SubjectListQuery,
   type SubjectListResponse,
   type SubjectResponse,
@@ -365,5 +370,158 @@ export class SubjectsService {
     });
 
     return toSubjectResponse(submitted);
+  }
+
+  private async transitionAsAdmin(
+    caller: RequestCaller,
+    id: string,
+    options: {
+      allowedFrom: readonly SubjectStatus[];
+      toStatus: SubjectStatus;
+      comment: string | null;
+      action: string;
+      conflictMessage: string;
+    },
+  ): Promise<SubjectResponse> {
+    if (!isUuid(id)) {
+      throw pfeIrisError(
+        HttpStatus.NOT_FOUND,
+        PfeIrisErrorCode.RESOURCE_NOT_FOUND,
+        NOT_FOUND_MESSAGE,
+      );
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.subject.findUnique({ where: { id } });
+      if (!existing) {
+        throw pfeIrisError(
+          HttpStatus.NOT_FOUND,
+          PfeIrisErrorCode.RESOURCE_NOT_FOUND,
+          NOT_FOUND_MESSAGE,
+        );
+      }
+
+      // Mise à jour conditionnelle atomique : empêche deux transitions concurrentes incompatibles.
+      const result = await tx.subject.updateMany({
+        where: { id, status: { in: [...options.allowedFrom] } },
+        data: { status: options.toStatus },
+      });
+      if (result.count === 0) {
+        throw pfeIrisError(
+          HttpStatus.CONFLICT,
+          PfeIrisErrorCode.INVALID_TRANSITION,
+          options.conflictMessage,
+        );
+      }
+
+      const subject = await tx.subject.findUniqueOrThrow({
+        where: { id },
+        include: SUBJECT_INCLUDE,
+      });
+
+      await tx.subjectEvent.create({
+        data: {
+          subjectId: subject.id,
+          fromStatus: existing.status,
+          toStatus: options.toStatus,
+          actorId: caller.user.personId,
+          comment: options.comment,
+        },
+      });
+
+      await this.audit.record(
+        {
+          actorId: caller.user.personId,
+          action: options.action,
+          entity: 'subject',
+          entityId: subject.id,
+          details: {
+            fromStatus: existing.status,
+            toStatus: options.toStatus,
+            ...(options.comment ? { comment: options.comment } : {}),
+          },
+        },
+        tx,
+      );
+
+      return subject;
+    });
+
+    return toSubjectResponse(updated);
+  }
+
+  async review(caller: RequestCaller, id: string): Promise<SubjectResponse> {
+    return this.transitionAsAdmin(caller, id, {
+      allowedFrom: ['submitted'],
+      toStatus: 'in_review',
+      comment: null,
+      action: 'subject.reviewed',
+      conflictMessage: "Seul un sujet au statut « soumis » peut être passé en cours d'examen.",
+    });
+  }
+
+  async decide(
+    caller: RequestCaller,
+    id: string,
+    input: SubjectDecisionInput,
+  ): Promise<SubjectResponse> {
+    return this.transitionAsAdmin(caller, id, {
+      allowedFrom: SUBJECT_DECIDABLE_STATUSES,
+      toStatus: input.decision,
+      comment: input.comment,
+      action: 'subject.decided',
+      conflictMessage:
+        "Une décision n'est autorisée que sur un sujet au statut « soumis » ou « en cours d'examen ».",
+    });
+  }
+
+  async close(
+    caller: RequestCaller,
+    id: string,
+    input: SubjectClosureInput,
+  ): Promise<SubjectResponse> {
+    return this.transitionAsAdmin(caller, id, {
+      allowedFrom: ['validated'],
+      toStatus: 'closed',
+      comment: input.comment,
+      action: 'subject.closed',
+      conflictMessage: 'Seul un sujet au statut « validé » peut être clôturé.',
+    });
+  }
+
+  async getHistory(caller: RequestCaller, id: string): Promise<SubjectHistoryResponse> {
+    if (!isUuid(id)) {
+      throw pfeIrisError(
+        HttpStatus.NOT_FOUND,
+        PfeIrisErrorCode.RESOURCE_NOT_FOUND,
+        NOT_FOUND_MESSAGE,
+      );
+    }
+
+    const subject = await this.prisma.subject.findUnique({
+      where: { id },
+      select: { id: true, supervisorId: true },
+    });
+    if (!subject) {
+      throw pfeIrisError(
+        HttpStatus.NOT_FOUND,
+        PfeIrisErrorCode.RESOURCE_NOT_FOUND,
+        NOT_FOUND_MESSAGE,
+      );
+    }
+    if (!isAdmin(caller.user) && subject.supervisorId !== caller.user.personId) {
+      throw pfeIrisError(
+        HttpStatus.NOT_FOUND,
+        PfeIrisErrorCode.RESOURCE_NOT_FOUND,
+        NOT_FOUND_MESSAGE,
+      );
+    }
+
+    const events = await this.prisma.subjectEvent.findMany({
+      where: { subjectId: id },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    return { data: events.map(toSubjectEventResponse) };
   }
 }

@@ -208,3 +208,174 @@ describe('Subjects API — Lot 1 (US-04, US-05)', () => {
     expect(resubmit.body.status).toBe('submitted');
   });
 });
+
+describe('Subjects API — Lot 2 (US-06..10)', () => {
+  let test: TestApp;
+
+  beforeAll(async () => {
+    test = await createTestApp();
+  });
+
+  beforeEach(async () => {
+    test.reference.reset();
+    await test.prisma.$executeRawUnsafe(`
+      TRUNCATE TABLE
+        pfe_iris.assignments,
+        pfe_iris.applications,
+        pfe_iris.subject_events,
+        pfe_iris.subjects,
+        pfe_iris.audit_events
+      CASCADE
+    `);
+  });
+
+  afterAll(async () => {
+    await test.app.close();
+  });
+
+  it('couvre le cycle complet draft → submitted → to_revise → submitted → in_review → validated → closed et son historique', async () => {
+    const created = await test.call(TEACHER, 'post', '/subjects', validPayload());
+    expect(created.status).toBe(201);
+    const id = created.body.id as string;
+
+    expect((await test.call(TEACHER, 'post', `/subjects/${id}/submission`)).status).toBe(200);
+
+    // Demande de modification sans commentaire refusée (422).
+    const missingReviseComment = await test.call(ADMIN, 'post', `/subjects/${id}/decision`, {
+      decision: 'to_revise',
+    });
+    expect(missingReviseComment.status).toBe(422);
+    expect(missingReviseComment.body.detail.fields[0].path).toBe('comment');
+
+    // Demande de modification avec observations (US-09).
+    const revise = await test.call(ADMIN, 'post', `/subjects/${id}/decision`, {
+      decision: 'to_revise',
+      comment: 'Préciser le jeu de données fictif.',
+    });
+    expect(revise.status).toBe(200);
+    expect(revise.body.status).toBe('to_revise');
+
+    // Non publié pour les étudiants tant qu'il n'est pas validé.
+    expect((await test.call(STUDENT, 'get', `/subjects/${id}`)).status).toBe(404);
+
+    // Resoumission par l'enseignant puis passage en cours d'examen (US-05, US-10).
+    expect((await test.call(TEACHER, 'post', `/subjects/${id}/submission`)).status).toBe(200);
+    const review = await test.call(ADMIN, 'post', `/subjects/${id}/review`);
+    expect(review.status).toBe(200);
+    expect(review.body.status).toBe('in_review');
+
+    // Validation (US-07) : visible dans le catalogue étudiant.
+    const validate = await test.call(ADMIN, 'post', `/subjects/${id}/decision`, {
+      decision: 'validated',
+      comment: 'Conforme aux attentes.',
+    });
+    expect(validate.status).toBe(200);
+    expect(validate.body.status).toBe('validated');
+    expect((await test.call(STUDENT, 'get', `/subjects/${id}`)).status).toBe(200);
+
+    // Clôture par administration uniquement (US-10) : masqué du catalogue étudiant.
+    const close = await test.call(ADMIN, 'post', `/subjects/${id}/closure`, {
+      comment: 'Clôture fin de campagne.',
+    });
+    expect(close.status).toBe(200);
+    expect(close.body.status).toBe('closed');
+    expect((await test.call(STUDENT, 'get', `/subjects/${id}`)).status).toBe(404);
+
+    // Historique complet pour admin et propriétaire ; 404 pour collègue / ID invalide ; 403 pour étudiant.
+    const adminHistory = await test.call(ADMIN, 'get', `/subjects/${id}/history`);
+    expect(adminHistory.status).toBe(200);
+    expect(
+      adminHistory.body.data.map(
+        (e: { fromStatus: string | null; toStatus: string; actorId: string }) =>
+          `${e.fromStatus ?? 'none'}->${e.toStatus}:${e.actorId}`,
+      ),
+    ).toEqual([
+      `none->draft:${TEACHER.id}`,
+      `draft->submitted:${TEACHER.id}`,
+      `submitted->to_revise:${ADMIN.id}`,
+      `to_revise->submitted:${TEACHER.id}`,
+      `submitted->in_review:${ADMIN.id}`,
+      `in_review->validated:${ADMIN.id}`,
+      `validated->closed:${ADMIN.id}`,
+    ]);
+    expect(adminHistory.body.data[2].comment).toBe('Préciser le jeu de données fictif.');
+
+    expect((await test.call(TEACHER, 'get', `/subjects/${id}/history`)).status).toBe(200);
+    expect((await test.call(COLLEAGUE, 'get', `/subjects/${id}/history`)).status).toBe(404);
+    expect((await test.call(HEAD, 'get', `/subjects/${id}/history`)).status).toBe(404);
+    expect((await test.call(ADMIN, 'get', '/subjects/pas-un-uuid/history')).status).toBe(404);
+    expect((await test.call(STUDENT, 'get', `/subjects/${id}/history`)).status).toBe(403);
+  });
+
+  it('exige un motif pour un refus (US-08) et empêche la publication ou la réouverture', async () => {
+    const id = (await test.call(TEACHER, 'post', '/subjects', validPayload())).body.id as string;
+    await test.call(TEACHER, 'post', `/subjects/${id}/submission`);
+
+    // Refus sans motif refusé (422).
+    const missing = await test.call(ADMIN, 'post', `/subjects/${id}/decision`, {
+      decision: 'rejected',
+      comment: '   ',
+    });
+    expect(missing.status).toBe(422);
+    expect(missing.body.detail.fields[0].path).toBe('comment');
+
+    // Décision directe depuis submitted.
+    const rejected = await test.call(ADMIN, 'post', `/subjects/${id}/decision`, {
+      decision: 'rejected',
+      comment: 'Hors périmètre PFE.',
+    });
+    expect(rejected.status).toBe(200);
+    expect(rejected.body.status).toBe('rejected');
+
+    // Étudiant ne voit pas un sujet refusé ; enseignant lit le motif dans l'historique.
+    expect((await test.call(STUDENT, 'get', `/subjects/${id}`)).status).toBe(404);
+    const history = await test.call(TEACHER, 'get', `/subjects/${id}/history`);
+    expect(history.body.data.at(-1).comment).toBe('Hors périmètre PFE.');
+
+    // Toute transition ou édition ultérieure est bloquée (409).
+    expect((await test.call(TEACHER, 'put', `/subjects/${id}`, validPayload())).status).toBe(409);
+    expect((await test.call(TEACHER, 'post', `/subjects/${id}/submission`)).status).toBe(409);
+    expect((await test.call(ADMIN, 'post', `/subjects/${id}/review`)).status).toBe(409);
+    expect(
+      (await test.call(ADMIN, 'post', `/subjects/${id}/decision`, { decision: 'validated' }))
+        .status,
+    ).toBe(409);
+    expect((await test.call(ADMIN, 'post', `/subjects/${id}/closure`)).status).toBe(409);
+  });
+
+  it('refuse toute transition incompatible et garantit l’atomicité sous décisions concurrentes', async () => {
+    const id = (await test.call(TEACHER, 'post', '/subjects', validPayload())).body.id as string;
+
+    // Depuis draft : review / decision / closure interdits.
+    expect((await test.call(ADMIN, 'post', `/subjects/${id}/review`)).status).toBe(409);
+    expect(
+      (await test.call(ADMIN, 'post', `/subjects/${id}/decision`, { decision: 'validated' }))
+        .status,
+    ).toBe(409);
+    expect((await test.call(ADMIN, 'post', `/subjects/${id}/closure`)).status).toBe(409);
+
+    // Soumission puis deux décisions concurrentes : exactement une réussit (200) et une échoue (409).
+    await test.call(TEACHER, 'post', `/subjects/${id}/submission`);
+    const [d1, d2] = await Promise.all([
+      test.call(ADMIN, 'post', `/subjects/${id}/decision`, { decision: 'validated' }),
+      test.call(ADMIN, 'post', `/subjects/${id}/decision`, {
+        decision: 'rejected',
+        comment: 'Décision concurrente.',
+      }),
+    ]);
+    expect([d1.status, d2.status].sort((a, b) => a - b)).toEqual([200, 409]);
+
+    const events = await test.prisma.subjectEvent.findMany({ where: { subjectId: id } });
+    expect(events).toHaveLength(3); // draft, submitted, une seule décision
+  });
+
+  it('autorise un chef de département à consulter l’historique de son propre sujet uniquement', async () => {
+    const headSubject = (await test.call(HEAD, 'post', '/subjects', validPayload())).body
+      .id as string;
+    const teacherSubject = (await test.call(TEACHER, 'post', '/subjects', validPayload())).body
+      .id as string;
+
+    expect((await test.call(HEAD, 'get', `/subjects/${headSubject}/history`)).status).toBe(200);
+    expect((await test.call(HEAD, 'get', `/subjects/${teacherSubject}/history`)).status).toBe(404);
+  });
+});

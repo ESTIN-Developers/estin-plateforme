@@ -13,8 +13,11 @@ import { Roles } from '@estin/identity-auth';
 import { Caller, type RequestCaller } from '../common/caller.decorator.js';
 import { SubjectsService } from './subjects.service.js';
 import {
+  parseSubjectClosure,
+  parseSubjectDecision,
   parseSubjectListQuery,
   parseSubjectWrite,
+  type SubjectHistoryResponse,
   type SubjectListResponse,
   type SubjectResponse,
 } from './subjects.types.js';
@@ -60,5 +63,43 @@ export class SubjectsController {
   @Roles('teacher', 'department-head')
   submit(@Caller() caller: RequestCaller, @Param('id') id: string): Promise<SubjectResponse> {
     return this.subjects.submit(caller, id);
+  }
+
+  @Post(':id/review')
+  @HttpCode(HttpStatus.OK)
+  @Roles('administration')
+  review(@Caller() caller: RequestCaller, @Param('id') id: string): Promise<SubjectResponse> {
+    return this.subjects.review(caller, id);
+  }
+
+  @Post(':id/decision')
+  @HttpCode(HttpStatus.OK)
+  @Roles('administration')
+  decide(
+    @Caller() caller: RequestCaller,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ): Promise<SubjectResponse> {
+    return this.subjects.decide(caller, id, parseSubjectDecision(body));
+  }
+
+  @Post(':id/closure')
+  @HttpCode(HttpStatus.OK)
+  @Roles('administration')
+  close(
+    @Caller() caller: RequestCaller,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ): Promise<SubjectResponse> {
+    return this.subjects.close(caller, id, parseSubjectClosure(body));
+  }
+
+  @Get(':id/history')
+  @Roles('teacher', 'department-head', 'administration')
+  history(
+    @Caller() caller: RequestCaller,
+    @Param('id') id: string,
+  ): Promise<SubjectHistoryResponse> {
+    return this.subjects.getHistory(caller, id);
   }
 }

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ApiException } from '@estin/shell-nest';
-import { parseSubjectListQuery, parseSubjectWrite } from './subjects.types.js';
+import {
+  parseSubjectClosure,
+  parseSubjectDecision,
+  parseSubjectListQuery,
+  parseSubjectWrite,
+} from './subjects.types.js';
 
 const VALID_BODY = {
   title: 'Assistant intelligent de bibliothèque',
@@ -96,5 +101,36 @@ describe('validation des sujets', () => {
       parseSubjectListQuery({ page: '0', pageSize: '101', status: 'inconnu' }),
     );
     expect(error.getStatus()).toBe(422);
+  });
+
+  it('valide les décisions administratives et exige un commentaire pour to_revise/rejected', () => {
+    expect(parseSubjectDecision({ decision: 'validated' })).toEqual({
+      decision: 'validated',
+      comment: null,
+    });
+    expect(
+      parseSubjectDecision({ decision: 'to_revise', comment: '  Préciser les données  ' }),
+    ).toEqual({ decision: 'to_revise', comment: 'Préciser les données' });
+
+    for (const decision of ['to_revise', 'rejected'] as const) {
+      const error = catchApiError(() => parseSubjectDecision({ decision, comment: '   ' }));
+      expect(error.getStatus()).toBe(422);
+      const body = error.getResponse() as { detail: { fields: Array<{ path: string }> } };
+      expect(body.detail.fields[0]?.path).toBe('comment');
+    }
+
+    const bad = catchApiError(() => parseSubjectDecision({ decision: 'closed' }));
+    expect(bad.getStatus()).toBe(422);
+  });
+
+  it('valide la clôture avec ou sans commentaire', () => {
+    expect(parseSubjectClosure(undefined)).toEqual({ comment: null });
+    expect(parseSubjectClosure({})).toEqual({ comment: null });
+    expect(parseSubjectClosure({ comment: '  Fin de campagne  ' })).toEqual({
+      comment: 'Fin de campagne',
+    });
+
+    const tooLong = catchApiError(() => parseSubjectClosure({ comment: 'x'.repeat(1001) }));
+    expect(tooLong.getStatus()).toBe(422);
   });
 });
