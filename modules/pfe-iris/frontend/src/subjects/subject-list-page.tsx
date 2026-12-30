@@ -42,8 +42,18 @@ export function subjectsNavItems(user: IdentityUser, activePath: string) {
       label: 'Affectations',
       active: activePath === 'affectations',
     },
+    {
+      href: '/pfe-iris/dossiers',
+      label: 'Dossiers',
+      active: activePath === 'dossiers',
+    },
   ];
   if (isTeacher(user)) {
+    items.push({
+      href: '/pfe-iris/autorisations',
+      label: 'Autorisations',
+      active: activePath === 'autorisations',
+    });
     items.push({
       href: '/pfe-iris/sujets/nouveau',
       label: 'Proposer un sujet',

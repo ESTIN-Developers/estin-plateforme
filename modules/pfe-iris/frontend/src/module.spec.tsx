@@ -3,6 +3,9 @@ import { matchModulePage } from '@estin/shell-ui';
 import { describe, expect, it } from 'vitest';
 import { ApplicationsPage } from './applications/applications-page';
 import { AssignmentsPage } from './assignments/assignments-page';
+import { AuthorizationsPage } from './dossiers/authorizations-page';
+import { DossierDetailPage } from './dossiers/dossier-detail-page';
+import { DossiersPage } from './dossiers/dossiers-page';
 import { pfeIrisModule } from './index';
 import { HomePage } from './pages/home-page';
 import { EditSubjectPage } from './subjects/edit-subject-page';
@@ -32,6 +35,13 @@ describe('module pfe-iris (frontend)', () => {
     });
     expect(matchModulePage(pfeIrisModule, ['candidatures'])?.page.component).toBe(ApplicationsPage);
     expect(matchModulePage(pfeIrisModule, ['affectations'])?.page.component).toBe(AssignmentsPage);
+    expect(matchModulePage(pfeIrisModule, ['dossiers'])?.page.component).toBe(DossiersPage);
+    expect(matchModulePage(pfeIrisModule, ['dossiers', 'abc-123'])?.page.component).toBe(
+      DossierDetailPage,
+    );
+    expect(matchModulePage(pfeIrisModule, ['autorisations'])?.page.component).toBe(
+      AuthorizationsPage,
+    );
   });
 
   it('affiche le titre du module au premier rendu', () => {

@@ -115,6 +115,17 @@ Tenir cette matrice à jour avec `contracts/openapi.yaml` (voir `platform/identi
 | US-20 (étudiants affectés et places restantes) | Should | `GET /subjects/{id}`, `POST /assignments`, `sujets`, `sujets/:id`, `affectations` | `assignments.db.spec.ts` (« respecte la capacité bloquante… capacity null »), `assignments-page.spec.tsx` |
 | US-21 (vue consolidée et annulation admin) | Must | `GET /assignments`, `POST /assignments/{id}/cancellation`, `affectations` | `assignments.db.spec.ts` (« permet à l’administration d’annuler… »), `assignments-page.spec.tsx`, `contract.spec.ts` (16 routes métier + `/health`) |
 
+## Traçabilité des user stories (Phase 4)
+
+| Story | Priorité | API / Pages | Tests nommés |
+|---|---|---|---|
+| US-25 (autorisation de soutenance par l'encadrant) | Must | `POST /dossiers/{id}/documents`, `autorisations`, `dossiers/:id` | `dossiers.db.spec.ts` (« dépose les 3 documents… »), `dossiers-page.spec.tsx` |
+| US-26 (mémoire final par l'étudiant) | Must | `POST /dossiers/{id}/documents`, `dossiers/:id` | `dossiers.db.spec.ts` (« dépose les 3 documents… »), `storage.service.spec.ts` |
+| US-27 (rapport de plagiat par l'étudiant) | Must | `POST /dossiers/{id}/documents`, `dossiers/:id` | `dossiers.db.spec.ts` (« dépose les 3 documents… complétude ») |
+| US-28 (complétude des 3 pièces) | Must | `GET /dossiers`, `GET /dossiers/{id}`, `dossiers`, `dossiers/:id` | `dossiers.db.spec.ts` (« complete=false / true »), `dossiers-page.spec.tsx` |
+| US-29 (téléchargement sécurisé par portée/jury) | Must | `GET /document-versions/{versionId}/content` | `dossiers.db.spec.ts` (« streaming PDF et droits », « lecture jury ») |
+| US-30 (historique des dépôts et remplacements) | Should | `GET /dossiers/{id}/history`, `dossiers/:id` | `dossiers.db.spec.ts` (« numérote les remplacements… », « rouvre après annulation… historique admin »), `dossiers-page.spec.tsx`, `contract.spec.ts` (21 routes métier + `/health`) |
+
 ## Commandes
 
 ```bash
