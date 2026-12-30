@@ -1076,6 +1076,8 @@ paths:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
         - { name: academicYearId, in: query, schema: { type: string } }
+        - { name: departmentId, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string, maxLength: 120 } }
       responses:
         '200':
           description: Page d'étudiants non affectés.
@@ -1094,12 +1096,15 @@ paths:
                           required: [studentId, level, departmentId]
                           properties:
                             studentId: { type: string }
+                            firstName: { type: string }
+                            lastName: { type: string }
                             level: { type: string }
                             departmentId: { type: string }
                             pendingApplications: { type: integer }
                             acceptedApplications: { type: integer }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
 
   /api/v1/pfe-iris/students/{studentId}/summary:
     parameters:
@@ -1129,10 +1134,18 @@ paths:
         in: query
         required: true
         schema: { type: string, enum: [xlsx, pdf] }
+      - { name: academicYearId, in: query, schema: { type: string } }
+      - { name: status, in: query, schema: { type: string } }
+      - { name: departmentId, in: query, schema: { type: string } }
+      - { name: complete, in: query, schema: { type: boolean } }
+      - { name: q, in: query, schema: { type: string, maxLength: 120 } }
     get:
       tags: [FollowUp]
       operationId: exportReport
       summary: Exporter un rapport filtré en XLSX ou PDF (administration)
+      description: |
+        Génère un fichier XLSX ou PDF uniquement si au moins un résultat correspond aux filtres ;
+        sinon renvoie `404 PFE_IRIS_EMPTY_EXPORT` (aucun fichier trompeur).
       x-roles: [administration]
       responses:
         '200':

@@ -7,7 +7,7 @@ import type {
   Teacher,
   TeacherPage,
 } from '@estin/core-data-contracts';
-import { ReferenceDataClient } from './reference-data.client.js';
+import { ReferenceDataClient, type ListStudentsQuery } from './reference-data.client.js';
 
 export class FakeReferenceDataClient extends ReferenceDataClient {
   academicYears: AcademicYear[] = [];
@@ -95,12 +95,20 @@ export class FakeReferenceDataClient extends ReferenceDataClient {
     return this.students.find((s) => s.id === studentId) ?? null;
   }
 
-  async listStudents(
-    token: string,
-    query: { level?: string; academicYearId?: string; page?: number; pageSize?: number } = {},
-  ): Promise<StudentPage> {
+  async listStudents(token: string, query: ListStudentsQuery = {}): Promise<StudentPage> {
     this.lastTokens.push(token);
-    const filtered = this.students.filter((s) => (query.level ? s.level === query.level : true));
+    const needle = query.q?.trim().toLowerCase();
+    const filtered = this.students.filter((s) => {
+      if (query.level && s.level !== query.level) return false;
+      if (query.academicYearId && s.academicYearId !== query.academicYearId) return false;
+      if (query.departmentId && s.departmentId !== query.departmentId) return false;
+      if (needle) {
+        const haystack =
+          `${s.id} ${s.firstName} ${s.lastName} ${s.registrationNumber}`.toLowerCase();
+        if (!haystack.includes(needle)) return false;
+      }
+      return true;
+    });
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 20;
     const start = (page - 1) * pageSize;

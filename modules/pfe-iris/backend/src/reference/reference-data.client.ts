@@ -14,13 +14,19 @@ import {
 import { loadConfig } from '../common/config.js';
 import { PfeIrisErrorCode, pfeIrisError } from '../common/errors.js';
 
+export interface ListStudentsQuery {
+  level?: string;
+  academicYearId?: string;
+  departmentId?: string;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}
+
 export abstract class ReferenceDataClient {
   abstract getCurrentAcademicYear(token: string): Promise<AcademicYear>;
   abstract getStudent(token: string, studentId: string): Promise<Student | null>;
-  abstract listStudents(
-    token: string,
-    query?: { level?: string; academicYearId?: string; page?: number; pageSize?: number },
-  ): Promise<StudentPage>;
+  abstract listStudents(token: string, query?: ListStudentsQuery): Promise<StudentPage>;
   abstract getTeacher(token: string, teacherId: string): Promise<Teacher | null>;
   abstract listTeachers(token: string): Promise<TeacherPage>;
   abstract getRoom(token: string, roomId: string): Promise<Room | null>;
@@ -86,13 +92,12 @@ export class HttpReferenceDataClient extends ReferenceDataClient {
     return envelope?.data ?? null;
   }
 
-  async listStudents(
-    token: string,
-    query: { level?: string; academicYearId?: string; page?: number; pageSize?: number } = {},
-  ): Promise<StudentPage> {
+  async listStudents(token: string, query: ListStudentsQuery = {}): Promise<StudentPage> {
     const params = new URLSearchParams();
     if (query.level) params.set('level', query.level);
     if (query.academicYearId) params.set('academicYearId', query.academicYearId);
+    if (query.departmentId) params.set('departmentId', query.departmentId);
+    if (query.q) params.set('q', query.q);
     if (query.page) params.set('page', String(query.page));
     if (query.pageSize) params.set('pageSize', String(query.pageSize));
     const qs = params.toString();

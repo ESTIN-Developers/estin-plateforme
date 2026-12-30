@@ -9,6 +9,8 @@ import { DefenseReportsController, DefensesController } from './defenses/defense
 import { DefensesService } from './defenses/defenses.service.js';
 import { DossiersController } from './dossiers/dossiers.controller.js';
 import { DossiersService } from './dossiers/dossiers.service.js';
+import { FollowUpController } from './follow-up/follow-up.controller.js';
+import { FollowUpService } from './follow-up/follow-up.service.js';
 import { PfeIrisController } from './pfe-iris.controller.js';
 import { PlanningController } from './planning/planning.controller.js';
 import { PlanningService } from './planning/planning.service.js';
@@ -28,6 +30,7 @@ import { SubjectsService } from './subjects/subjects.service.js';
     PlanningController,
     DefensesController,
     DefenseReportsController,
+    FollowUpController,
   ],
   providers: [
     PrismaService,
@@ -39,6 +42,7 @@ import { SubjectsService } from './subjects/subjects.service.js';
     DossiersService,
     PlanningService,
     DefensesService,
+    FollowUpService,
     { provide: ReferenceDataClient, useClass: HttpReferenceDataClient },
   ],
   exports: [PrismaService, StorageService, AuditService, ReferenceDataClient],
