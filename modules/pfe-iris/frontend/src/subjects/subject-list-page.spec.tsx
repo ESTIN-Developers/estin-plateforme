@@ -34,7 +34,7 @@ describe('vues de liste des sujets (US-04..06)', () => {
     expect(html).toContain('Assistant numérique pour la bibliothèque');
     expect(html).toContain('Génie logiciel');
     expect(html).toContain('TypeScript');
-    expect(html).toContain('2 étudiants');
+    expect(html).toContain('2 places restantes sur 2');
 
     const empty = renderToStaticMarkup(
       <StudentSubjectsView subjects={[]} emptyFiltered={true} onReset={vi.fn()} />,

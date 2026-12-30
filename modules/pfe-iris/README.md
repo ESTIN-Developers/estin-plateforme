@@ -99,6 +99,22 @@ Tenir cette matrice à jour avec `contracts/openapi.yaml` (voir `platform/identi
 | US-09 (demander des modifications avec observations) | Should | `POST /subjects/{id}/decision`, `sujets/:id`, `sujets/:id/modifier` | `subjects.db.spec.ts` (« couvre le cycle complet… »), `subject-form.spec.tsx`, `subject-detail-page.spec.tsx` |
 | US-10 (cycle de vie `draft` → `closed` et transitions) | Should | `POST /subjects/{id}/review`, `POST /subjects/{id}/closure`, `GET /subjects/{id}/history` | `subjects.db.spec.ts` (« couvre le cycle complet… », « refuse toute transition incompatible… »), `contract.spec.ts` (9 routes Subjects + `/health`) |
 
+## Traçabilité des user stories (Phase 3)
+
+| Story | Priorité | API / Pages | Tests nommés |
+|---|---|---|---|
+| US-11 (catalogue des sujets validés) | Must | `GET /subjects`, `sujets` | `subjects.db.spec.ts` (« applique la portée 404… »), `subject-list-page.spec.tsx` |
+| US-12 (rechercher par titre, domaine, techno, encadrant) | Should | `GET /subjects?q=…`, `sujets` | `subjects.db.spec.ts` (« filtre par recherche q… »), `subject-list-page.spec.tsx` |
+| US-13 (détail et compétences requises) | Must | `GET /subjects/{id}`, `sujets/:id` | `subject-detail-page.spec.tsx` |
+| US-14 (candidater selon quota et règles) | Must | `POST /subjects/{id}/applications`, `sujets/:id` | `applications.db.spec.ts` (« permet de candidater… », « applique le quota PFE_IRIS_MAX_APPLICATIONS… »), `applications-page.spec.tsx` |
+| US-15 (motivation de candidature) | Could | `POST /subjects/{id}/applications`, `ApplyDialog` | `applications.spec.ts` (« valide la motivation… »), `applications-page.spec.tsx` (note : requise 10..1000 car. selon `openapi.yaml`) |
+| US-16 (suivre et retirer ses candidatures) | Must | `GET /applications`, `POST /applications/{id}/withdrawal`, `candidatures` | `applications.db.spec.ts` (« permet de candidater… retrait… »), `applications-page.spec.tsx` |
+| US-17 (consulter et filtrer les candidatures reçues) | Must | `GET /applications`, `candidatures` | `applications.db.spec.ts` (« filtre les candidatures par rôle… »), `applications-page.spec.tsx` |
+| US-18 (accepter ou refuser une candidature) | Must | `POST /applications/{id}/decision`, `candidatures` | `applications.spec.ts`, `applications.db.spec.ts` (« décisions atomiques »), `applications-page.spec.tsx` |
+| US-19 (affecter depuis une candidature acceptée) | Must | `POST /assignments`, `affectations` | `assignments.db.spec.ts` (« affecte depuis une candidature acceptée… »), `assignments-page.spec.tsx` |
+| US-20 (étudiants affectés et places restantes) | Should | `GET /subjects/{id}`, `POST /assignments`, `sujets`, `sujets/:id`, `affectations` | `assignments.db.spec.ts` (« respecte la capacité bloquante… capacity null »), `assignments-page.spec.tsx` |
+| US-21 (vue consolidée et annulation admin) | Must | `GET /assignments`, `POST /assignments/{id}/cancellation`, `affectations` | `assignments.db.spec.ts` (« permet à l’administration d’annuler… »), `assignments-page.spec.tsx`, `contract.spec.ts` (16 routes métier + `/health`) |
+
 ## Commandes
 
 ```bash

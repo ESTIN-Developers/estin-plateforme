@@ -10,7 +10,7 @@ import { isAdmin, isTeacher, useIdentity } from '../lib/use-identity';
 import { ModuleNav } from '../ui/module-nav';
 import { ErrorState, LoadingState } from '../ui/page-states';
 import styles from '../ui/ui.module.css';
-import { canTeacherEdit, formatCapacity } from './labels';
+import { canTeacherEdit, formatAvailability, formatCapacity } from './labels';
 import { SubjectStatusBadge } from './status-badge';
 import { SubjectDecisionPanel, type AdminAction } from './subject-decision-panel';
 import { SubjectHistory } from './subject-history';
@@ -117,6 +117,12 @@ export function SubjectDetailView({
             <div>
               <dt className={styles['definitionTerm']}>Capacité</dt>
               <dd className={styles['definitionValue']}>{formatCapacity(subject.capacity)}</dd>
+            </div>
+            <div>
+              <dt className={styles['definitionTerm']}>Disponibilité</dt>
+              <dd className={styles['definitionValue']}>
+                {formatAvailability(subject.capacity, subject.activeAssignmentsCount)}
+              </dd>
             </div>
             {typeof subject.activeAssignmentsCount === 'number' && (
               <div>

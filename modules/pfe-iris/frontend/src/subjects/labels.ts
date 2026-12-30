@@ -60,6 +60,13 @@ export function formatCapacity(capacity: number | null): string {
   return `${capacity} étudiant${capacity > 1 ? 's' : ''}`;
 }
 
+export function formatAvailability(capacity: number | null, activeAssignmentsCount = 0): string {
+  if (capacity === null) return 'Capacité non renseignée';
+  const remaining = Math.max(0, capacity - activeAssignmentsCount);
+  if (remaining === 0) return `Complet (${activeAssignmentsCount} / ${capacity})`;
+  return `${remaining} place${remaining > 1 ? 's' : ''} restante${remaining > 1 ? 's' : ''} sur ${capacity}`;
+}
+
 export function statusLabel(status: string | null): string {
   if (!status) return 'Création';
   return SUBJECT_STATUS_LABELS[status as SubjectStatus] ?? status;

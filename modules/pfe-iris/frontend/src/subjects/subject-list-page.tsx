@@ -15,6 +15,7 @@ import {
   SUBJECT_STATUS_OPTIONS,
   canTeacherEdit,
   countQuotaSubjects,
+  formatAvailability,
   formatCapacity,
 } from './labels';
 import { SubjectStatusBadge } from './status-badge';
@@ -35,6 +36,11 @@ export function subjectsNavItems(user: IdentityUser, activePath: string) {
       href: '/pfe-iris/candidatures',
       label: 'Candidatures',
       active: activePath === 'candidatures',
+    },
+    {
+      href: '/pfe-iris/affectations',
+      label: 'Affectations',
+      active: activePath === 'affectations',
     },
   ];
   if (isTeacher(user)) {
@@ -86,7 +92,8 @@ export function StudentSubjectsView({
           </div>
           <h2 className={styles['cardTitle']}>{subject.title}</h2>
           <p className={styles['cardMeta']}>
-            Encadrant : {subject.supervisorId} · Capacité : {formatCapacity(subject.capacity)}
+            Encadrant : {subject.supervisorId} ·{' '}
+            {formatAvailability(subject.capacity, subject.activeAssignmentsCount)}
           </p>
           <p className={styles['cardBody']}>
             {subject.description.length > 160
