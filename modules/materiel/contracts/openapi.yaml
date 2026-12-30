@@ -1,0 +1,544 @@
+openapi: 3.1.0
+info:
+  title: API du module « Matériel » (laboratoire LITAN)
+  version: 0.1.0
+  description: |
+    Gestion du matériel et des ressources du laboratoire LITAN.
+
+    Deux contrôles d'accès s'enchaînent, fermés par défaut :
+    - `x-roles` : rôles de la plateforme, vérifiés par le guard de P1 ;
+    - `x-lab-roles` : rôles de laboratoire, relus en base à chaque appel. Une personne sans adhésion
+      active reçoit 403 `MATERIEL_NOT_A_MEMBER` ou `MATERIEL_MEMBERSHIP_INACTIVE` ; un rôle
+      insuffisant, 403 `MATERIEL_ROLE_FORBIDDEN`.
+
+    Les dates sans heure sont au format AAAA-MM-JJ ; les instants, en UTC (ISO 8601).
+servers:
+  - url: http://localhost:3000
+    description: Coque en développement (relaie /api vers l'application hôte)
+security:
+  - bearer: []
+paths:
+  /api/v1/materiel/health:
+    get:
+      operationId: getHealth
+      summary: Sonde de santé du module
+      security: []
+      x-roles: public
+      responses:
+        '200':
+          description: Le module répond.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                properties:
+                  status:
+                    type: string
+                    const: ok
+  /api/v1/materiel/me:
+    get:
+      operationId: getMe
+      summary: Rôle de laboratoire et droits de la personne connectée
+      description: Inscrit « Accès au module » au journal, au plus une fois toutes les 30 minutes.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+      responses:
+        '200':
+          description: Adhésion.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/reference-values:
+    get:
+      operationId: listReferenceValues
+      summary: Catégories, localisations, types de composants et emplacements
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+      parameters:
+        - name: kind
+          in: query
+          schema:
+            $ref: '#/components/schemas/ReferenceKind'
+      responses:
+        '200':
+          description: Valeurs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReferenceValue'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createReferenceValue
+      summary: Ajouter une valeur à une liste
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - kind
+                - label
+              properties:
+                kind:
+                  $ref: '#/components/schemas/ReferenceKind'
+                label:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+      responses:
+        '201':
+          description: Valeur ajoutée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceValue'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/notifications:
+    get:
+      operationId: listNotifications
+      summary: Avis de la personne connectée
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+      parameters:
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page d'avis et nombre de non-lus.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - required:
+                      - unread
+                    properties:
+                      unread:
+                        type: integer
+                        minimum: 0
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Notification'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/notifications/read:
+    post:
+      operationId: readAllNotifications
+      summary: Marquer tous ses avis comme lus
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+      responses:
+        '204':
+          description: Fait.
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/notifications/{id}/read:
+    post:
+      operationId: readNotification
+      summary: Marquer un de ses avis comme lu
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Fait.
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/journal-entries:
+    get:
+      operationId: listJournalEntries
+      summary: Journal des actions, en lecture seule
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+      parameters:
+        - name: actorId
+          in: query
+          schema:
+            $ref: '#/components/schemas/PersonId'
+        - name: action
+          in: query
+          schema:
+            $ref: '#/components/schemas/JournalAction'
+        - name: outcome
+          in: query
+          schema:
+            type: string
+            enum:
+              - success
+              - refused
+        - name: from
+          in: query
+          description: Premier jour inclus.
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: Dernier jour inclus.
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Entrées, de la plus récente à la plus ancienne.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/JournalEntry'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Jeton d'accès Keycloak (realm estin), voir platform/identity/docs/format-jwt.md.
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PersonId:
+      name: personId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/PersonId'
+    Page:
+      name: page
+      in: query
+      description: 20 éléments par page.
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+  responses:
+    Error:
+      description: Erreur au format commun { code, message, detail }.
+      content:
+        application/json:
+          schema:
+            $ref: ../../../platform/shell/errors/error.schema.json
+  schemas:
+    LabRole:
+      type: string
+      enum:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+    PersonId:
+      type: string
+      pattern: ^(etu|ens|adm|tst)-[0-9]{4}$
+      maxLength: 40
+      examples:
+        - etu-0083
+    Person:
+      type: object
+      description:
+        '`name` est `null` si le référentiel ne connaît pas la personne, ne la montre pas ou ne
+        répond pas.'
+      required:
+        - id
+        - name
+      properties:
+        id:
+          $ref: '#/components/schemas/PersonId'
+        name:
+          type:
+            - string
+            - 'null'
+    Page:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+        pagination:
+          type: object
+          required:
+            - page
+            - pageSize
+            - totalItems
+            - totalPages
+          properties:
+            page:
+              type: integer
+            pageSize:
+              type: integer
+              const: 20
+            totalItems:
+              type: integer
+            totalPages:
+              type: integer
+    Me:
+      type: object
+      required:
+        - personId
+        - name
+        - role
+        - permissions
+      properties:
+        personId:
+          $ref: '#/components/schemas/PersonId'
+        name:
+          type: string
+          description: Nom du jeton, jamais stocké.
+        role:
+          $ref: '#/components/schemas/LabRole'
+        permissions:
+          type: array
+          items:
+            type: string
+            enum:
+              - viewEquipment
+              - manageEquipment
+              - viewEquipmentHistory
+              - viewComponents
+              - manageComponents
+              - borrowComponents
+              - reportAnomalies
+              - declareRequests
+              - decideRequests
+              - manageMaintenance
+              - manageMembers
+              - viewJournal
+    ReferenceKind:
+      type: string
+      enum:
+        - category
+        - location
+        - component_type
+        - storage
+    ReferenceValue:
+      type: object
+      required:
+        - id
+        - kind
+        - label
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/ReferenceKind'
+        label:
+          type: string
+    Notification:
+      type: object
+      required:
+        - id
+        - type
+        - subject
+        - status
+        - targetId
+        - readAt
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+            - low_stock
+            - anomaly_reported
+            - anomaly_updated
+            - request_submitted
+            - request_updated
+            - maintenance_due
+        subject:
+          type: string
+        status:
+          type:
+            - string
+            - 'null'
+        targetId:
+          type: string
+          format: uuid
+        readAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    JournalAction:
+      type: string
+      enum:
+        - module.access
+        - page.view
+        - member.create
+        - member.update
+        - member.role_change
+        - member.deactivate
+        - member.reactivate
+        - reference.create
+        - equipment.create
+        - equipment.update
+        - equipment.assign
+        - equipment.return
+        - equipment.relocate
+        - equipment.state_change
+        - component.create
+        - component.update
+        - component.borrow
+        - component.return
+        - request.create
+        - request.approve
+        - request.refuse
+        - request.start
+        - request.deliver
+        - request.integrate
+        - anomaly.report
+        - anomaly.handle
+        - anomaly.resolve
+        - intervention.create
+        - maintenance.create
+        - maintenance.update
+        - maintenance.complete
+    JournalEntry:
+      type: object
+      required:
+        - id
+        - createdAt
+        - actor
+        - action
+        - object
+        - outcome
+        - detail
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        actor:
+          $ref: '#/components/schemas/Person'
+        action:
+          $ref: '#/components/schemas/JournalAction'
+        object:
+          type:
+            - string
+            - 'null'
+        outcome:
+          type: string
+          enum:
+            - success
+            - refused
+        detail:
+          type:
+            - object
+            - 'null'
