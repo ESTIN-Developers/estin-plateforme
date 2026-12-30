@@ -39,6 +39,15 @@ const IMPLEMENTED_SCOPE = new Set<string>([
   'post /api/v1/pfe-iris/dossiers/{id}/documents',
   'get /api/v1/pfe-iris/dossiers/{id}/history',
   'get /api/v1/pfe-iris/document-versions/{versionId}/content',
+  'get /api/v1/pfe-iris/time-slots',
+  'post /api/v1/pfe-iris/time-slots',
+  'put /api/v1/pfe-iris/time-slots/{id}',
+  'get /api/v1/pfe-iris/teacher-eligibilities',
+  'post /api/v1/pfe-iris/teacher-eligibilities',
+  'put /api/v1/pfe-iris/teacher-eligibilities/{teacherId}',
+  'get /api/v1/pfe-iris/teacher-unavailabilities',
+  'post /api/v1/pfe-iris/teacher-unavailabilities',
+  'put /api/v1/pfe-iris/teacher-unavailabilities/{id}',
 ]);
 
 const contract = parse(
