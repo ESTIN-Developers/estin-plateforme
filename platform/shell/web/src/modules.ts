@@ -12,9 +12,9 @@ import { pfeIrisModule } from '@estin/pfe-iris-frontend';
  */
 export const MODULES: ModuleManifest[] = [
   pfeStagesModule,
+  pfeIrisModule,
   helloModule,
   pfeModule,
-  pfeIrisModule,
   // estin:module-list — `pnpm module:creer` ajoute les modules au-dessus de cette ligne.
 ];
 
