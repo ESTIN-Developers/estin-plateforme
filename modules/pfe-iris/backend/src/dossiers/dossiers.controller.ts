@@ -19,6 +19,7 @@ import {
   parseDocumentType,
   parseDossierListQuery,
   type DocumentVersionResponse,
+  type DossierHistoryResponse,
   type DossierListResponse,
   type DossierResponse,
   type UploadedMultipartFile,
@@ -45,6 +46,12 @@ export class DossiersController {
   @Roles('student', 'teacher', 'department-head', 'administration')
   getById(@Caller() caller: RequestCaller, @Param('id') id: string): Promise<DossierResponse> {
     return this.dossiers.getById(caller, id);
+  }
+
+  @Get('dossiers/:id/history')
+  @Roles('administration')
+  history(@Param('id') id: string): Promise<DossierHistoryResponse> {
+    return this.dossiers.getHistory(id);
   }
 
   @Post('dossiers/:id/documents')

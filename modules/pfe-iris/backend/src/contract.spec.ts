@@ -37,6 +37,7 @@ const IMPLEMENTED_SCOPE = new Set<string>([
   'get /api/v1/pfe-iris/dossiers',
   'get /api/v1/pfe-iris/dossiers/{id}',
   'post /api/v1/pfe-iris/dossiers/{id}/documents',
+  'get /api/v1/pfe-iris/dossiers/{id}/history',
   'get /api/v1/pfe-iris/document-versions/{versionId}/content',
 ]);
 

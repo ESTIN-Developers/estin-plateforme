@@ -207,4 +207,78 @@ describe('Dossiers API — Phase 4, Lot 1 (US-25..29)', () => {
     expect(blocked.status).toBe(409);
     expect(blocked.body.code).toBe('PFE_IRIS_INVALID_TRANSITION');
   });
+
+  it('rouvre le remplacement après annulation de soutenance, autorise la lecture jury et trace l’historique admin (US-29, US-30)', async () => {
+    const assignment = await seedAssignment();
+
+    const authV1 = await test
+      .request(TEACHER, 'post', `/dossiers/${assignment.id}/documents`)
+      .field('type', 'authorization')
+      .attach('file', VALID_PDF, 'auth-v1.pdf');
+    const thesisV1 = await test
+      .request(STUDENT, 'post', `/dossiers/${assignment.id}/documents`)
+      .field('type', 'thesis')
+      .attach('file', VALID_PDF, 'memoire-v1.pdf');
+    expect(authV1.status).toBe(201);
+    expect(thesisV1.status).toBe(201);
+
+    // Soutenance programmée avec COLLEAGUE comme membre du jury : lecture/téléchargement autorisés pour le jury.
+    const defense = await test.prisma.defense.create({
+      data: {
+        assignmentId: assignment.id,
+        roomId: 'sal-c101',
+        startsAt: new Date('2027-06-15T09:00:00Z'),
+        endsAt: new Date('2027-06-15T10:00:00Z'),
+        status: 'scheduled',
+        jury: { create: [{ teacherId: COLLEAGUE.id, isPresident: true }] },
+      },
+    });
+    expect((await test.call(COLLEAGUE, 'get', `/dossiers/${assignment.id}`)).status).toBe(200);
+    expect((await test.call(COLLEAGUE, 'get', '/dossiers')).body.data).toHaveLength(1);
+    expect(
+      (await test.call(COLLEAGUE, 'get', `/document-versions/${thesisV1.body.id}/content`)).status,
+    ).toBe(200);
+
+    // Annulation de la soutenance : remplacement rouvert (v2) ; un non-jury ne voit plus le dossier.
+    await test.prisma.defense.update({
+      where: { id: defense.id },
+      data: { status: 'cancelled', cancelledReason: 'Report de test.' },
+    });
+    expect((await test.call(COLLEAGUE, 'get', `/dossiers/${assignment.id}`)).status).toBe(404);
+
+    // Deux dépôts concurrents après réouverture : versions distinctes 2 et 3.
+    const [r2, r3] = await Promise.all([
+      test
+        .request(STUDENT, 'post', `/dossiers/${assignment.id}/documents`)
+        .field('type', 'thesis')
+        .attach('file', VALID_PDF, 'memoire-v2a.pdf'),
+      test
+        .request(STUDENT, 'post', `/dossiers/${assignment.id}/documents`)
+        .field('type', 'thesis')
+        .attach('file', VALID_PDF, 'memoire-v2b.pdf'),
+    ]);
+    expect([r2.status, r3.status]).toEqual([201, 201]);
+    expect([r2.body.version, r3.body.version].sort((a, b) => a - b)).toEqual([2, 3]);
+
+    // Historique chronologique réservé à administration (403 pour étudiant/enseignant, 404 UUID inconnu).
+    expect((await test.call(STUDENT, 'get', `/dossiers/${assignment.id}/history`)).status).toBe(
+      403,
+    );
+    expect((await test.call(TEACHER, 'get', `/dossiers/${assignment.id}/history`)).status).toBe(
+      403,
+    );
+    expect((await test.call(ADMIN, 'get', '/dossiers/pas-un-uuid/history')).status).toBe(404);
+
+    const history = await test.call(ADMIN, 'get', `/dossiers/${assignment.id}/history`);
+    expect(history.status).toBe(200);
+    expect(history.body.data).toHaveLength(4);
+    expect(
+      history.body.data
+        .filter((v: { type: string }) => v.type === 'thesis')
+        .map((v: { version: number }) => v.version),
+    ).toEqual([1, 2, 3]);
+    expect(
+      history.body.data.every((v: { storageKey?: string }) => v.storageKey === undefined),
+    ).toBe(true);
+  });
 });

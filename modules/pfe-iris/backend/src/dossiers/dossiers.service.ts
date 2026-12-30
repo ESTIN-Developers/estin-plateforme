@@ -15,6 +15,7 @@ import {
   type DocumentType,
   type DocumentVersionResponse,
   type DossierDocumentSlot,
+  type DossierHistoryResponse,
   type DossierListQuery,
   type DossierListResponse,
   type DossierResponse,
@@ -382,5 +383,39 @@ export class DossiersService {
 
     const stream = await this.storage.openPdfStream(version.storageKey);
     return { stream, fileName: version.fileName };
+  }
+
+  async getHistory(assignmentId: string): Promise<DossierHistoryResponse> {
+    if (!isUuid(assignmentId)) {
+      throw pfeIrisError(
+        HttpStatus.NOT_FOUND,
+        PfeIrisErrorCode.RESOURCE_NOT_FOUND,
+        NOT_FOUND_DOSSIER,
+      );
+    }
+
+    const assignment = await this.prisma.assignment.findUnique({
+      where: { id: assignmentId },
+      select: { id: true },
+    });
+    if (!assignment) {
+      throw pfeIrisError(
+        HttpStatus.NOT_FOUND,
+        PfeIrisErrorCode.RESOURCE_NOT_FOUND,
+        NOT_FOUND_DOSSIER,
+      );
+    }
+
+    const versions = await this.prisma.documentVersion.findMany({
+      where: { document: { assignmentId } },
+      include: { document: { select: { type: true } } },
+      orderBy: [{ createdAt: 'asc' }, { version: 'asc' }],
+    });
+
+    return {
+      data: versions.map((row) =>
+        toDocumentVersionResponse(row.document.type as DocumentType, row),
+      ),
+    };
   }
 }

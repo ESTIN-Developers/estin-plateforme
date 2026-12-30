@@ -50,6 +50,10 @@ export interface DossierListResponse {
   };
 }
 
+export interface DossierHistoryResponse {
+  data: DocumentVersionResponse[];
+}
+
 export interface UploadedMultipartFile {
   originalname: string;
   buffer: Buffer;
