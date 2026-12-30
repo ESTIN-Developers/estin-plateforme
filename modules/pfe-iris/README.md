@@ -140,6 +140,17 @@ Tenir cette matrice à jour avec `contracts/openapi.yaml` (voir `platform/identi
 | US-38 (métadonnées auteur/date du rapport) | Should | `GET /defenses/{id}/reports`, `GET /defense-reports/{versionId}/content` | `defenses.db.spec.ts` (« Consultation/téléchargement réservés »), `defenses-page.spec.tsx` |
 | US-39 (statut `scheduled` → `held` → `report_submitted`, annulation, archivage) | Must | `completion`, `cancellation`, `archive`, `soutenances/:id` | `defenses.db.spec.ts` (« cycle complet jusqu’à archivage »), `contract.spec.ts` (41 routes métier + `/health`) |
 
+## Traçabilité des user stories (Phase 6)
+
+| Story | Priorité | API / Pages | Tests nommés |
+|---|---|---|---|
+| US-22 (étudiants non affectés en fin de cycle) | Must | `GET /unassigned-students`, `affectations` (onglet admin) | `follow-up.spec.ts`, `follow-up.db.spec.ts` (« liste les étudiants 3CS inscrits non affectés… ») |
+| US-23 (anomalies d'affectation) | Should | `GET /students/{studentId}/summary`, `etudiants/:id` | `follow-up.db.spec.ts` (« détecte les 4 anomalies US-23… »), `follow-up.spec.tsx` |
+| US-24 (exports affectations XLSX/PDF filtrés, refus si vide) | Should | `GET /exports/assignments?format=xlsx\|pdf`, `affectations` | `exports.spec.ts` (accents français XLSX/PDF), `exports.db.spec.ts` (`404 PFE_IRIS_EMPTY_EXPORT`, filtre `departmentId`) |
+| US-40 (tableau de bord par rôle) | Should | `GET /dashboards/me`, `/` (`HomePage`) | `dashboards.db.spec.ts`, `follow-up.spec.tsx` |
+| US-41 (exports sujets, dossiers, soutenances XLSX/PDF) | Could | `GET /exports/{reportType}?format=xlsx\|pdf`, `sujets`, `dossiers`, `soutenances` | `exports.db.spec.ts` (« exporte les sujets, dossiers et soutenances en PDF filtré ») |
+| Notifications in-app & aide | — | `GET /notifications`, `PATCH /notifications/{id}/read`, `/`, `aide` | `notifications.db.spec.ts` (isolation, idempotence, 6 déclencheurs, résilience panne), `follow-up.spec.tsx`, `contract.spec.ts` (**48/48** opérations) |
+
 ## Commandes
 
 ```bash

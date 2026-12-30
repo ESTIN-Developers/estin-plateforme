@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button, DataTable, PageHeader, apiGet } from '@estin/shell-ui';
+import { ExportBar } from '../follow-up/export-bar';
 import { getErrorMessage } from '../lib/api-errors';
 import { isAdmin, isTeacher, useIdentity } from '../lib/use-identity';
 import { subjectsNavItems } from '../subjects/subject-list-page';
@@ -195,6 +196,10 @@ export function DossiersPage() {
             </Button>
           </div>
         </form>
+      )}
+
+      {admin && (
+        <ExportBar reportType="dossiers" filters={{ complete: appliedComplete || undefined }} />
       )}
 
       {result.kind === 'loading' && <LoadingState message="Chargement des dossiers…" />}

@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { Alert, Button, DataTable, PageHeader, apiGet, apiSend } from '@estin/shell-ui';
+import { Alert, Button, DataTable, PageHeader, TextField, apiGet, apiSend } from '@estin/shell-ui';
 import type { Application, ApplicationListResponse } from '../applications/types';
+import { ExportBar } from '../follow-up/export-bar';
+import type { UnassignedStudentItem, UnassignedStudentsResponse } from '../follow-up/types';
 import { extractFieldErrors, getErrorMessage, type FieldErrors } from '../lib/api-errors';
 import { formatDate } from '../lib/format';
 import { isAdmin, isTeacher, useIdentity } from '../lib/use-identity';
@@ -186,7 +188,15 @@ export function AdminAssignmentsView({
       rows={assignments}
       getRowKey={(row) => row.id}
       columns={[
-        { key: 'studentId', header: 'Étudiant' },
+        {
+          key: 'studentId',
+          header: 'Étudiant',
+          render: (row) => (
+            <a className={styles['inlineLink']} href={`/pfe-iris/etudiants/${row.studentId}`}>
+              {row.studentId}
+            </a>
+          ),
+        },
         {
           key: 'subject',
           header: 'Sujet',
@@ -308,6 +318,14 @@ export function AssignmentsPage() {
   const [cancelTarget, setCancelTarget] = useState<Assignment | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelLocalError, setCancelLocalError] = useState<string | null>(null);
+  const [adminTab, setAdminTab] = useState<'all' | 'unassigned' | 'orphan-subjects'>('all');
+  const [unassignedQ, setUnassignedQ] = useState('');
+  const [appliedUnassignedQ, setAppliedUnassignedQ] = useState('');
+  const [unassignedState, setUnassignedState] = useState<
+    | { kind: 'loading' }
+    | { kind: 'ready'; items: UnassignedStudentItem[]; total: number }
+    | { kind: 'error'; message: string }
+  >({ kind: 'loading' });
 
   const user = identity.kind === 'ready' ? identity.user : null;
   const admin = user ? isAdmin(user) : false;
@@ -426,6 +444,29 @@ export function AssignmentsPage() {
     }
   };
 
+  useEffect(() => {
+    if (!admin || adminTab !== 'unassigned') return;
+    let active = true;
+    const params = new URLSearchParams({ page: '1', pageSize: '100' });
+    if (appliedUnassignedQ) params.set('q', appliedUnassignedQ);
+    apiGet<UnassignedStudentsResponse>(`/api/v1/pfe-iris/unassigned-students?${params.toString()}`)
+      .then((response) => {
+        if (active) {
+          setUnassignedState({
+            kind: 'ready',
+            items: response.data,
+            total: response.pagination.total,
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) setUnassignedState({ kind: 'error', message: getErrorMessage(error) });
+      });
+    return () => {
+      active = false;
+    };
+  }, [admin, adminTab, appliedUnassignedQ, refreshKey]);
+
   if (identity.kind === 'loading') {
     return (
       <>
@@ -475,96 +516,236 @@ export function AssignmentsPage() {
         </Alert>
       )}
 
-      {(admin || teacher) && (
-        <form className={styles['filters']} onSubmit={handleSearch} role="search">
-          <SelectField
-            label="Statut"
-            name="status"
-            placeholder="Tous les statuts"
-            options={ASSIGNMENT_STATUS_OPTIONS}
-            value={draftFilters.status}
-            onChange={(e) => setDraftFilters((prev) => ({ ...prev, status: e.target.value }))}
-          />
-          <SelectField
-            label="Sujet"
-            name="subjectId"
-            placeholder="Tous les sujets"
-            options={subjects.map((s) => ({ value: s.id, label: s.title }))}
-            value={draftFilters.subjectId}
-            onChange={(e) => setDraftFilters((prev) => ({ ...prev, subjectId: e.target.value }))}
-          />
-          <div className={styles['filterActions']}>
-            <Button type="submit">Filtrer</Button>
-            <Button variant="secondary" onClick={handleReset}>
-              Réinitialiser
-            </Button>
-          </div>
-        </form>
+      {admin && (
+        <div className={styles['actions']} style={{ marginBottom: 'var(--ds-space-4)' }}>
+          <Button
+            variant={adminTab === 'all' ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setAdminTab('all')}
+          >
+            Toutes les affectations
+          </Button>
+          <Button
+            variant={adminTab === 'unassigned' ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setAdminTab('unassigned')}
+          >
+            Étudiants non affectés
+          </Button>
+          <Button
+            variant={adminTab === 'orphan-subjects' ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setAdminTab('orphan-subjects')}
+          >
+            Sujets sans affectation
+          </Button>
+        </div>
       )}
 
-      {result.kind === 'loading' && <LoadingState message="Chargement des affectations…" />}
-      {result.kind === 'error' && <ErrorState message={result.message} />}
-      {result.kind === 'ready' && (
-        <>
-          {admin ? (
-            <AdminAssignmentsView
-              assignments={result.response.data}
-              subjectsById={subjectsById}
-              emptyFiltered={hasActiveFilters}
-              onReset={handleReset}
-              onCancel={(assignment) => {
-                setCancelReason('');
-                setCancelLocalError(null);
-                setActionFieldErrors({});
-                setCancelTarget(assignment);
-              }}
+      {admin && adminTab === 'all' && (
+        <ExportBar
+          reportType="assignments"
+          filters={{ status: appliedFilters.status || undefined }}
+        />
+      )}
+
+      {admin && adminTab === 'unassigned' ? (
+        <section className={styles['section']}>
+          <form
+            className={styles['filters']}
+            onSubmit={(e) => {
+              e.preventDefault();
+              setUnassignedState({ kind: 'loading' });
+              setAppliedUnassignedQ(unassignedQ.trim());
+            }}
+            role="search"
+          >
+            <TextField
+              label="Rechercher un étudiant"
+              name="q"
+              placeholder="Nom, prénom ou identifiant…"
+              value={unassignedQ}
+              onChange={(e) => setUnassignedQ(e.target.value)}
             />
-          ) : teacher ? (
-            <TeacherAssignmentsView
-              assignments={result.response.data}
-              acceptedApplications={acceptedApps}
-              subjectsById={subjectsById}
-              submitting={submitting}
-              onAssign={(application) => void handleAssign(application)}
+            <div className={styles['filterActions']}>
+              <Button type="submit">Filtrer</Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setUnassignedQ('');
+                  setAppliedUnassignedQ('');
+                  setUnassignedState({ kind: 'loading' });
+                }}
+              >
+                Réinitialiser
+              </Button>
+            </div>
+          </form>
+          {unassignedState.kind === 'loading' && (
+            <LoadingState message="Chargement des étudiants non affectés…" />
+          )}
+          {unassignedState.kind === 'error' && <ErrorState message={unassignedState.message} />}
+          {unassignedState.kind === 'ready' &&
+            (unassignedState.items.length === 0 ? (
+              <EmptyState
+                title="Aucun étudiant non affecté"
+                description="Tous les étudiants inscrits en fin de cycle disposent d’une affectation active."
+              />
+            ) : (
+              <DataTable<UnassignedStudentItem>
+                caption={`Étudiants non affectés (${unassignedState.total})`}
+                rows={unassignedState.items}
+                getRowKey={(row) => row.studentId}
+                columns={[
+                  {
+                    key: 'studentId',
+                    header: 'Étudiant',
+                    render: (row) => (
+                      <a
+                        className={styles['inlineLink']}
+                        href={`/pfe-iris/etudiants/${row.studentId}`}
+                      >
+                        {row.lastName} {row.firstName} ({row.studentId})
+                      </a>
+                    ),
+                  },
+                  { key: 'level', header: 'Niveau' },
+                  { key: 'departmentId', header: 'Département' },
+                  { key: 'pendingApplications', header: 'En attente' },
+                  { key: 'acceptedApplications', header: 'Acceptées' },
+                ]}
+              />
+            ))}
+        </section>
+      ) : admin && adminTab === 'orphan-subjects' ? (
+        <section className={styles['section']}>
+          <h2 className={styles['sectionTitle']}>Sujets validés sans affectation active</h2>
+          {subjects.filter((s) => s.status === 'validated' && (s.activeAssignmentsCount ?? 0) === 0)
+            .length === 0 ? (
+            <EmptyState
+              title="Aucun sujet sans affectation"
+              description="Tous les sujets validés ont au moins une affectation active."
             />
           ) : (
-            <StudentAssignmentsView
-              assignments={result.response.data}
-              subjectsById={subjectsById}
+            <DataTable<Subject>
+              caption="Sujets validés sans affectation"
+              rows={subjects.filter(
+                (s) => s.status === 'validated' && (s.activeAssignmentsCount ?? 0) === 0,
+              )}
+              getRowKey={(row) => row.id}
+              columns={[
+                {
+                  key: 'title',
+                  header: 'Sujet',
+                  render: (row) => (
+                    <a className={styles['inlineLink']} href={`/pfe-iris/sujets/${row.id}`}>
+                      {row.title}
+                    </a>
+                  ),
+                },
+                { key: 'domain', header: 'Domaine' },
+                { key: 'supervisorId', header: 'Encadrant' },
+              ]}
             />
           )}
-
-          {result.response.pagination.totalPages > 1 && (
-            <div className={styles['pagination']}>
-              <span>
-                Page {result.response.pagination.page} sur {result.response.pagination.totalPages} (
-                {result.response.pagination.total} affectation(s))
-              </span>
-              <div className={styles['actions']}>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => {
-                    setResult({ kind: 'loading' });
-                    setPage((p) => Math.max(1, p - 1));
-                  }}
-                >
-                  Précédent
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page >= result.response.pagination.totalPages}
-                  onClick={() => {
-                    setResult({ kind: 'loading' });
-                    setPage((p) => Math.min(result.response.pagination.totalPages, p + 1));
-                  }}
-                >
-                  Suivant
+        </section>
+      ) : (
+        <>
+          {(admin || teacher) && (
+            <form className={styles['filters']} onSubmit={handleSearch} role="search">
+              <SelectField
+                label="Statut"
+                name="status"
+                placeholder="Tous les statuts"
+                options={ASSIGNMENT_STATUS_OPTIONS}
+                value={draftFilters.status}
+                onChange={(e) => setDraftFilters((prev) => ({ ...prev, status: e.target.value }))}
+              />
+              <SelectField
+                label="Sujet"
+                name="subjectId"
+                placeholder="Tous les sujets"
+                options={subjects.map((s) => ({ value: s.id, label: s.title }))}
+                value={draftFilters.subjectId}
+                onChange={(e) =>
+                  setDraftFilters((prev) => ({ ...prev, subjectId: e.target.value }))
+                }
+              />
+              <div className={styles['filterActions']}>
+                <Button type="submit">Filtrer</Button>
+                <Button variant="secondary" onClick={handleReset}>
+                  Réinitialiser
                 </Button>
               </div>
-            </div>
+            </form>
+          )}
+
+          {result.kind === 'loading' && <LoadingState message="Chargement des affectations…" />}
+          {result.kind === 'error' && <ErrorState message={result.message} />}
+          {result.kind === 'ready' && (
+            <>
+              {admin ? (
+                <AdminAssignmentsView
+                  assignments={result.response.data}
+                  subjectsById={subjectsById}
+                  emptyFiltered={hasActiveFilters}
+                  onReset={handleReset}
+                  onCancel={(assignment) => {
+                    setCancelReason('');
+                    setCancelLocalError(null);
+                    setActionFieldErrors({});
+                    setCancelTarget(assignment);
+                  }}
+                />
+              ) : teacher ? (
+                <TeacherAssignmentsView
+                  assignments={result.response.data}
+                  acceptedApplications={acceptedApps}
+                  subjectsById={subjectsById}
+                  submitting={submitting}
+                  onAssign={(application) => void handleAssign(application)}
+                />
+              ) : (
+                <StudentAssignmentsView
+                  assignments={result.response.data}
+                  subjectsById={subjectsById}
+                />
+              )}
+
+              {result.response.pagination.totalPages > 1 && (
+                <div className={styles['pagination']}>
+                  <span>
+                    Page {result.response.pagination.page} sur{' '}
+                    {result.response.pagination.totalPages} ({result.response.pagination.total}{' '}
+                    affectation(s))
+                  </span>
+                  <div className={styles['actions']}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={page <= 1}
+                      onClick={() => {
+                        setResult({ kind: 'loading' });
+                        setPage((p) => Math.max(1, p - 1));
+                      }}
+                    >
+                      Précédent
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={page >= result.response.pagination.totalPages}
+                      onClick={() => {
+                        setResult({ kind: 'loading' });
+                        setPage((p) => Math.min(result.response.pagination.totalPages, p + 1));
+                      }}
+                    >
+                      Suivant
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </>
       )}

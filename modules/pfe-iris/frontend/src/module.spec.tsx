@@ -10,7 +10,9 @@ import { ScheduleDefensePage } from './defenses/schedule-defense-page';
 import { AuthorizationsPage } from './dossiers/authorizations-page';
 import { DossierDetailPage } from './dossiers/dossier-detail-page';
 import { DossiersPage } from './dossiers/dossiers-page';
+import { StudentSummaryPage } from './follow-up/student-summary-page';
 import { pfeIrisModule } from './index';
+import { HelpPage } from './pages/help-page';
 import { HomePage } from './pages/home-page';
 import { EditSubjectPage } from './subjects/edit-subject-page';
 import { NewSubjectPage } from './subjects/new-subject-page';
@@ -54,6 +56,13 @@ describe('module pfe-iris (frontend)', () => {
     expect(matchModulePage(pfeIrisModule, ['soutenances', 'def-1'])?.page.component).toBe(
       DefenseDetailPage,
     );
+    expect(matchModulePage(pfeIrisModule, ['etudiants', 'etu-0083'])?.page.component).toBe(
+      StudentSummaryPage,
+    );
+    expect(matchModulePage(pfeIrisModule, ['etudiants', 'etu-0083'])?.params).toEqual({
+      id: 'etu-0083',
+    });
+    expect(matchModulePage(pfeIrisModule, ['aide'])?.page.component).toBe(HelpPage);
   });
 
   it('affiche le titre du module au premier rendu', () => {

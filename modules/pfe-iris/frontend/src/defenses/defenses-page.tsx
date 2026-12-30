@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button, DataTable, PageHeader, apiGet } from '@estin/shell-ui';
 import type { Dossier, DossierListResponse } from '../dossiers/types';
+import { ExportBar } from '../follow-up/export-bar';
 import { getErrorMessage } from '../lib/api-errors';
 import { formatDateTime } from '../lib/format';
 import { isAdmin, useIdentity } from '../lib/use-identity';
@@ -217,6 +218,10 @@ export function DefensesPage() {
           </Button>
         </div>
       </form>
+
+      {admin && (
+        <ExportBar reportType="defenses" filters={{ status: appliedStatus || undefined }} />
+      )}
 
       {result.kind === 'loading' && <LoadingState message="Chargement des soutenances…" />}
       {result.kind === 'error' && <ErrorState message={result.message} />}

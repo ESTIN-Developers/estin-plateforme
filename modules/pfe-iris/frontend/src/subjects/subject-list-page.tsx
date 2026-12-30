@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { Alert, Button, DataTable, PageHeader, TextField, apiGet } from '@estin/shell-ui';
+import { ExportBar } from '../follow-up/export-bar';
 import { getErrorMessage } from '../lib/api-errors';
 import { formatDate } from '../lib/format';
 import { isAdmin, isTeacher, useIdentity, type IdentityUser } from '../lib/use-identity';
@@ -72,6 +73,7 @@ export function subjectsNavItems(user: IdentityUser, activePath: string) {
       active: activePath === 'sujets/nouveau',
     });
   }
+  items.push({ href: '/pfe-iris/aide', label: 'Aide', active: activePath === 'aide' });
   return items;
 }
 
@@ -516,6 +518,16 @@ export function SubjectListPage() {
           </Button>
         </div>
       </form>
+
+      {admin && (
+        <ExportBar
+          reportType="subjects"
+          filters={{
+            status: appliedFilters.status || undefined,
+            q: appliedFilters.q || undefined,
+          }}
+        />
+      )}
 
       {result.kind === 'loading' && <LoadingState message="Chargement des sujets…" />}
       {result.kind === 'error' && <ErrorState message={result.message} />}

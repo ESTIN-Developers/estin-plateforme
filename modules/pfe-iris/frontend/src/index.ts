@@ -8,6 +8,8 @@ import { ScheduleDefensePage } from './defenses/schedule-defense-page';
 import { AuthorizationsPage } from './dossiers/authorizations-page';
 import { DossierDetailPage } from './dossiers/dossier-detail-page';
 import { DossiersPage } from './dossiers/dossiers-page';
+import { StudentSummaryPage } from './follow-up/student-summary-page';
+import { HelpPage } from './pages/help-page';
 import { HomePage } from './pages/home-page';
 import { EditSubjectPage } from './subjects/edit-subject-page';
 import { NewSubjectPage } from './subjects/new-subject-page';
@@ -51,5 +53,11 @@ export const pfeIrisModule = defineModule({
       title: 'Détail de soutenance — PFE IRIS',
       component: DefenseDetailPage,
     },
+    {
+      path: 'etudiants/:id',
+      title: 'Suivi étudiant — PFE IRIS',
+      component: StudentSummaryPage,
+    },
+    { path: 'aide', title: 'Aide — PFE IRIS', component: HelpPage },
   ],
 });
