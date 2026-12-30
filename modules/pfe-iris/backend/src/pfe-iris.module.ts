@@ -5,7 +5,7 @@ import { AssignmentsController } from './assignments/assignments.controller.js';
 import { AssignmentsService } from './assignments/assignments.service.js';
 import { AuditService } from './audit/audit.service.js';
 import { PrismaService } from './database/prisma.service.js';
-import { DefensesController } from './defenses/defenses.controller.js';
+import { DefenseReportsController, DefensesController } from './defenses/defenses.controller.js';
 import { DefensesService } from './defenses/defenses.service.js';
 import { DossiersController } from './dossiers/dossiers.controller.js';
 import { DossiersService } from './dossiers/dossiers.service.js';
@@ -27,6 +27,7 @@ import { SubjectsService } from './subjects/subjects.service.js';
     DossiersController,
     PlanningController,
     DefensesController,
+    DefenseReportsController,
   ],
   providers: [
     PrismaService,

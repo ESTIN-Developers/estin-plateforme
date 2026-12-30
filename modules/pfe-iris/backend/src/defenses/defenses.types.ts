@@ -59,6 +59,43 @@ export interface DefenseResponse {
   updatedAt: string;
 }
 
+export interface DefenseReportVersionResponse {
+  id: string;
+  defenseId: string;
+  version: number;
+  fileName: string;
+  sizeBytes: number;
+  sha256: string;
+  uploadedBy: string;
+  createdAt: string;
+}
+
+export interface DefenseReportListResponse {
+  data: DefenseReportVersionResponse[];
+}
+
+export function toDefenseReportVersionResponse(row: {
+  id: string;
+  defenseId: string;
+  version: number;
+  fileName: string;
+  sizeBytes: number;
+  sha256: string;
+  uploadedBy: string;
+  createdAt: Date;
+}): DefenseReportVersionResponse {
+  return {
+    id: row.id,
+    defenseId: row.defenseId,
+    version: row.version,
+    fileName: row.fileName,
+    sizeBytes: row.sizeBytes,
+    sha256: row.sha256,
+    uploadedBy: row.uploadedBy,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
 export interface DefenseListResponse {
   data: DefenseResponse[];
   pagination: {

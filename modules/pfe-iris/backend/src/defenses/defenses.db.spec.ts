@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   ADMIN,
@@ -15,8 +18,11 @@ const OUTSIDER: TestPerson = { id: 'ens-0099', roles: ['teacher'] };
 
 describe('Defenses API — Phase 5, Lot 2 (US-32..36, US-39)', () => {
   let test: TestApp;
+  let tempDir: string;
 
   beforeAll(async () => {
+    tempDir = mkdtempSync(join(tmpdir(), 'pfe-iris-defenses-'));
+    process.env['PFE_IRIS_STORAGE_DIR'] = tempDir;
     test = await createTestApp();
   });
 
@@ -43,6 +49,8 @@ describe('Defenses API — Phase 5, Lot 2 (US-32..36, US-39)', () => {
 
   afterAll(async () => {
     await test.app.close();
+    delete process.env['PFE_IRIS_STORAGE_DIR'];
+    rmSync(tempDir, { recursive: true, force: true });
   });
 
   async function seedAssignment(studentId: string, supervisorId: string, withAllThreeDocs = true) {
@@ -271,5 +279,97 @@ describe('Defenses API — Phase 5, Lot 2 (US-32..36, US-39)', () => {
       jury: baseJury,
     });
     expect(rescheduled.status).toBe(201);
+  });
+
+  it('gère le dépôt et le téléchargement du rapport PDF (président/admin uniquement, après début) (US-37, US-38)', async () => {
+    const validPdf = Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n', 'ascii');
+    const a1 = await seedAssignment(STUDENT.id, TEACHER.id, true);
+    await makeEligible(HEAD.id, COLLEAGUE.id, TEACHER.id);
+
+    // Soutenance dans le futur : dépôt refusé (409).
+    const future = await test.call(ADMIN, 'post', '/defenses', {
+      assignmentId: a1.id,
+      roomId: 'sal-c101',
+      startsAt: '2028-06-16T09:00:00Z',
+      endsAt: '2028-06-16T10:00:00Z',
+      jury: baseJury,
+    });
+    const futureId = future.body.id as string;
+
+    const tooEarly = await test
+      .request(HEAD, 'post', `/defenses/${futureId}/reports`)
+      .attach('file', validPdf, 'rapport.pdf');
+    expect(tooEarly.status).toBe(409);
+
+    // Déplacer la soutenance dans le passé.
+    await test.prisma.defense.update({
+      where: { id: futureId },
+      data: {
+        startsAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
+        endsAt: new Date(Date.now() - 60 * 60 * 1000),
+      },
+    });
+
+    // Étudiant = 403 ; jury non-président (COLLEAGUE) et encadrant non-président (TEACHER) = 404.
+    expect(
+      (
+        await test
+          .request(STUDENT, 'post', `/defenses/${futureId}/reports`)
+          .attach('file', validPdf, 'rapport.pdf')
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await test
+          .request(COLLEAGUE, 'post', `/defenses/${futureId}/reports`)
+          .attach('file', validPdf, 'rapport.pdf')
+      ).status,
+    ).toBe(404);
+    expect((await test.call(TEACHER, 'get', `/defenses/${futureId}/reports`)).status).toBe(404);
+
+    // Président dépose le PDF : statut passe à report_submitted, pas de champ grade ni storageKey.
+    const uploaded = await test
+      .request(HEAD, 'post', `/defenses/${futureId}/reports`)
+      .attach('file', validPdf, 'pv-soutenance.pdf');
+    expect(uploaded.status).toBe(201);
+    expect(uploaded.body).toMatchObject({
+      defenseId: futureId,
+      version: 1,
+      uploadedBy: HEAD.id,
+      fileName: 'pv-soutenance.pdf',
+    });
+    expect(uploaded.body.storageKey).toBeUndefined();
+    expect(uploaded.body.grade).toBeUndefined();
+
+    const refreshed = await test.call(ADMIN, 'get', `/defenses/${futureId}`);
+    expect(refreshed.body.status).toBe('report_submitted');
+
+    // Second dépôt depuis report_submitted refusé selon le contrat strict (scheduled/held uniquement).
+    expect(
+      (
+        await test
+          .request(ADMIN, 'post', `/defenses/${futureId}/reports`)
+          .attach('file', validPdf, 'pv-v2.pdf')
+      ).status,
+    ).toBe(409);
+
+    // Consultation/téléchargement réservés à président et admin.
+    const versionId = uploaded.body.id as string;
+    const download = await test.call(ADMIN, 'get', `/defense-reports/${versionId}/content`);
+    expect(download.status).toBe(200);
+    expect(download.headers['content-type']).toContain('application/pdf');
+    expect(download.headers['x-content-type-options']).toBe('nosniff');
+    expect((await test.call(HEAD, 'get', `/defense-reports/${versionId}/content`)).status).toBe(
+      200,
+    );
+    expect(
+      (await test.call(COLLEAGUE, 'get', `/defense-reports/${versionId}/content`)).status,
+    ).toBe(404);
+    expect((await test.call(STUDENT, 'get', `/defense-reports/${versionId}/content`)).status).toBe(
+      403,
+    );
+
+    // Archivage désormais possible.
+    expect((await test.call(ADMIN, 'post', `/defenses/${futureId}/archive`)).status).toBe(200);
   });
 });

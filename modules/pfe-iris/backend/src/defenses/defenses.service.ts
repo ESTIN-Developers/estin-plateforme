@@ -1,3 +1,4 @@
+import type { ReadStream } from 'node:fs';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { hasAnyRole } from '@estin/identity-auth';
 import { AuditService } from '../audit/audit.service.js';
@@ -5,17 +6,25 @@ import type { RequestCaller } from '../common/caller.decorator.js';
 import { loadConfig } from '../common/config.js';
 import { PfeIrisErrorCode, pfeIrisError } from '../common/errors.js';
 import { PrismaService, type Tx } from '../database/prisma.service.js';
-import { DOCUMENT_TYPES, type DocumentType } from '../dossiers/dossiers.types.js';
+import {
+  DOCUMENT_TYPES,
+  type DocumentType,
+  type UploadedMultipartFile,
+} from '../dossiers/dossiers.types.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { ReferenceDataClient } from '../reference/reference-data.client.js';
+import { StorageService } from '../storage/storage.service.js';
 import { isUuid } from '../subjects/subjects.types.js';
 import {
+  toDefenseReportVersionResponse,
   toDefenseResponse,
   type DefenseCancelInput,
   type DefenseCheckResponse,
   type DefenseConflict,
   type DefenseListQuery,
   type DefenseListResponse,
+  type DefenseReportListResponse,
+  type DefenseReportVersionResponse,
   type DefenseResponse,
   type DefenseWriteInput,
 } from './defenses.types.js';
@@ -37,12 +46,21 @@ function canReadDefense(caller: RequestCaller, defense: DefenseWithRelations): b
   return defense.jury.some((member) => member.teacherId === caller.user.personId);
 }
 
+function canAccessReport(
+  caller: RequestCaller,
+  jury: Array<{ teacherId: string; isPresident: boolean }>,
+): boolean {
+  if (hasAnyRole(caller.user, 'administration')) return true;
+  return jury.some((member) => member.teacherId === caller.user.personId && member.isPresident);
+}
+
 @Injectable()
 export class DefensesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly reference: ReferenceDataClient,
+    private readonly storage: StorageService,
   ) {}
 
   private async evaluateChecks(
@@ -625,5 +643,187 @@ export class DefensesService {
     });
 
     return toDefenseResponse(updated);
+  }
+
+  async listReports(caller: RequestCaller, defenseId: string): Promise<DefenseReportListResponse> {
+    if (!isUuid(defenseId)) {
+      throw pfeIrisError(
+        HttpStatus.NOT_FOUND,
+        PfeIrisErrorCode.RESOURCE_NOT_FOUND,
+        NOT_FOUND_DEFENSE,
+      );
+    }
+
+    const defense = await this.prisma.defense.findUnique({
+      where: { id: defenseId },
+      include: { jury: { select: { teacherId: true, isPresident: true } } },
+    });
+    if (!defense || !canAccessReport(caller, defense.jury)) {
+      throw pfeIrisError(
+        HttpStatus.NOT_FOUND,
+        PfeIrisErrorCode.RESOURCE_NOT_FOUND,
+        NOT_FOUND_DEFENSE,
+      );
+    }
+
+    const reports = await this.prisma.defenseReportVersion.findMany({
+      where: { defenseId },
+      orderBy: [{ createdAt: 'asc' }, { version: 'asc' }],
+    });
+    return { data: reports.map(toDefenseReportVersionResponse) };
+  }
+
+  async uploadReport(
+    caller: RequestCaller,
+    defenseId: string,
+    file: UploadedMultipartFile | undefined,
+  ): Promise<DefenseReportVersionResponse> {
+    if (!isUuid(defenseId)) {
+      throw pfeIrisError(
+        HttpStatus.NOT_FOUND,
+        PfeIrisErrorCode.RESOURCE_NOT_FOUND,
+        NOT_FOUND_DEFENSE,
+      );
+    }
+
+    if (!file || !file.buffer) {
+      throw pfeIrisError(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        PfeIrisErrorCode.VALIDATION_FAILED,
+        'La requête contient des champs invalides.',
+        {
+          fields: [{ path: 'file', rule: 'REQUIRED', message: 'Le fichier PDF est obligatoire.' }],
+        },
+      );
+    }
+
+    const defense = await this.prisma.defense.findUnique({
+      where: { id: defenseId },
+      include: { jury: { select: { teacherId: true, isPresident: true } } },
+    });
+    if (!defense || !canAccessReport(caller, defense.jury)) {
+      throw pfeIrisError(
+        HttpStatus.NOT_FOUND,
+        PfeIrisErrorCode.RESOURCE_NOT_FOUND,
+        NOT_FOUND_DEFENSE,
+      );
+    }
+
+    if (defense.status !== 'scheduled' && defense.status !== 'held') {
+      throw pfeIrisError(
+        HttpStatus.CONFLICT,
+        PfeIrisErrorCode.INVALID_TRANSITION,
+        'Le rapport ne peut être déposé que pour une soutenance programmée ou tenue.',
+      );
+    }
+
+    if (defense.startsAt.getTime() > Date.now()) {
+      throw pfeIrisError(
+        HttpStatus.CONFLICT,
+        PfeIrisErrorCode.INVALID_TRANSITION,
+        "Le rapport ne peut être déposé qu'après l'heure de début de la soutenance.",
+      );
+    }
+
+    const stored = await this.storage.savePdf(file.buffer, file.originalname);
+
+    try {
+      const created = await this.prisma.$transaction(async (tx) => {
+        const lockKey = `defense-report:${defenseId}`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
+
+        const current = await tx.defense.findUnique({
+          where: { id: defenseId },
+          select: { status: true, startsAt: true },
+        });
+        if (!current || (current.status !== 'scheduled' && current.status !== 'held')) {
+          throw pfeIrisError(
+            HttpStatus.CONFLICT,
+            PfeIrisErrorCode.INVALID_TRANSITION,
+            'Le rapport ne peut être déposé que pour une soutenance programmée ou tenue.',
+          );
+        }
+
+        const latest = await tx.defenseReportVersion.findFirst({
+          where: { defenseId },
+          orderBy: { version: 'desc' },
+          select: { version: true },
+        });
+        const nextVersion = (latest?.version ?? 0) + 1;
+
+        const report = await tx.defenseReportVersion.create({
+          data: {
+            defenseId,
+            version: nextVersion,
+            fileName: stored.fileName,
+            storageKey: stored.storageKey,
+            sizeBytes: stored.sizeBytes,
+            sha256: stored.sha256,
+            uploadedBy: caller.user.personId,
+          },
+        });
+
+        await tx.defense.update({
+          where: { id: defenseId },
+          data: { status: 'report_submitted' },
+        });
+
+        await this.audit.record(
+          {
+            actorId: caller.user.personId,
+            action: 'defense_report.uploaded',
+            entity: 'defense_report_version',
+            entityId: report.id,
+            details: {
+              defenseId,
+              version: report.version,
+              fileName: report.fileName,
+              sizeBytes: report.sizeBytes,
+              sha256: report.sha256,
+            },
+          },
+          tx,
+        );
+
+        return report;
+      });
+
+      return toDefenseReportVersionResponse(created);
+    } catch (error) {
+      await this.storage.deletePdf(stored.storageKey);
+      throw error;
+    }
+  }
+
+  async openReportContent(
+    caller: RequestCaller,
+    versionId: string,
+  ): Promise<{ stream: ReadStream; fileName: string }> {
+    if (!isUuid(versionId)) {
+      throw pfeIrisError(
+        HttpStatus.NOT_FOUND,
+        PfeIrisErrorCode.RESOURCE_NOT_FOUND,
+        'Rapport introuvable.',
+      );
+    }
+
+    const report = await this.prisma.defenseReportVersion.findUnique({
+      where: { id: versionId },
+      include: {
+        defense: {
+          include: { jury: { select: { teacherId: true, isPresident: true } } },
+        },
+      },
+    });
+    if (!report || !canAccessReport(caller, report.defense.jury)) {
+      throw pfeIrisError(
+        HttpStatus.NOT_FOUND,
+        PfeIrisErrorCode.RESOURCE_NOT_FOUND,
+        'Rapport introuvable.',
+      );
+    }
+
+    const stream = await this.storage.openPdfStream(report.storageKey);
+    return { stream, fileName: report.fileName };
   }
 }
