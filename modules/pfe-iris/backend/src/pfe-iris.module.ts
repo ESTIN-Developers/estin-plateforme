@@ -4,6 +4,8 @@ import { ApplicationsService } from './applications/applications.service.js';
 import { AssignmentsController } from './assignments/assignments.controller.js';
 import { AssignmentsService } from './assignments/assignments.service.js';
 import { AuditService } from './audit/audit.service.js';
+import { DashboardsController } from './dashboards/dashboards.controller.js';
+import { DashboardsService } from './dashboards/dashboards.service.js';
 import { PrismaService } from './database/prisma.service.js';
 import { DefenseReportsController, DefensesController } from './defenses/defenses.controller.js';
 import { DefensesService } from './defenses/defenses.service.js';
@@ -11,6 +13,8 @@ import { DossiersController } from './dossiers/dossiers.controller.js';
 import { DossiersService } from './dossiers/dossiers.service.js';
 import { FollowUpController } from './follow-up/follow-up.controller.js';
 import { FollowUpService } from './follow-up/follow-up.service.js';
+import { NotificationsController } from './notifications/notifications.controller.js';
+import { NotificationsService } from './notifications/notifications.service.js';
 import { PfeIrisController } from './pfe-iris.controller.js';
 import { PlanningController } from './planning/planning.controller.js';
 import { PlanningService } from './planning/planning.service.js';
@@ -31,11 +35,14 @@ import { SubjectsService } from './subjects/subjects.service.js';
     DefensesController,
     DefenseReportsController,
     FollowUpController,
+    DashboardsController,
+    NotificationsController,
   ],
   providers: [
     PrismaService,
     StorageService,
     AuditService,
+    NotificationsService,
     SubjectsService,
     ApplicationsService,
     AssignmentsService,
@@ -43,8 +50,9 @@ import { SubjectsService } from './subjects/subjects.service.js';
     PlanningService,
     DefensesService,
     FollowUpService,
+    DashboardsService,
     { provide: ReferenceDataClient, useClass: HttpReferenceDataClient },
   ],
-  exports: [PrismaService, StorageService, AuditService, ReferenceDataClient],
+  exports: [PrismaService, StorageService, AuditService, NotificationsService, ReferenceDataClient],
 })
 export class PfeIrisModule {}

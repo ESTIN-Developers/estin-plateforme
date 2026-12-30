@@ -6,6 +6,7 @@ import { loadConfig } from '../common/config.js';
 import { PfeIrisErrorCode, pfeIrisError } from '../common/errors.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { isUuid } from '../subjects/subjects.types.js';
 import {
   APPLICATION_ACTIVE_STATUSES,
@@ -25,6 +26,7 @@ export class ApplicationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(caller: RequestCaller, query: ApplicationListQuery): Promise<ApplicationListResponse> {
@@ -314,6 +316,13 @@ export class ApplicationsService {
       );
 
       return application;
+    });
+
+    const decisionLabel = input.decision === 'accepted' ? 'acceptée' : 'refusée';
+    await this.notifications.notify(updated.studentId, {
+      type: 'application.decided',
+      message: `Votre candidature a été ${decisionLabel}.`,
+      link: '/pfe-iris/candidatures',
     });
 
     return toApplicationResponse(updated);

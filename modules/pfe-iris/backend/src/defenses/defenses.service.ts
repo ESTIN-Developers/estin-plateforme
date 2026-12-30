@@ -12,6 +12,7 @@ import {
   type UploadedMultipartFile,
 } from '../dossiers/dossiers.types.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { ReferenceDataClient } from '../reference/reference-data.client.js';
 import { StorageService } from '../storage/storage.service.js';
 import { isUuid } from '../subjects/subjects.types.js';
@@ -61,6 +62,7 @@ export class DefensesService {
     private readonly audit: AuditService,
     private readonly reference: ReferenceDataClient,
     private readonly storage: StorageService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private async evaluateChecks(
@@ -387,6 +389,19 @@ export class DefensesService {
       return defense;
     });
 
+    await this.notifications.notify(
+      [
+        created.assignment.studentId,
+        created.assignment.supervisorId,
+        ...created.jury.map((m) => m.teacherId),
+      ],
+      {
+        type: 'defense.scheduled',
+        message: 'Une soutenance PFE a été programmée.',
+        link: `/pfe-iris/soutenances/${created.id}`,
+      },
+    );
+
     return toDefenseResponse(created);
   }
 
@@ -584,6 +599,19 @@ export class DefensesService {
       );
       return defense;
     });
+
+    await this.notifications.notify(
+      [
+        updated.assignment.studentId,
+        updated.assignment.supervisorId,
+        ...updated.jury.map((m) => m.teacherId),
+      ],
+      {
+        type: 'defense.cancelled',
+        message: 'Une soutenance PFE a été annulée.',
+        link: `/pfe-iris/soutenances/${updated.id}`,
+      },
+    );
 
     return toDefenseResponse(updated);
   }

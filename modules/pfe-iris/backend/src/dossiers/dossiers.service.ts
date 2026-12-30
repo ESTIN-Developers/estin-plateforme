@@ -7,6 +7,7 @@ import type { RequestCaller } from '../common/caller.decorator.js';
 import { PfeIrisErrorCode, pfeIrisError } from '../common/errors.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { isUuid } from '../subjects/subjects.types.js';
 import {
@@ -87,6 +88,7 @@ export class DossiersService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(caller: RequestCaller, query: DossierListQuery): Promise<DossierListResponse> {
@@ -340,6 +342,14 @@ export class DossiersService {
 
         return version;
       });
+
+      if (type === 'authorization') {
+        await this.notifications.notify(existing.studentId, {
+          type: 'authorization.deposited',
+          message: "L'autorisation de soutenance a été déposée par votre encadrant.",
+          link: `/pfe-iris/dossiers/${assignmentId}`,
+        });
+      }
 
       return toDocumentVersionResponse(type, created);
     } catch (error) {

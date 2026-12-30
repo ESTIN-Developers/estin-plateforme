@@ -6,6 +6,7 @@ import { loadConfig } from '../common/config.js';
 import { PfeIrisErrorCode, pfeIrisError } from '../common/errors.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { ReferenceDataClient } from '../reference/reference-data.client.js';
 import {
   SUBJECT_DECIDABLE_STATUSES,
@@ -58,6 +59,7 @@ export class SubjectsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly reference: ReferenceDataClient,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(caller: RequestCaller, query: SubjectListQuery): Promise<SubjectListResponse> {
@@ -465,7 +467,7 @@ export class SubjectsService {
     id: string,
     input: SubjectDecisionInput,
   ): Promise<SubjectResponse> {
-    return this.transitionAsAdmin(caller, id, {
+    const decided = await this.transitionAsAdmin(caller, id, {
       allowedFrom: SUBJECT_DECIDABLE_STATUSES,
       toStatus: input.decision,
       comment: input.comment,
@@ -473,6 +475,17 @@ export class SubjectsService {
       conflictMessage:
         "Une décision n'est autorisée que sur un sujet au statut « soumis » ou « en cours d'examen ».",
     });
+    const labels: Record<SubjectDecisionInput['decision'], string> = {
+      validated: 'validé',
+      to_revise: 'renvoyé pour modifications',
+      rejected: 'refusé',
+    };
+    await this.notifications.notify(decided.supervisorId, {
+      type: 'subject.decided',
+      message: `Votre sujet « ${decided.title} » a été ${labels[input.decision]}.`,
+      link: `/pfe-iris/sujets/${decided.id}`,
+    });
+    return decided;
   }
 
   async close(

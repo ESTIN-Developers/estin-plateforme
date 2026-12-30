@@ -5,6 +5,7 @@ import type { RequestCaller } from '../common/caller.decorator.js';
 import { PfeIrisErrorCode, pfeIrisError } from '../common/errors.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { isUuid } from '../subjects/subjects.types.js';
 import {
   toAssignmentResponse,
@@ -23,6 +24,7 @@ export class AssignmentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(caller: RequestCaller, query: AssignmentListQuery): Promise<AssignmentListResponse> {
@@ -232,6 +234,12 @@ export class AssignmentsService {
       return assignment;
     });
 
+    await this.notifications.notify(created.studentId, {
+      type: 'assignment.created',
+      message: 'Votre affectation PFE a été confirmée.',
+      link: `/pfe-iris/dossiers/${created.id}`,
+    });
+
     return toAssignmentResponse(created);
   }
 
@@ -292,6 +300,12 @@ export class AssignmentsService {
       );
 
       return assignment;
+    });
+
+    await this.notifications.notify([updated.studentId, updated.supervisorId], {
+      type: 'assignment.cancelled',
+      message: "Une affectation PFE a été annulée par l'administration.",
+      link: '/pfe-iris/affectations',
     });
 
     return toAssignmentResponse(updated);
