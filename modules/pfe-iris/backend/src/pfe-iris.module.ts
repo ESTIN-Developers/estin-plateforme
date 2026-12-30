@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ApplicationsController } from './applications/applications.controller.js';
+import { ApplicationsService } from './applications/applications.service.js';
 import { AuditService } from './audit/audit.service.js';
 import { PrismaService } from './database/prisma.service.js';
 import { PfeIrisController } from './pfe-iris.controller.js';
@@ -9,12 +11,13 @@ import { SubjectsService } from './subjects/subjects.service.js';
 
 /** Module NestJS importé par l'application hôte (`platform/shell/api/src/modules.ts`). */
 @Module({
-  controllers: [PfeIrisController, SubjectsController],
+  controllers: [PfeIrisController, SubjectsController, ApplicationsController],
   providers: [
     PrismaService,
     StorageService,
     AuditService,
     SubjectsService,
+    ApplicationsService,
     { provide: ReferenceDataClient, useClass: HttpReferenceDataClient },
   ],
   exports: [PrismaService, StorageService, AuditService, ReferenceDataClient],
