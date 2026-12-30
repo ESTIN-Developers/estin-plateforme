@@ -1,0 +1,240 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Refusal, fakeApi, pageOf } from '../testing/fake-api';
+import { ID, laptop, meriem, rayan, references, request, sensor } from '../testing/fixtures';
+import { renderPage } from '../testing/render-page';
+
+const goTo = vi.hoisted(() => vi.fn());
+vi.mock('../navigate', () => ({ goTo }));
+
+const type = (label: string | RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+const invalid = (...fields: [string, string][]) =>
+  new Refusal(422, {
+    code: 'VALIDATION_FAILED',
+    message: 'La requête contient des champs invalides.',
+    detail: { fields: fields.map(([path, message]) => ({ path, rule: 'REQUIRED', message })) },
+  });
+
+beforeEach(() => goTo.mockReset());
+afterEach(() => vi.unstubAllGlobals());
+
+describe('matériel (E5 à E7)', () => {
+  const lists = {
+    'GET /reference-values': references,
+    'GET /equipment/filter-options': { suppliers: ['A'], users: [rayan] },
+  };
+
+  it('combine les filtres et revient à la première page', async () => {
+    const calls = fakeApi('guest', { ...lists, 'GET /equipment': pageOf([laptop], 45) });
+    renderPage('equipements');
+    await screen.findByRole('table', { name: 'Matériel' });
+    click('Suivant');
+    await waitFor(() => expect(calls.at(-1)?.query.get('page')).toBe('2'));
+    type('Catégorie', 'c1');
+    type('État', 'available');
+    await waitFor(() => {
+      const query = calls.at(-1)?.query;
+      expect(query?.get('categoryId')).toBe('c1');
+      expect(query?.get('state')).toBe('available');
+      expect(query?.get('page')).toBe('1');
+    });
+    expect(screen.queryByRole('link', { name: 'Ajouter un matériel' })).toBeNull();
+  });
+
+  it('propose de réinitialiser quand rien ne correspond', async () => {
+    const calls = fakeApi('guest', { ...lists, 'GET /equipment': pageOf([]) });
+    renderPage('equipements');
+    await screen.findByText('Aucun matériel trouvé');
+    type('Désignation ou référence', 'zzz');
+    await waitFor(() => expect(calls.at(-1)?.query.get('q')).toBe('zzz'));
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: /Réinitialiser/ })).at(-1) as Element,
+    );
+    await waitFor(() => expect(calls.at(-1)?.query.has('q')).toBe(false));
+  });
+
+  it('signale une référence en double sous le champ et garde la saisie', async () => {
+    fakeApi('team_lead', {
+      'GET /reference-values': references,
+      'GET /assignable-members': [rayan],
+      'POST /equipment': invalid(['reference', 'Cette référence existe déjà.']),
+    });
+    renderPage('equipements/nouveau');
+    await screen.findByLabelText(/^Désignation/);
+    type(/^Désignation/, 'PC portable');
+    type(/^Référence/, 'LIT-PC-014');
+    click('Enregistrer');
+    expect((await screen.findByRole('alert')).textContent).toBe('Cette référence existe déjà.');
+    expect((screen.getByLabelText(/^Désignation/) as HTMLInputElement).value).toBe('PC portable');
+    expect(goTo).not.toHaveBeenCalled();
+  });
+
+  it('modifie une fiche et garde un utilisateur qui n’est plus membre actif', async () => {
+    const calls = fakeApi('team_lead', {
+      'GET /reference-values': references,
+      'GET /assignable-members': [meriem],
+      [`GET /equipment/${ID}`]: laptop,
+      [`PATCH /equipment/${ID}`]: laptop,
+    });
+    renderPage(`equipements/${ID}/modifier`);
+    const user = (await screen.findByLabelText(/^Utilisateur actuel/)) as HTMLSelectElement;
+    await waitFor(() => expect(user.options).toHaveLength(3));
+    expect(user.value).toBe('ens-0002');
+    type(/^Utilisateur actuel/, '');
+    click('Enregistrer');
+    await waitFor(() =>
+      expect(goTo).toHaveBeenCalledWith(`/materiel/equipements/${ID}`, 'updated'),
+    );
+    expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({
+      currentUserId: '',
+    });
+  });
+
+  it('ajoute une catégorie sans quitter le formulaire', async () => {
+    let values = references;
+    fakeApi('team_lead', {
+      'GET /reference-values': () => values,
+      'GET /assignable-members': [],
+      'POST /reference-values': () => {
+        const created = { id: 'c2', kind: 'category', label: 'Optique' };
+        values = [...values, created];
+        return created;
+      },
+    });
+    renderPage('equipements/nouveau');
+    fireEvent.click(await screen.findByRole('button', { name: /à cette liste : Catégorie/ }));
+    type('Nouvelle valeur', 'Optique');
+    fireEvent.keyDown(screen.getByLabelText('Nouvelle valeur'), { key: 'Enter' });
+    await waitFor(() =>
+      expect((screen.getByLabelText(/^Catégorie/) as HTMLSelectElement).value).toBe('c2'),
+    );
+  });
+
+  it('montre l’étiquette et l’historique en lecture seule à un responsable', async () => {
+    fakeApi('team_lead', {
+      [`GET /equipment/${ID}`]: laptop,
+      [`GET /equipment/${ID}/label`]: {
+        url: `https://litan.example/materiel/equipements/${ID}`,
+        reference: laptop.reference,
+        designation: laptop.designation,
+      },
+      [`GET /equipment/${ID}/movements`]: pageOf([
+        {
+          id: 'm1',
+          createdAt: '2026-12-10T10:05:00.000Z',
+          type: 'assignment',
+          user: rayan,
+          from: null,
+          to: null,
+          author: meriem,
+        },
+      ]),
+      'GET /interventions': pageOf([]),
+    });
+    renderPage(`equipements/${ID}`);
+    const history = await screen.findByRole('table', { name: 'Historique des mouvements' });
+    expect(within(history).getByText('10/12/2026 11:05')).toBeTruthy();
+    expect(within(history).getByText('Affectation')).toBeTruthy();
+    expect(within(history).queryByRole('button')).toBeNull();
+    expect(screen.getByRole('img', { name: 'QR code de la fiche LIT-PC-014' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: "Imprimer l'étiquette" })).toBeTruthy();
+  });
+
+  it('ne montre à un invité que la fiche, et ne demande rien d’autre', async () => {
+    const calls = fakeApi('guest', { [`GET /equipment/${ID}`]: laptop });
+    renderPage(`equipements/${ID}`);
+    await screen.findByText('03/11/2026');
+    expect(calls.map((call) => call.path)).toEqual(['/me', `/equipment/${ID}`]);
+    expect(screen.queryByText('Signaler une anomalie')).toBeNull();
+    expect(screen.queryByText('Modifier')).toBeNull();
+  });
+});
+
+describe('maintenance (E10), journal (E4) et accueil (E2)', () => {
+  it('filtre le journal et n’offre aucune action dessus', async () => {
+    const calls = fakeApi('admin', {
+      'GET /journal-entries': pageOf([
+        {
+          id: 'j1',
+          createdAt: '2026-12-10T10:05:00.000Z',
+          actor: meriem,
+          action: 'equipment.assign',
+          object: 'LIT-PC-014',
+          outcome: 'success',
+          detail: null,
+        },
+      ]),
+    });
+    renderPage('journal');
+    const table = await screen.findByRole('table', { name: 'Journal des actions' });
+    expect(within(table).getByText('Affectation')).toBeTruthy();
+    expect(within(table).queryByRole('button')).toBeNull();
+    type('Utilisateur', 'ens-0010');
+    type('Du', '2026-12-01');
+    await waitFor(() => {
+      expect(calls.at(-1)?.query.get('actorId')).toBe('ens-0010');
+      expect(calls.at(-1)?.query.get('from')).toBe('2026-12-01');
+    });
+  });
+
+  it('montre les blocs du rôle, la sauvegarde manquante et les avis', async () => {
+    const calls = fakeApi('admin', {
+      'GET /dashboard': {
+        equipment: 23,
+        myLoans: 0,
+        myRequests: 1,
+        lead: {
+          lowStock: 1,
+          pendingRequests: 1,
+          openAnomalies: 2,
+          dueMaintenance: 0,
+          alerts: [sensor],
+          toProcess: [{ ...request, quantity: 5 }],
+        },
+        admin: { activeMembers: 5, lastBackup: null },
+      },
+      'GET /notifications': {
+        ...pageOf([
+          {
+            id: 'n1',
+            type: 'request_updated',
+            subject: 'Station',
+            status: 'approved',
+            targetId: ID,
+            readAt: null,
+            createdAt: '2026-12-13T09:00:00.000Z',
+          },
+        ]),
+        unread: 1,
+      },
+      'POST /notifications/read': undefined,
+    });
+    renderPage('');
+    await screen.findByRole('link', { name: '2Anomalies ouvertes' });
+    expect(screen.getByText(/Aucune sauvegarde enregistrée/)).toBeTruthy();
+    expect(screen.getAllByText('Oscilloscope numérique (×5)').length).toBeGreaterThan(0);
+    const notice = await screen.findByRole('link', { name: 'Demande validée : Station' });
+    expect(notice.getAttribute('href')).toBe(`/materiel/demandes/${ID}`);
+    click('Tout marquer comme lu');
+    await waitFor(() =>
+      expect(calls.some((call) => call.path === '/notifications/read')).toBe(true),
+    );
+  });
+
+  it('n’affiche à un invité ni compteur personnel ni bloc de responsable', async () => {
+    fakeApi('guest', {
+      'GET /dashboard': { equipment: 23, myLoans: null, myRequests: null, lead: null, admin: null },
+      'GET /notifications': { ...pageOf([]), unread: 0 },
+    });
+    renderPage('');
+    await screen.findByText('Aucun avis.');
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Accueil',
+      'Matériel',
+      'Composants',
+      '23Matériels',
+    ]);
+  });
+});
