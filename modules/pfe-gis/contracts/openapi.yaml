@@ -1,0 +1,866 @@
+openapi: 3.0.3
+info:
+  title: PFE module API
+  version: 1.0.0
+  description: >
+    Final-year projects at ESTIN, from subject to defense report (24 user stories).
+    BR and US numbers are the business rules and user stories of the team.
+servers:
+  - url: http://localhost:8080
+security:
+  - session: []
+tags:
+  - name: session
+  - name: teacher
+  - name: administrator
+  - name: catalog
+  - name: student
+
+paths:
+  /health:
+    get:
+      summary: Is the server running?
+      security: []
+      responses:
+        '200': { description: 'The server answers {"status": "ok"}' }
+
+  /api/auth/sign-in:
+    post:
+      tags: [session]
+      summary: Open a demo account from its address or number (US-01)
+      security: []
+      requestBody: { $ref: '#/components/requestBodies/SignIn' }
+      responses:
+        '200':
+          description: Session token, user and landing screen
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  user: { $ref: '#/components/schemas/User' }
+                  landing: { type: string, enum: [my-subjects, catalog, review] }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/auth/google:
+    post:
+      tags: [session]
+      summary: Open a session with a school Google account (US-01)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [credential]
+              properties:
+                {
+                  credential:
+                    { type: string, description: ID token given by Google to the browser },
+                  role:
+                    {
+                      type: string,
+                      enum: [ETUDIANT, ENSEIGNANT, ADMIN_PFE],
+                      description: Needed when the person has several roles,
+                    },
+                }
+      responses:
+        '200':
+          description: Session token, user and landing screen. If the person has several roles and did not choose, only their name and roles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  user: { $ref: '#/components/schemas/User' }
+                  landing: { type: string, enum: [my-subjects, catalog, review] }
+                  name: { type: string }
+                  roles: { type: array, items: { type: string } }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/auth/platform/start:
+    post:
+      tags: [session]
+      summary: Begin a sign-in with the ESTIN platform (US-01)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                {
+                  silent:
+                    {
+                      type: boolean,
+                      description: Never show the platform's sign-in page. For a person who is already signed in there,
+                    },
+                }
+      responses:
+        '200':
+          description: The address to open, and the state to compare when the person comes back
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  state: { type: string }
+                  url: { type: string }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/auth/platform:
+    post:
+      tags: [session]
+      summary: Open a session for the person that the ESTIN platform confirmed (US-01)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [state]
+              properties:
+                {
+                  state: { type: string },
+                  code: { type: string, description: Given by the platform to the browser },
+                  role:
+                    {
+                      type: string,
+                      enum: [ETUDIANT, ENSEIGNANT, ADMIN_PFE],
+                      description: 'Instead of the code, with the state of the previous answer: the chosen role',
+                    },
+                }
+      responses:
+        '200':
+          description: Session token, user and landing screen. If the person has several roles, only their name and roles, and the state to send with the chosen role
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  user: { $ref: '#/components/schemas/User' }
+                  landing: { type: string, enum: [my-subjects, catalog, review] }
+                  state: { type: string }
+                  name: { type: string }
+                  roles: { type: array, items: { type: string } }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/auth/options:
+    get:
+      tags: [session]
+      summary: The ways to sign in that are open on this server
+      security: []
+      responses:
+        '200':
+          description: Options
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  demoAccounts: { type: boolean }
+                  demoPeople:
+                    type: array
+                    items:
+                      {
+                        type: object,
+                        properties:
+                          {
+                            number: { type: integer },
+                            name: { type: string },
+                            role: { type: string },
+                          },
+                      }
+                  googleClientId: { type: string, description: Empty when Google sign-in is off }
+                  platform:
+                    { type: boolean, description: Whether the sign-in of the ESTIN platform is on }
+  /api/auth/sign-out:
+    post:
+      tags: [session]
+      summary: Close the session
+      responses:
+        '204': { description: Signed out }
+  /api/me:
+    get:
+      tags: [session]
+      summary: The signed-in user
+      responses:
+        '200':
+          description: User
+          content: { application/json: { schema: { $ref: '#/components/schemas/User' } } }
+        '401': { $ref: '#/components/responses/Error' }
+
+  /api/teacher/subjects:
+    get:
+      tags: [teacher]
+      summary: My subjects, with the limit and the reminder (US-05, US-07)
+      responses:
+        '200':
+          description: The teacher's subjects
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  subjects: { type: array, items: { $ref: '#/components/schemas/Subject' } }
+                  canCreate: { type: boolean }
+                  maxSubjects: { type: integer }
+                  createBlockedReason: { type: string }
+                  reminder: { type: string }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [teacher]
+      summary: Write a subject, saved as a draft (US-03, BR1)
+      requestBody: { $ref: '#/components/requestBodies/Subject' }
+      responses:
+        '201': { $ref: '#/components/responses/Subject' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/teacher/subjects/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      tags: [teacher]
+      summary: One of my subjects
+      responses:
+        '200': { $ref: '#/components/responses/Subject' }
+        '403': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [teacher]
+      summary: Edit a draft or a subject sent back for changes (US-04)
+      requestBody: { $ref: '#/components/requestBodies/Subject' }
+      responses:
+        '200': { $ref: '#/components/responses/Subject' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [teacher]
+      summary: Delete a draft (US-04)
+      responses:
+        '204': { description: Deleted }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/teacher/subjects/{id}/submit:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [teacher]
+      summary: Submit a subject for review (US-05)
+      responses:
+        '200': { $ref: '#/components/responses/Subject' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/teacher/subjects/{id}/applications:
+    parameters:
+      - $ref: '#/components/parameters/id'
+      - { name: status, in: query, schema: { $ref: '#/components/schemas/ApplicationStatus' } }
+    get:
+      tags: [teacher]
+      summary: Applications received for a subject (US-12)
+      responses:
+        '200':
+          description: The subject and its applications
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  subject: { $ref: '#/components/schemas/Subject' }
+                  applications: { type: array, items: { $ref: '#/components/schemas/Application' } }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/teacher/applications/{id}/decision:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [teacher]
+      summary: Accept or reject an application (US-13, BR8)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [accept], properties: { accept: { type: boolean } } }
+      responses:
+        '200': { $ref: '#/components/responses/Application' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/teacher/applications/{id}/assign:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [teacher]
+      summary: Assign an accepted student (US-14, BR8, BR9)
+      responses:
+        '201':
+          description: The assignment
+          content: { application/json: { schema: { $ref: '#/components/schemas/Assignment' } } }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /api/admin/subjects/review:
+    get:
+      tags: [administrator]
+      summary: Subjects waiting for a decision, oldest first (US-06)
+      parameters:
+        - { name: teacher, in: query, description: Teacher id, schema: { type: string } }
+        - { name: domain, in: query, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Subjects' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/admin/subjects/{id}/open:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [administrator]
+      summary: Open a subject; a submitted one becomes Under review (US-06)
+      responses:
+        '200': { $ref: '#/components/responses/Subject' }
+  /api/admin/subjects/{id}/decision:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [administrator]
+      summary: Validate, reject or request changes (US-06, BR4)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [validate, reject, changes] }
+                reason: { type: string, description: Required unless the decision is validate }
+      responses:
+        '200': { $ref: '#/components/responses/Subject' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/admin/history:
+    get:
+      tags: [administrator]
+      summary: Every recorded change, newest first (BR18)
+      responses:
+        '200':
+          description: History
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/HistoryEntry' } }
+  /api/admin/overview:
+    get:
+      tags: [administrator]
+      summary: Every subject with its students, and who still needs attention (US-16, US-17)
+      parameters:
+        - {
+            name: q,
+            in: query,
+            description: 'Student name or ID, subject or supervisor. Filters the projects only',
+            schema: { type: string },
+          }
+      responses:
+        '200':
+          description: Overview
+          content: { application/json: { schema: { $ref: '#/components/schemas/Overview' } } }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/admin/report:
+    get:
+      tags: [administrator]
+      summary: Assignment report, one row per student (US-18)
+      parameters:
+        - { $ref: '#/components/parameters/program' }
+        - { $ref: '#/components/parameters/specialty' }
+        - { $ref: '#/components/parameters/group' }
+        - { $ref: '#/components/parameters/teacher' }
+      responses:
+        '200':
+          description: Matching rows, and the choices of each filter
+          content: { application/json: { schema: { $ref: '#/components/schemas/Report' } } }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/admin/report.xlsx:
+    get:
+      tags: [administrator]
+      summary: The same rows as an Excel file (US-18)
+      parameters:
+        - { $ref: '#/components/parameters/program' }
+        - { $ref: '#/components/parameters/specialty' }
+        - { $ref: '#/components/parameters/group' }
+        - { $ref: '#/components/parameters/teacher' }
+      responses:
+        '200':
+          description: Excel file
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /api/catalog:
+    get:
+      tags: [catalog]
+      summary: Validated subjects only (US-08, BR3)
+      parameters:
+        - {
+            name: q,
+            in: query,
+            description: 'Title, domain, technology or teacher',
+            schema: { type: string },
+          }
+        - { name: domain, in: query, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Subjects' }
+  /api/catalog/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      tags: [catalog]
+      summary: Full subject sheet (US-08)
+      responses:
+        '200': { $ref: '#/components/responses/Subject' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/catalog/{id}/apply:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [student]
+      summary: Apply with a motivation (US-10, BR6, BR7)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { type: object, required: [motivation], properties: { motivation: { type: string } } }
+      responses:
+        '201': { $ref: '#/components/responses/Application' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/student/applications:
+    get:
+      tags: [student]
+      summary: My applications (US-11)
+      responses:
+        '200':
+          description: Applications
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Application' } }
+  /api/student/applications/{id}/withdraw:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [student]
+      summary: Withdraw a pending application (US-11)
+      responses:
+        '200': { $ref: '#/components/responses/Application' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/student/pfe:
+    get:
+      tags: [student]
+      summary: My official subject and supervisor (US-15)
+      responses:
+        '200':
+          description: The assignment, or a message when there is none
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assigned: { type: boolean }
+                  message: { type: string }
+                  subject: { $ref: '#/components/schemas/Subject' }
+                  supervisor: { $ref: '#/components/schemas/Person' }
+                  assignedAt: { type: string, format: date-time }
+                  file: { $ref: '#/components/schemas/File' }
+
+  /api/files:
+    get:
+      tags: [administrator, teacher]
+      summary: PFE files of the assigned students (US-21); a teacher sees those of their own students (US-19)
+      parameters:
+        - { name: state, in: query, schema: { type: string, enum: [complete, incomplete] } }
+      responses:
+        '200':
+          description: Files, by student name
+          content:
+            {
+              application/json:
+                { schema: { type: array, items: { $ref: '#/components/schemas/File' } } },
+            }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/files/{id}/documents:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [teacher, student]
+      summary: 'Upload a document: the supervisor the authorization, the student the two others (US-19, US-20, BR10 to BR12)'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [type, file]
+              properties:
+                type: { type: string, enum: [AUTHORIZATION, THESIS, PLAGIARISM] }
+                file: { type: string, format: binary, description: 'PDF, 10 MB at most' }
+      responses:
+        '201':
+          description: The file after the upload
+          content: { application/json: { schema: { $ref: '#/components/schemas/File' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/documents/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      tags: [administrator, teacher, student]
+      summary: Open a PDF; reserved to the administrator, the student, the supervisor and the jury
+      responses:
+        '200':
+          description: PDF file
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/admin/files/{id}/defense:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      tags: [administrator]
+      summary: What the scheduling form needs, with the file already filled in (US-24)
+      responses:
+        '200':
+          description: Form
+          content: { application/json: { schema: { $ref: '#/components/schemas/DefenseForm' } } }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/admin/defenses/check:
+    post:
+      tags: [administrator]
+      summary: Check a defense, even an unfinished form, without saving it (US-25, BR13 to BR15)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/DefenseInput' } } }
+      responses:
+        '200':
+          description: Result of every check
+          content: { application/json: { schema: { $ref: '#/components/schemas/DefenseCheck' } } }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/admin/defenses:
+    post:
+      tags: [administrator]
+      summary: Schedule a defense when every check passes (US-24)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/DefenseInput' } } }
+      responses:
+        '201':
+          description: The scheduled defense
+          content: { application/json: { schema: { $ref: '#/components/schemas/Defense' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/defenses:
+    get:
+      tags: [administrator, teacher]
+      summary: Defenses by date; a teacher sees those of their juries and students
+      responses:
+        '200':
+          description: Defenses
+          content:
+            {
+              application/json:
+                { schema: { type: array, items: { $ref: '#/components/schemas/Defense' } } },
+            }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/defenses/{id}/hold:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [administrator, teacher]
+      summary: Mark a past defense as held; jury president or administrator (US-28)
+      responses:
+        '200':
+          description: The defense
+          content: { application/json: { schema: { $ref: '#/components/schemas/Defense' } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/defenses/{id}/report:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [administrator, teacher]
+      summary: Upload the defense report; jury president or administrator (US-28, BR16)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: 'PDF, 10 MB at most' }
+      responses:
+        '201':
+          description: The defense
+          content: { application/json: { schema: { $ref: '#/components/schemas/Defense' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+components:
+  securitySchemes:
+    session: { type: http, scheme: bearer }
+  parameters:
+    program: { name: program, in: query, schema: { type: string } }
+    specialty: { name: specialty, in: query, schema: { type: string } }
+    group: { name: group, in: query, schema: { type: string } }
+    teacher: { name: teacher, in: query, description: Teacher id, schema: { type: string } }
+    id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+  requestBodies:
+    SignIn:
+      required: true
+      content:
+        application/json:
+          schema:
+            {
+              type: object,
+              description: One of the two,
+              properties:
+                {
+                  email: { type: string, format: email },
+                  number: { type: integer, description: Number in demoPeople },
+                },
+            }
+    Subject:
+      required: true
+      content: { application/json: { schema: { $ref: '#/components/schemas/SubjectInput' } } }
+  responses:
+    Subject:
+      description: A subject
+      content: { application/json: { schema: { $ref: '#/components/schemas/Subject' } } }
+    Subjects:
+      description: Subjects
+      content:
+        application/json:
+          schema: { type: array, items: { $ref: '#/components/schemas/Subject' } }
+    Application:
+      description: An application
+      content: { application/json: { schema: { $ref: '#/components/schemas/Application' } } }
+    Error:
+      description: Refused, with a stable code and a message for the user
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  schemas:
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string, example: REASON_REQUIRED }
+        message: { type: string }
+        details:
+          { type: object, additionalProperties: { type: string }, description: Message per field }
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: string }
+        name: { type: string }
+        role: { type: string, enum: [ADMIN_PFE, ENSEIGNANT, ETUDIANT] }
+        studentId: { type: string }
+        program: { type: string }
+        specialty: { type: string }
+        group: { type: string }
+    Person:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+    SubjectInput:
+      type: object
+      required: [title, description, problemStatement, objectives, capacity]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        problemStatement: { type: string }
+        objectives: { type: string }
+        technologies: { type: string }
+        skills: { type: string }
+        constraints: { type: string }
+        domain: { type: string }
+        capacity: { type: integer, minimum: 1, maximum: 2 }
+    SubjectStatus:
+      type: string
+      enum: [DRAFT, SUBMITTED, UNDER_REVIEW, CHANGES_REQUESTED, VALIDATED, REJECTED, CLOSED]
+    ApplicationStatus:
+      type: string
+      enum: [PENDING, ACCEPTED, REJECTED, WITHDRAWN]
+    Subject:
+      allOf:
+        - $ref: '#/components/schemas/SubjectInput'
+        - type: object
+          properties:
+            id: { type: integer }
+            teacherId: { type: string }
+            year: { type: string }
+            status: { $ref: '#/components/schemas/SubjectStatus' }
+            decisionReason: { type: string }
+            createdAt: { type: string, format: date-time }
+            submittedAt: { type: string, format: date-time }
+            supervisor: { $ref: '#/components/schemas/Person' }
+            applicationsCount: { type: integer }
+            remainingPlaces: { type: integer }
+            editable: { type: boolean }
+            full: { type: boolean }
+            canApply: { type: boolean }
+    Application:
+      type: object
+      properties:
+        id: { type: integer }
+        subjectId: { type: integer }
+        subjectTitle: { type: string }
+        student: { $ref: '#/components/schemas/User' }
+        motivation: { type: string }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        date: { type: string, format: date-time }
+        assigned: { type: boolean }
+        canWithdraw: { type: boolean }
+    Assignment:
+      type: object
+      properties:
+        id: { type: integer }
+        subjectId: { type: integer }
+        studentId: { type: string }
+        teacherId: { type: string }
+        assignedAt: { type: string, format: date-time }
+    DocumentType:
+      type: string
+      enum: [AUTHORIZATION, THESIS, PLAGIARISM, DEFENSE_REPORT]
+    Document:
+      type: object
+      properties:
+        id: { type: integer }
+        type: { $ref: '#/components/schemas/DocumentType' }
+        fileName: { type: string }
+        size: { type: integer, description: In bytes }
+        version: { type: integer }
+        uploadedBy: { type: string }
+        uploadedAt: { type: string, format: date-time }
+    File:
+      type: object
+      properties:
+        assignmentId: { type: integer }
+        student: { $ref: '#/components/schemas/User' }
+        subject: { type: string }
+        supervisor: { $ref: '#/components/schemas/Person' }
+        documents:
+          {
+            type: array,
+            description: Latest version of each,
+            items: { $ref: '#/components/schemas/Document' },
+          }
+        missing:
+          type: array
+          items:
+            type: object
+            properties:
+              type: { $ref: '#/components/schemas/DocumentType' }
+              name: { type: string }
+              expected: { type: string, enum: [supervisor, student] }
+        complete: { type: boolean }
+        canUpload: { type: array, items: { $ref: '#/components/schemas/DocumentType' } }
+        defense: { $ref: '#/components/schemas/Defense' }
+    DefenseInput:
+      type: object
+      properties:
+        assignmentId: { type: integer }
+        date: { type: string, format: date }
+        slot: { type: string, example: '10:00' }
+        room: { type: string }
+        president: { type: string, description: Teacher id }
+        members: { type: array, items: { type: string } }
+        notes: { type: string }
+    DefenseForm:
+      type: object
+      properties:
+        file: { $ref: '#/components/schemas/File' }
+        rooms: { type: array, items: { type: string } }
+        slots: { type: array, items: { type: string } }
+        teachers: { type: array, items: { $ref: '#/components/schemas/Person' } }
+    DefenseCheck:
+      type: object
+      properties:
+        ok: { type: boolean }
+        checks:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                {
+                  type: string,
+                  enum: [documents, date, room, composition, jury, student, supervisor],
+                }
+              state: { type: string, enum: [ok, failed, waiting] }
+              text: { type: string }
+        freeSlots: { type: array, items: { type: string } }
+    Defense:
+      type: object
+      properties:
+        id: { type: integer }
+        date: { type: string, format: date }
+        slot: { type: string }
+        end: { type: string }
+        room: { type: string }
+        status: { type: string, enum: [SCHEDULED, HELD, REPORT_UPLOADED] }
+        notes: { type: string, description: Not sent to the student }
+        student: { $ref: '#/components/schemas/User' }
+        subject: { type: string }
+        supervisor: { $ref: '#/components/schemas/Person' }
+        jury:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/Person'
+              - type: object
+                properties:
+                  president: { type: boolean }
+        documents: { type: array, items: { $ref: '#/components/schemas/Document' } }
+        canHold: { type: boolean }
+        canUploadReport: { type: boolean }
+    HistoryEntry:
+      type: object
+      properties:
+        id: { type: integer }
+        entity: { type: string, enum: [Subject, Application, Assignment, Document, Defense] }
+        entityId: { type: integer }
+        label: { type: string }
+        action: { type: string }
+        author: { type: string }
+        oldStatus: { type: string }
+        newStatus: { type: string }
+        reason: { type: string }
+        date: { type: string, format: date-time }
+    Overview:
+      type: object
+      properties:
+        projects:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/Subject'
+              - type: object
+                properties:
+                  students: { type: array, items: { $ref: '#/components/schemas/User' } }
+                  inconsistent: { type: boolean, description: More students than places }
+        studentsCount: { type: integer }
+        assignedCount: { type: integer }
+        studentsWithoutSubject:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/User'
+              - type: object
+                properties:
+                  activeApplications: { type: integer, description: Pending or accepted }
+        subjectsWithoutApplication: { type: array, items: { $ref: '#/components/schemas/Subject' } }
+    Report:
+      type: object
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/ReportRow' } }
+        programs: { type: array, items: { type: string } }
+        specialties: { type: array, items: { type: string } }
+        groups: { type: array, items: { type: string } }
+        teachers: { type: array, items: { $ref: '#/components/schemas/Person' } }
+    ReportRow:
+      type: object
+      properties:
+        student: { $ref: '#/components/schemas/User' }
+        status: { type: string, enum: [ASSIGNED, PENDING, UNASSIGNED] }
+        subject: { type: string }
+        supervisor: { $ref: '#/components/schemas/Person' }
+        assignedAt: { type: string, format: date-time }

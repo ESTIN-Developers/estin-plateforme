@@ -6,6 +6,10 @@ rôle : l'étudiant trouve son sujet, l'enseignant choisit ses étudiants, la sc
 **[Ouvrir l'application en ligne](https://pfe-estin-production.up.railway.app)** : des comptes de
 démonstration sont proposés sur la page de connexion.
 
+| Catalogue des sujets (étudiant) | Vue d'ensemble (scolarité) |
+|---|---|
+| ![Catalogue : sujets en cartes, recherche, filtre et places restantes](docs/catalog.jpg) | ![Vue d'ensemble : étudiants affectés, étudiants sans sujet, sujets sans candidature](docs/overview.jpg) |
+
 - **Identifiant** : `pfe-gis` (dossier `modules/pfe-gis/`, page `/pfe-gis`)
 - **Équipe** : Aymene CHAABNA, Mohammed SEMAI, Abderrahmene GAOUAOU, Mohamedouelhadjaymen BENFERHAT
 - **Technologies** : Go et Gin, React et Tailwind, SQLite
@@ -42,8 +46,9 @@ connexion.
 
 | Dossier | Rôle |
 |---|---|
+| `contracts/openapi.yaml` | Contrat de l'API de l'application ; un test vérifie qu'il décrit exactement les routes servies |
 | `frontend/` | `@estin/pfe-gis-frontend` : entrée du menu et page de la coque qui affiche l'application |
-| `app/backend/` | API et règles métier (Go, Gin), base SQLite |
+| `app/backend/` | API et règles métier (Go, Gin), base SQLite, tests |
 | `app/frontend/` | Écrans (React, Tailwind, Vite) |
 | `app/Dockerfile` | Image unique : l'API et les écrans |
 
@@ -81,8 +86,12 @@ NEXT_PUBLIC_PFE_GIS_URL=http://localhost:8097 pnpm dev
 ## Vérifier
 
 ```bash
-pnpm nx run-many -t lint test build -p @estin/pfe-gis-frontend
+pnpm nx run-many -t lint test build -p @estin/pfe-gis-frontend    # page de la coque
+(cd modules/pfe-gis/app/backend && go vet ./... && go test ./...)  # application
 ```
+
+Les tests Go couvrent les règles métier, l'API et la connexion ; ils ne demandent ni base ni service à
+démarrer.
 
 ## Données
 
