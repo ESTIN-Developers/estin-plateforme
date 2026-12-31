@@ -1,0 +1,2 @@
+# Client Prisma généré (pnpm install ou nx run @estin/materiel-backend:prisma:generate)
+src/generated/prisma/

@@ -1,0 +1,3148 @@
+openapi: 3.1.0
+info:
+  title: API du module « Matériel » (laboratoire LITAN)
+  version: 0.1.0
+  description: |
+    Gestion du matériel et des ressources du laboratoire LITAN.
+
+    Deux contrôles d'accès s'enchaînent, fermés par défaut :
+    - `x-roles` : rôles de la plateforme, vérifiés par le guard de P1 ;
+    - `x-lab-roles` : rôles de laboratoire, relus en base à chaque appel. Une personne sans adhésion
+      active reçoit 403 `MATERIEL_NOT_A_MEMBER` ou `MATERIEL_MEMBERSHIP_INACTIVE` ; un rôle
+      insuffisant, 403 `MATERIEL_ROLE_FORBIDDEN`.
+
+    Les dates sans heure sont au format AAAA-MM-JJ ; les instants, en UTC (ISO 8601).
+servers:
+  - url: http://localhost:3000
+    description: Coque en développement (relaie /api vers l'application hôte)
+security:
+  - bearer: []
+paths:
+  /api/v1/materiel/health:
+    get:
+      operationId: getHealth
+      summary: Sonde de santé du module
+      security: []
+      x-roles: public
+      responses:
+        '200':
+          description: Le module répond.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                properties:
+                  status:
+                    type: string
+                    const: ok
+  /api/v1/materiel/me:
+    get:
+      operationId: getMe
+      summary: Rôle de laboratoire et droits de la personne connectée
+      description: Inscrit « Accès au module » au journal, au plus une fois toutes les 30 minutes.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+      responses:
+        '200':
+          description: Adhésion.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/members:
+    get:
+      operationId: listMembers
+      summary: Membres du laboratoire
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+      parameters:
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page de membres.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Member'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createMember
+      summary: Ajouter un membre
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - personId
+                - role
+              properties:
+                personId:
+                  $ref: '#/components/schemas/PersonId'
+                role:
+                  $ref: '#/components/schemas/LabRole'
+      responses:
+        '201':
+          description: Membre ajouté.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/members/{personId}:
+    patch:
+      operationId: updateMember
+      summary: Changer le rôle d'un membre, le désactiver ou le réactiver
+      description: 409 `MATERIEL_LAST_ADMIN` si l'opération retire le dernier administrateur actif.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+      parameters:
+        - $ref: '#/components/parameters/PersonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                role:
+                  $ref: '#/components/schemas/LabRole'
+                active:
+                  type: boolean
+      responses:
+        '200':
+          description: Membre modifié.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/people/{personId}:
+    get:
+      operationId: getPerson
+      summary: Vérifier un identifiant auprès du référentiel avant d'ajouter un membre
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+      parameters:
+        - $ref: '#/components/parameters/PersonId'
+      responses:
+        '200':
+          description: Personne, inconnue ou non vérifiable.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - person
+                  - status
+                properties:
+                  person:
+                    $ref: '#/components/schemas/Person'
+                  status:
+                    type: string
+                    enum:
+                      - found
+                      - unknown
+                      - unavailable
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/assignable-members:
+    get:
+      operationId: listAssignableMembers
+      summary: Membres actifs, pour choisir un utilisateur ou un intervenant
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      responses:
+        '200':
+          description: Personnes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Person'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/reference-values:
+    get:
+      operationId: listReferenceValues
+      summary: Catégories, localisations, types de composants et emplacements
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+      parameters:
+        - name: kind
+          in: query
+          schema:
+            $ref: '#/components/schemas/ReferenceKind'
+      responses:
+        '200':
+          description: Valeurs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReferenceValue'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createReferenceValue
+      summary: Ajouter une valeur à une liste
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - kind
+                - label
+              properties:
+                kind:
+                  $ref: '#/components/schemas/ReferenceKind'
+                label:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+      responses:
+        '201':
+          description: Valeur ajoutée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceValue'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/notifications:
+    get:
+      operationId: listNotifications
+      summary: Avis de la personne connectée
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+      parameters:
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page d'avis et nombre de non-lus.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - required:
+                      - unread
+                    properties:
+                      unread:
+                        type: integer
+                        minimum: 0
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Notification'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/notifications/read:
+    post:
+      operationId: readAllNotifications
+      summary: Marquer tous ses avis comme lus
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+      responses:
+        '204':
+          description: Fait.
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/notifications/{id}/read:
+    post:
+      operationId: readNotification
+      summary: Marquer un de ses avis comme lu
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Fait.
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/journal-entries:
+    get:
+      operationId: listJournalEntries
+      summary: Journal des actions, en lecture seule
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+      parameters:
+        - name: actorId
+          in: query
+          schema:
+            $ref: '#/components/schemas/PersonId'
+        - name: action
+          in: query
+          schema:
+            $ref: '#/components/schemas/JournalAction'
+        - name: outcome
+          in: query
+          schema:
+            type: string
+            enum:
+              - success
+              - refused
+        - name: from
+          in: query
+          description: Premier jour inclus.
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: Dernier jour inclus.
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Entrées, de la plus récente à la plus ancienne.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/JournalEntry'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/equipment:
+    get:
+      operationId: listEquipment
+      summary: Rechercher et filtrer le matériel
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+      parameters:
+        - name: q
+          in: query
+          description: Désignation ou référence, sans tenir compte de la casse.
+          schema:
+            type: string
+            maxLength: 100
+        - name: categoryId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: locationId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: state
+          in: query
+          schema:
+            $ref: '#/components/schemas/EquipmentState'
+        - name: supplier
+          in: query
+          schema:
+            type: string
+        - name: currentUserId
+          in: query
+          schema:
+            $ref: '#/components/schemas/PersonId'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page de matériels, par référence.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Equipment'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createEquipment
+      summary: Enregistrer un matériel
+      description: Une référence déjà prise donne 422 sur le champ `reference` (règle `UNIQUE`).
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EquipmentInput'
+      responses:
+        '201':
+          description: Matériel enregistré.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Equipment'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/equipment/filter-options:
+    get:
+      operationId: getEquipmentFilterOptions
+      summary: Fournisseurs et utilisateurs présents dans l'inventaire
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+      responses:
+        '200':
+          description: Valeurs des filtres.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - suppliers
+                  - users
+                properties:
+                  suppliers:
+                    type: array
+                    items:
+                      type: string
+                  users:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Person'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/equipment/{id}:
+    get:
+      operationId: getEquipment
+      summary: Fiche d'un matériel
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Fiche.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Equipment'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: updateEquipment
+      summary: Modifier, affecter, déplacer ou reprendre un matériel
+      description: >
+        Affecter un matériel disponible le met « en service » ; retirer son utilisateur le rend
+
+        « disponible ». Chaque changement d'utilisateur ou de lieu ajoute un mouvement à
+        l'historique.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Mêmes champs que EquipmentInput, tous facultatifs ; au moins un.
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                designation:
+                  type: string
+                  minLength: 1
+                  maxLength: 150
+                reference:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+                categoryId:
+                  type: string
+                  format: uuid
+                locationId:
+                  type: string
+                  format: uuid
+                state:
+                  $ref: '#/components/schemas/EquipmentState'
+                supplier:
+                  type:
+                    - string
+                    - 'null'
+                  maxLength: 150
+                acquiredOn:
+                  type:
+                    - string
+                    - 'null'
+                  format: date
+                  description: Pas dans le futur.
+                currentUserId:
+                  type:
+                    - string
+                    - 'null'
+                  description: Membre actif du laboratoire.
+      responses:
+        '200':
+          description: Matériel modifié.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Equipment'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/equipment/{id}/label:
+    get:
+      operationId: getEquipmentLabel
+      summary: Contenu de l'étiquette à imprimer
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description:
+            Adresse à encoder en QR code (inchangée si la fiche est modifiée), référence et
+            désignation.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - url
+                  - reference
+                  - designation
+                properties:
+                  url:
+                    type: string
+                    format: uri
+                  reference:
+                    type: string
+                  designation:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/equipment/{id}/movements:
+    get:
+      operationId: listEquipmentMovements
+      summary: Historique des mouvements et affectations, du plus récent au plus ancien
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page de mouvements.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/EquipmentMovement'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/components:
+    get:
+      operationId: listComponents
+      summary: Stock des composants
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: typeId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: storageId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: low
+          in: query
+          description: '`true` : seulement les stocks faibles.'
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page de composants.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Component'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createComponent
+      summary: Ajouter un composant au stock
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComponentInput'
+      responses:
+        '201':
+          description: Composant ajouté.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Component'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/components/{id}:
+    get:
+      operationId: getComponent
+      summary: Fiche d'un composant
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Fiche.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Component'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: updateComponent
+      summary: Modifier un composant ou corriger sa quantité
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Mêmes champs que ComponentInput, tous facultatifs ; au moins un.
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 150
+                typeId:
+                  type: string
+                  format: uuid
+                storageId:
+                  type: string
+                  format: uuid
+                quantity:
+                  type: integer
+                  minimum: 0
+                threshold:
+                  type: integer
+                  minimum: 0
+                enteredOn:
+                  type: string
+                  format: date
+                  description: Aujourd'hui par défaut ; pas dans le futur.
+      responses:
+        '200':
+          description: Composant modifié.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Component'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/components/{id}/stock-movements:
+    get:
+      operationId: listStockMovements
+      summary: Mouvements de stock d'un composant
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page de mouvements, du plus récent au plus ancien.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/StockMovement'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/loans:
+    get:
+      operationId: listOpenLoans
+      summary: Emprunts en cours de tout le laboratoire
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page d'emprunts en cours.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Loan'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createLoan
+      summary: Emprunter un composant
+      description: 409 `MATERIEL_INSUFFICIENT_STOCK` (`detail.available`) si le stock ne suffit pas.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - componentId
+                - quantity
+              properties:
+                componentId:
+                  type: string
+                  format: uuid
+                quantity:
+                  type: integer
+                  minimum: 1
+      responses:
+        '201':
+          description: Emprunt enregistré.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/loans/mine:
+    get:
+      operationId: listMyLoans
+      summary: Mes emprunts en cours
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+      parameters:
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page d'emprunts en cours.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Loan'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/loans/{id}/returns:
+    post:
+      operationId: returnLoan
+      summary: Rendre tout ou partie d'un emprunt
+      description: >
+        Par l'emprunteur, ou par un administrateur ou responsable. 409
+        `MATERIEL_RETURN_EXCEEDS_LOAN`
+
+        (`detail.remaining`) au-delà de ce qui reste à rendre ; 404 pour l'emprunt d'un autre
+        membre.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - quantity
+              properties:
+                quantity:
+                  type: integer
+                  minimum: 1
+      responses:
+        '201':
+          description: Retour enregistré.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/requests:
+    get:
+      operationId: listRequests
+      summary: Demandes de tout le laboratoire
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/RequestStatus'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page de demandes, de la plus récente à la plus ancienne.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createRequest
+      summary: Déclarer un besoin
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestInput'
+      responses:
+        '201':
+          description: Demande créée « En attente ».
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/requests/mine:
+    get:
+      operationId: listMyRequests
+      summary: Mes demandes
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/RequestStatus'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page de mes demandes.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/requests/{id}:
+    get:
+      operationId: getRequest
+      summary: Une demande et la date de chaque étape
+      description: |
+        Hors administrateur et responsable : ses propres demandes seulement, sinon 404.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Demande.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/requests/{id}/validation:
+    post:
+      operationId: approveRequest
+      summary: Valider une demande en attente
+      description: |
+        409 `MATERIEL_REQUEST_ALREADY_DECIDED` si elle a déjà été traitée. Le demandeur est prévenu.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type:
+                    - string
+                    - 'null'
+                  maxLength: 1000
+      responses:
+        '200':
+          description: Demande validée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/requests/{id}/refusal:
+    post:
+      operationId: refuseRequest
+      summary: Refuser une demande en attente
+      description: |
+        Motif obligatoire. 409 `MATERIEL_REQUEST_ALREADY_DECIDED` si elle a déjà été traitée.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+      responses:
+        '200':
+          description: Demande refusée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/requests/{id}/processing:
+    post:
+      operationId: startRequest
+      summary: Passer une demande validée « En cours »
+      description: |
+        409 `MATERIEL_INVALID_TRANSITION` depuis un autre statut.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Demande en cours.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/requests/{id}/delivery:
+    post:
+      operationId: deliverRequest
+      summary: Marquer comme livrée une demande en cours
+      description: |
+        409 `MATERIEL_INVALID_TRANSITION` depuis un autre statut.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Demande livrée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/requests/{id}/integration:
+    post:
+      operationId: integrateRequest
+      summary: Ajouter une demande livrée au matériel ou au stock
+      description: |
+        En une ou plusieurs fois, sans dépasser la quantité demandée
+        (409 `MATERIEL_INTEGRATION_EXCEEDS_REQUEST`). Un matériel s'ajoute un par un.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationInput'
+      responses:
+        '201':
+          description: Ajout enregistré.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/anomalies:
+    get:
+      operationId: listAnomalies
+      summary: Anomalies signalées dans le laboratoire
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/AnomalyStatus'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page d'anomalies, de la plus récente à la plus ancienne.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Anomaly'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: reportAnomaly
+      summary: Signaler une anomalie sur un équipement
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - equipmentId
+                - description
+              properties:
+                equipmentId:
+                  type: string
+                  format: uuid
+                description:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+      responses:
+        '201':
+          description: Anomalie « signalée » ; les responsables sont prévenus.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Anomaly'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/anomalies/mine:
+    get:
+      operationId: listMyAnomalies
+      summary: Mes signalements
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/AnomalyStatus'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page de mes signalements.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Anomaly'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/anomalies/{id}:
+    get:
+      operationId: getAnomaly
+      summary: Une anomalie
+      description: |
+        Hors administrateur et responsable : ses propres signalements seulement, sinon 404.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Anomalie.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Anomaly'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/anomalies/{id}/handling:
+    post:
+      operationId: handleAnomaly
+      summary: Prendre en charge une anomalie signalée
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - state
+              properties:
+                state:
+                  type: string
+                  enum:
+                    - broken
+                    - under_maintenance
+      responses:
+        '200':
+          description: Anomalie prise en charge, état de l'équipement mis à jour.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Anomaly'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/anomalies/{id}/resolution:
+    post:
+      operationId: resolveAnomaly
+      summary: Résoudre une anomalie prise en charge
+      description: >
+        L'équipement redevient « en service » s'il a un utilisateur, sinon « disponible », sauf si
+        une
+
+        autre anomalie est en cours.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - resolution
+              properties:
+                resolution:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+      responses:
+        '200':
+          description: Anomalie résolue.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Anomaly'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/interventions:
+    get:
+      operationId: listInterventions
+      summary: Historique des interventions techniques
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - name: equipmentId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: anomalyId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page d'interventions.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Intervention'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createIntervention
+      summary: Enregistrer une intervention
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterventionInput'
+      responses:
+        '201':
+          description: Intervention enregistrée.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/maintenance-plans:
+    get:
+      operationId: listMaintenancePlans
+      summary: Maintenances préventives, par échéance
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Page de maintenances.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/MaintenancePlan'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createMaintenancePlan
+      summary: Planifier une maintenance préventive
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - equipmentId
+                - title
+                - plannedOn
+                - periodDays
+              properties:
+                equipmentId:
+                  type: string
+                  format: uuid
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 150
+                plannedOn:
+                  type: string
+                  format: date
+                periodDays:
+                  type: integer
+                  minimum: 1
+                  maximum: 3650
+                reminderDays:
+                  type: integer
+                  minimum: 0
+                  maximum: 365
+                  default: 7
+      responses:
+        '201':
+          description: Maintenance planifiée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePlan'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/maintenance-plans/{id}:
+    patch:
+      operationId: updateMaintenancePlan
+      summary: Modifier, suspendre ou reprendre une maintenance
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 150
+                plannedOn:
+                  type: string
+                  format: date
+                periodDays:
+                  type: integer
+                  minimum: 1
+                  maximum: 3650
+                reminderDays:
+                  type: integer
+                  minimum: 0
+                  maximum: 365
+                active:
+                  type: boolean
+      responses:
+        '200':
+          description: Maintenance modifiée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePlan'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/maintenance-plans/{id}/completion:
+    post:
+      operationId: completeMaintenance
+      summary: Marquer une échéance comme effectuée
+      description: >
+        L'échéance suivante est la date de réalisation plus la périodicité. 409 si l'échéance
+        affichée a
+
+        déjà été marquée comme effectuée, ou si la maintenance est suspendue.
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - plannedOn
+                - completedOn
+              properties:
+                plannedOn:
+                  type: string
+                  format: date
+                  description: Échéance affichée.
+                completedOn:
+                  type: string
+                  format: date
+                  description: Pas dans le futur.
+      responses:
+        '200':
+          description: Échéance suivante programmée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePlan'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Tableau de bord selon le rôle
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+      responses:
+        '200':
+          description: Blocs du tableau de bord.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /api/v1/materiel/backups/latest:
+    get:
+      operationId: getLatestBackup
+      summary: Dernière sauvegarde de la base
+      x-roles:
+        - student
+        - teacher
+        - administration
+        - department-head
+      x-lab-roles:
+        - admin
+      responses:
+        '200':
+          description: Dernière sauvegarde, ou `null`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - backup
+                properties:
+                  backup:
+                    oneOf:
+                      - $ref: '#/components/schemas/Backup'
+                      - type: 'null'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Jeton d'accès Keycloak (realm estin), voir platform/identity/docs/format-jwt.md.
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PersonId:
+      name: personId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/PersonId'
+    Page:
+      name: page
+      in: query
+      description: 20 éléments par page.
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+  responses:
+    Error:
+      description: Erreur au format commun { code, message, detail }.
+      content:
+        application/json:
+          schema:
+            $ref: ../../../platform/shell/errors/error.schema.json
+  schemas:
+    LabRole:
+      type: string
+      enum:
+        - admin
+        - team_lead
+        - permanent
+        - associate
+        - guest
+    PersonId:
+      type: string
+      pattern: ^(etu|ens|adm|tst)-[0-9]{4}$
+      maxLength: 40
+      examples:
+        - etu-0083
+    Person:
+      type: object
+      description:
+        '`name` est `null` si le référentiel ne connaît pas la personne, ne la montre pas ou ne
+        répond pas.'
+      required:
+        - id
+        - name
+      properties:
+        id:
+          $ref: '#/components/schemas/PersonId'
+        name:
+          type:
+            - string
+            - 'null'
+    Page:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+        pagination:
+          type: object
+          required:
+            - page
+            - pageSize
+            - totalItems
+            - totalPages
+          properties:
+            page:
+              type: integer
+            pageSize:
+              type: integer
+              const: 20
+            totalItems:
+              type: integer
+            totalPages:
+              type: integer
+    Me:
+      type: object
+      required:
+        - personId
+        - name
+        - role
+        - permissions
+      properties:
+        personId:
+          $ref: '#/components/schemas/PersonId'
+        name:
+          type: string
+          description: Nom du jeton, jamais stocké.
+        role:
+          $ref: '#/components/schemas/LabRole'
+        permissions:
+          type: array
+          items:
+            type: string
+            enum:
+              - viewEquipment
+              - manageEquipment
+              - viewEquipmentHistory
+              - viewComponents
+              - manageComponents
+              - borrowComponents
+              - reportAnomalies
+              - declareRequests
+              - decideRequests
+              - manageMaintenance
+              - manageMembers
+              - viewJournal
+    Member:
+      type: object
+      required:
+        - person
+        - role
+        - active
+        - createdAt
+      properties:
+        person:
+          $ref: '#/components/schemas/Person'
+        role:
+          $ref: '#/components/schemas/LabRole'
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    ReferenceKind:
+      type: string
+      enum:
+        - category
+        - location
+        - component_type
+        - storage
+    ReferenceValue:
+      type: object
+      required:
+        - id
+        - kind
+        - label
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/ReferenceKind'
+        label:
+          type: string
+    Notification:
+      type: object
+      required:
+        - id
+        - type
+        - subject
+        - status
+        - targetId
+        - readAt
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+            - low_stock
+            - anomaly_reported
+            - anomaly_updated
+            - request_submitted
+            - request_updated
+            - maintenance_due
+        subject:
+          type: string
+        status:
+          type:
+            - string
+            - 'null'
+        targetId:
+          type: string
+          format: uuid
+        readAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    JournalAction:
+      type: string
+      enum:
+        - module.access
+        - page.view
+        - member.create
+        - member.update
+        - member.role_change
+        - member.deactivate
+        - member.reactivate
+        - reference.create
+        - equipment.create
+        - equipment.update
+        - equipment.assign
+        - equipment.return
+        - equipment.relocate
+        - equipment.state_change
+        - component.create
+        - component.update
+        - component.borrow
+        - component.return
+        - request.create
+        - request.approve
+        - request.refuse
+        - request.start
+        - request.deliver
+        - request.integrate
+        - anomaly.report
+        - anomaly.handle
+        - anomaly.resolve
+        - intervention.create
+        - maintenance.create
+        - maintenance.update
+        - maintenance.complete
+    JournalEntry:
+      type: object
+      required:
+        - id
+        - createdAt
+        - actor
+        - action
+        - object
+        - outcome
+        - detail
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        actor:
+          $ref: '#/components/schemas/Person'
+        action:
+          $ref: '#/components/schemas/JournalAction'
+        object:
+          type:
+            - string
+            - 'null'
+        outcome:
+          type: string
+          enum:
+            - success
+            - refused
+        detail:
+          type:
+            - object
+            - 'null'
+    Labelled:
+      type: object
+      required:
+        - id
+        - label
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+    EquipmentState:
+      type: string
+      enum:
+        - available
+        - in_use
+        - broken
+        - under_maintenance
+        - retired
+    EquipmentInput:
+      type: object
+      additionalProperties: false
+      required:
+        - designation
+        - reference
+        - categoryId
+        - locationId
+        - state
+      properties:
+        designation:
+          type: string
+          minLength: 1
+          maxLength: 150
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 50
+        categoryId:
+          type: string
+          format: uuid
+        locationId:
+          type: string
+          format: uuid
+        state:
+          $ref: '#/components/schemas/EquipmentState'
+        supplier:
+          type:
+            - string
+            - 'null'
+          maxLength: 150
+        acquiredOn:
+          type:
+            - string
+            - 'null'
+          format: date
+          description: Pas dans le futur.
+        currentUserId:
+          type:
+            - string
+            - 'null'
+          description: Membre actif du laboratoire.
+    Equipment:
+      type: object
+      required:
+        - id
+        - designation
+        - reference
+        - category
+        - location
+        - supplier
+        - acquiredOn
+        - state
+        - currentUser
+      properties:
+        id:
+          type: string
+          format: uuid
+        designation:
+          type: string
+        reference:
+          type: string
+        category:
+          $ref: '#/components/schemas/Labelled'
+        location:
+          $ref: '#/components/schemas/Labelled'
+        supplier:
+          type:
+            - string
+            - 'null'
+        acquiredOn:
+          type:
+            - string
+            - 'null'
+          format: date
+        state:
+          $ref: '#/components/schemas/EquipmentState'
+        currentUser:
+          oneOf:
+            - $ref: '#/components/schemas/Person'
+            - type: 'null'
+    EquipmentMovement:
+      type: object
+      required:
+        - id
+        - createdAt
+        - type
+        - user
+        - from
+        - to
+        - author
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        type:
+          type: string
+          enum:
+            - assignment
+            - return
+            - relocation
+        user:
+          oneOf:
+            - $ref: '#/components/schemas/Person'
+            - type: 'null'
+        from:
+          type:
+            - string
+            - 'null'
+          description: Lieu de départ d'un déplacement.
+        to:
+          type:
+            - string
+            - 'null'
+          description: Lieu d'arrivée d'un déplacement.
+        author:
+          $ref: '#/components/schemas/Person'
+    ComponentInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - typeId
+        - storageId
+        - quantity
+        - threshold
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        typeId:
+          type: string
+          format: uuid
+        storageId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 0
+        threshold:
+          type: integer
+          minimum: 0
+        enteredOn:
+          type: string
+          format: date
+          description: Aujourd'hui par défaut ; pas dans le futur.
+    Component:
+      type: object
+      required:
+        - id
+        - name
+        - type
+        - storage
+        - quantity
+        - threshold
+        - low
+        - enteredOn
+        - lastExitOn
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/Labelled'
+        storage:
+          $ref: '#/components/schemas/Labelled'
+        quantity:
+          type: integer
+          minimum: 0
+        threshold:
+          type: integer
+          minimum: 0
+        low:
+          type: boolean
+          description: Quantité inférieure ou égale au seuil.
+        enteredOn:
+          type: string
+          format: date
+        lastExitOn:
+          type:
+            - string
+            - 'null'
+          format: date
+          description: Date du dernier emprunt.
+    StockMovement:
+      type: object
+      required:
+        - id
+        - createdAt
+        - type
+        - delta
+        - quantityAfter
+        - author
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        type:
+          type: string
+          enum:
+            - entry
+            - adjustment
+            - loan
+            - return
+            - delivery
+        delta:
+          type: integer
+        quantityAfter:
+          type: integer
+          minimum: 0
+        author:
+          $ref: '#/components/schemas/Person'
+    Loan:
+      type: object
+      required:
+        - id
+        - component
+        - borrower
+        - quantity
+        - remaining
+        - borrowedAt
+        - closedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        component:
+          type: object
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+        borrower:
+          $ref: '#/components/schemas/Person'
+        quantity:
+          type: integer
+          minimum: 1
+        remaining:
+          type: integer
+          minimum: 0
+        borrowedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    RequestType:
+      type: string
+      enum:
+        - new_equipment
+        - restocking
+        - other
+    RequestStatus:
+      type: string
+      enum:
+        - pending
+        - approved
+        - in_progress
+        - delivered
+        - refused
+    RequestInput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - designation
+        - quantity
+        - justification
+      properties:
+        type:
+          $ref: '#/components/schemas/RequestType'
+        designation:
+          type: string
+          minLength: 1
+          maxLength: 150
+        quantity:
+          type: integer
+          minimum: 1
+        justification:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    IntegrationInput:
+      oneOf:
+        - type: object
+          description: Champs de EquipmentInput, plus `target`.
+          additionalProperties: false
+          required:
+            - target
+            - designation
+            - reference
+            - categoryId
+            - locationId
+            - state
+          properties:
+            designation:
+              type: string
+              minLength: 1
+              maxLength: 150
+            reference:
+              type: string
+              minLength: 1
+              maxLength: 50
+            categoryId:
+              type: string
+              format: uuid
+            locationId:
+              type: string
+              format: uuid
+            state:
+              $ref: '#/components/schemas/EquipmentState'
+            supplier:
+              type:
+                - string
+                - 'null'
+              maxLength: 150
+            acquiredOn:
+              type:
+                - string
+                - 'null'
+              format: date
+              description: Pas dans le futur.
+            currentUserId:
+              type:
+                - string
+                - 'null'
+              description: Membre actif du laboratoire.
+            target:
+              type: string
+              const: equipment
+        - type: object
+          additionalProperties: false
+          required:
+            - target
+            - componentId
+            - quantity
+          properties:
+            target:
+              type: string
+              const: existing_component
+            componentId:
+              type: string
+              format: uuid
+            quantity:
+              type: integer
+              minimum: 1
+        - type: object
+          description: Champs de ComponentInput, plus `target` ; quantité d'au moins 1.
+          additionalProperties: false
+          required:
+            - target
+            - name
+            - typeId
+            - storageId
+            - quantity
+            - threshold
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 150
+            typeId:
+              type: string
+              format: uuid
+            storageId:
+              type: string
+              format: uuid
+            quantity:
+              type: integer
+              minimum: 1
+            threshold:
+              type: integer
+              minimum: 0
+            enteredOn:
+              type: string
+              format: date
+              description: Aujourd'hui par défaut ; pas dans le futur.
+            target:
+              type: string
+              const: new_component
+    Request:
+      type: object
+      required:
+        - id
+        - type
+        - designation
+        - quantity
+        - justification
+        - requester
+        - status
+        - decisionReason
+        - createdAt
+        - integratedQuantity
+        - events
+        - integrations
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/RequestType'
+        designation:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        justification:
+          type: string
+        requester:
+          $ref: '#/components/schemas/Person'
+        status:
+          $ref: '#/components/schemas/RequestStatus'
+        decisionReason:
+          type:
+            - string
+            - 'null'
+        createdAt:
+          type: string
+          format: date-time
+        integratedQuantity:
+          type: integer
+          minimum: 0
+          description: Déjà ajoutée au matériel ou au stock.
+        events:
+          type: array
+          description: Chaque statut atteint, dans l'ordre.
+          items:
+            type: object
+            required:
+              - status
+              - at
+              - author
+              - reason
+            properties:
+              status:
+                $ref: '#/components/schemas/RequestStatus'
+              at:
+                type: string
+                format: date-time
+              author:
+                $ref: '#/components/schemas/Person'
+              reason:
+                type:
+                  - string
+                  - 'null'
+        integrations:
+          type: array
+          items:
+            type: object
+            required:
+              - at
+              - quantity
+              - equipment
+              - component
+            properties:
+              at:
+                type: string
+                format: date-time
+              quantity:
+                type: integer
+              equipment:
+                type:
+                  - object
+                  - 'null'
+                properties:
+                  id:
+                    type: string
+                  reference:
+                    type: string
+              component:
+                type:
+                  - object
+                  - 'null'
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+    EquipmentRef:
+      type: object
+      required:
+        - id
+        - reference
+        - designation
+        - state
+      properties:
+        id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        designation:
+          type: string
+        state:
+          $ref: '#/components/schemas/EquipmentState'
+    AnomalyStatus:
+      type: string
+      enum:
+        - reported
+        - in_progress
+        - resolved
+    Anomaly:
+      type: object
+      required:
+        - id
+        - equipment
+        - description
+        - reporter
+        - status
+        - createdAt
+        - handledBy
+        - handledAt
+        - resolvedBy
+        - resolvedAt
+        - resolution
+      properties:
+        id:
+          type: string
+          format: uuid
+        equipment:
+          $ref: '#/components/schemas/EquipmentRef'
+        description:
+          type: string
+        reporter:
+          $ref: '#/components/schemas/Person'
+        status:
+          $ref: '#/components/schemas/AnomalyStatus'
+        createdAt:
+          type: string
+          format: date-time
+        handledBy:
+          oneOf:
+            - $ref: '#/components/schemas/Person'
+            - type: 'null'
+        handledAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        resolvedBy:
+          oneOf:
+            - $ref: '#/components/schemas/Person'
+            - type: 'null'
+        resolvedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        resolution:
+          type:
+            - string
+            - 'null'
+    InterventionType:
+      type: string
+      enum:
+        - diagnosis
+        - repair
+        - preventive
+        - other
+    InterventionInput:
+      type: object
+      description:
+        Intervenant obligatoire, soit un membre (`technicianId`), soit un organisme externe
+        (`provider`).
+      additionalProperties: false
+      required:
+        - equipmentId
+        - type
+        - performedOn
+        - description
+      properties:
+        equipmentId:
+          type: string
+          format: uuid
+        anomalyId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        type:
+          $ref: '#/components/schemas/InterventionType'
+        performedOn:
+          type: string
+          format: date
+          description: Pas dans le futur.
+        description:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        technicianId:
+          type:
+            - string
+            - 'null'
+          description: Membre actif du laboratoire.
+        provider:
+          type:
+            - string
+            - 'null'
+          maxLength: 150
+          description: Nom d'organisme, jamais d'une personne.
+        equipmentState:
+          type:
+            - string
+            - 'null'
+          enum:
+            - broken
+            - under_maintenance
+            - operational
+            - null
+    Intervention:
+      type: object
+      required:
+        - id
+        - equipment
+        - anomalyId
+        - type
+        - performedOn
+        - description
+        - technician
+        - provider
+        - author
+      properties:
+        id:
+          type: string
+          format: uuid
+        equipment:
+          $ref: '#/components/schemas/EquipmentRef'
+        anomalyId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        type:
+          $ref: '#/components/schemas/InterventionType'
+        performedOn:
+          type: string
+          format: date
+        description:
+          type: string
+        technician:
+          oneOf:
+            - $ref: '#/components/schemas/Person'
+            - type: 'null'
+        provider:
+          type:
+            - string
+            - 'null'
+        author:
+          $ref: '#/components/schemas/Person'
+    MaintenancePlan:
+      type: object
+      required:
+        - id
+        - equipment
+        - title
+        - plannedOn
+        - periodDays
+        - reminderDays
+        - active
+        - due
+        - lastCompletedOn
+      properties:
+        id:
+          type: string
+          format: uuid
+        equipment:
+          $ref: '#/components/schemas/EquipmentRef'
+        title:
+          type: string
+        plannedOn:
+          type: string
+          format: date
+        periodDays:
+          type: integer
+        reminderDays:
+          type: integer
+        active:
+          type: boolean
+        due:
+          type: string
+          enum:
+            - suspended
+            - overdue
+            - soon
+            - planned
+        lastCompletedOn:
+          type:
+            - string
+            - 'null'
+          format: date
+    Backup:
+      type: object
+      required:
+        - at
+        - fileName
+        - sizeBytes
+      properties:
+        at:
+          type: string
+          format: date-time
+        fileName:
+          type: string
+        sizeBytes:
+          type: integer
+    Dashboard:
+      type: object
+      description: '`null` : bloc que le rôle ne voit pas.'
+      required:
+        - equipment
+        - myLoans
+        - myRequests
+        - lead
+        - admin
+      properties:
+        equipment:
+          type: integer
+          description: Matériels non réformés.
+        myLoans:
+          type:
+            - integer
+            - 'null'
+        myRequests:
+          type:
+            - integer
+            - 'null'
+        lead:
+          type:
+            - object
+            - 'null'
+          required:
+            - lowStock
+            - pendingRequests
+            - openAnomalies
+            - dueMaintenance
+            - alerts
+            - toProcess
+          properties:
+            lowStock:
+              type: integer
+            pendingRequests:
+              type: integer
+            openAnomalies:
+              type: integer
+            dueMaintenance:
+              type: integer
+            alerts:
+              type: array
+              maxItems: 5
+              items:
+                $ref: '#/components/schemas/Component'
+            toProcess:
+              type: array
+              maxItems: 5
+              items:
+                $ref: '#/components/schemas/Request'
+        admin:
+          type:
+            - object
+            - 'null'
+          required:
+            - activeMembers
+            - lastBackup
+          properties:
+            activeMembers:
+              type: integer
+            lastBackup:
+              oneOf:
+                - $ref: '#/components/schemas/Backup'
+                - type: 'null'

@@ -1,0 +1,503 @@
+// Schéma Prisma du module Matériel — schéma PostgreSQL `materiel` (un schéma par module, ADR-0002).
+//
+// - Les personnes sont désignées par l'identifiant du référentiel (ADR-0004 : `etu-0083`…) ; jamais
+//   de nom, d'adresse ni d'autre donnée personnelle (loi 18-07).
+// - Les contraintes CHECK et les déclencheurs « ajout seul » sont écrits en SQL dans la migration
+//   initiale : Prisma ne sait pas les décrire.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["materiel"]
+}
+
+// ---------- Membres et listes de valeurs ----------
+
+enum LabRole {
+  admin
+  team_lead
+  permanent
+  associate
+  guest
+
+  @@map("lab_role")
+  @@schema("materiel")
+}
+
+model Member {
+  personId  String   @id @map("person_id") @db.VarChar(40)
+  role      LabRole
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  equipment Equipment[]
+
+  @@index([role, active])
+  @@map("members")
+  @@schema("materiel")
+}
+
+enum ReferenceKind {
+  category
+  location
+  component_type
+  storage
+
+  @@map("reference_kind")
+  @@schema("materiel")
+}
+
+/// Catégories, localisations, types de composants et emplacements. `labelKey` : libellé normalisé.
+model ReferenceValue {
+  id       String        @id @default(uuid(7)) @db.Uuid
+  kind     ReferenceKind
+  label    String        @db.VarChar(80)
+  labelKey String        @map("label_key") @db.VarChar(80)
+
+  equipmentByCategory Equipment[]         @relation("EquipmentCategory")
+  equipmentByLocation Equipment[]         @relation("EquipmentLocation")
+  movementsFrom       EquipmentMovement[] @relation("MovementFrom")
+  movementsTo         EquipmentMovement[] @relation("MovementTo")
+  componentsByType    Component[]         @relation("ComponentType")
+  componentsByStorage Component[]         @relation("ComponentStorage")
+
+  @@unique([kind, labelKey])
+  @@map("reference_values")
+  @@schema("materiel")
+}
+
+// ---------- Matériel ----------
+
+enum EquipmentState {
+  available
+  in_use
+  broken
+  under_maintenance
+  retired
+
+  @@map("equipment_state")
+  @@schema("materiel")
+}
+
+/// `referenceKey` : référence en majuscules, pour une unicité sans tenir compte de la casse.
+model Equipment {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  designation   String         @db.VarChar(150)
+  reference     String         @db.VarChar(50)
+  referenceKey  String         @unique @map("reference_key") @db.VarChar(50)
+  categoryId    String         @map("category_id") @db.Uuid
+  locationId    String         @map("location_id") @db.Uuid
+  supplier      String?        @db.VarChar(150)
+  acquiredOn    DateTime?      @map("acquired_on") @db.Date
+  state         EquipmentState
+  currentUserId String?        @map("current_user_id") @db.VarChar(40)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  category         ReferenceValue       @relation("EquipmentCategory", fields: [categoryId], references: [id], onDelete: Restrict)
+  location         ReferenceValue       @relation("EquipmentLocation", fields: [locationId], references: [id], onDelete: Restrict)
+  currentUser      Member?              @relation(fields: [currentUserId], references: [personId], onDelete: Restrict)
+  movements        EquipmentMovement[]
+  anomalies        Anomaly[]
+  interventions    Intervention[]
+  maintenancePlans MaintenancePlan[]
+  integrations     RequestIntegration[]
+
+  @@index([categoryId])
+  @@index([locationId])
+  @@index([state])
+  @@index([currentUserId])
+  @@map("equipment")
+  @@schema("materiel")
+}
+
+enum MovementType {
+  assignment
+  return
+  relocation
+
+  @@map("movement_type")
+  @@schema("materiel")
+}
+
+/// Ajout seul (déclencheur). `userId` : personne affectée, ou qui rend le matériel.
+model EquipmentMovement {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  equipmentId    String       @map("equipment_id") @db.Uuid
+  type           MovementType
+  userId         String?      @map("user_id") @db.VarChar(40)
+  fromLocationId String?      @map("from_location_id") @db.Uuid
+  toLocationId   String?      @map("to_location_id") @db.Uuid
+  authorId       String       @map("author_id") @db.VarChar(40)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  equipment    Equipment       @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  fromLocation ReferenceValue? @relation("MovementFrom", fields: [fromLocationId], references: [id], onDelete: Restrict)
+  toLocation   ReferenceValue? @relation("MovementTo", fields: [toLocationId], references: [id], onDelete: Restrict)
+
+  @@index([equipmentId, createdAt])
+  @@map("equipment_movements")
+  @@schema("materiel")
+}
+
+// ---------- Composants ----------
+
+model Component {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  name       String    @db.VarChar(150)
+  typeId     String    @map("type_id") @db.Uuid
+  storageId  String    @map("storage_id") @db.Uuid
+  quantity   Int
+  threshold  Int
+  enteredOn  DateTime  @map("entered_on") @db.Date
+  lastExitOn DateTime? @map("last_exit_on") @db.Date
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  type         ReferenceValue       @relation("ComponentType", fields: [typeId], references: [id], onDelete: Restrict)
+  storage      ReferenceValue       @relation("ComponentStorage", fields: [storageId], references: [id], onDelete: Restrict)
+  movements    StockMovement[]
+  loans        Loan[]
+  alerts       StockAlert[]
+  integrations RequestIntegration[]
+
+  @@index([typeId])
+  @@index([storageId])
+  @@map("components")
+  @@schema("materiel")
+}
+
+enum StockMovementType {
+  entry
+  adjustment
+  loan
+  return
+  delivery
+
+  @@map("stock_movement_type")
+  @@schema("materiel")
+}
+
+/// Ajout seul (déclencheur).
+model StockMovement {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  componentId   String            @map("component_id") @db.Uuid
+  type          StockMovementType
+  delta         Int
+  quantityAfter Int               @map("quantity_after")
+  authorId      String            @map("author_id") @db.VarChar(40)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  component Component @relation(fields: [componentId], references: [id], onDelete: Restrict)
+
+  @@index([componentId, createdAt])
+  @@map("stock_movements")
+  @@schema("materiel")
+}
+
+model Loan {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  componentId      String    @map("component_id") @db.Uuid
+  borrowerId       String    @map("borrower_id") @db.VarChar(40)
+  quantity         Int
+  returnedQuantity Int       @default(0) @map("returned_quantity")
+  borrowedAt       DateTime  @default(now()) @map("borrowed_at") @db.Timestamptz(3)
+  closedAt         DateTime? @map("closed_at") @db.Timestamptz(3)
+
+  component Component    @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  returns   LoanReturn[]
+
+  @@index([borrowerId, closedAt])
+  @@index([componentId])
+  @@map("loans")
+  @@schema("materiel")
+}
+
+/// Ajout seul (déclencheur). `authorId` peut différer de l'emprunteur (retour saisi par un responsable).
+model LoanReturn {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  loanId    String   @map("loan_id") @db.Uuid
+  quantity  Int
+  authorId  String   @map("author_id") @db.VarChar(40)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  loan Loan @relation(fields: [loanId], references: [id], onDelete: Restrict)
+
+  @@index([loanId])
+  @@map("loan_returns")
+  @@schema("materiel")
+}
+
+/// `openKey` = identifiant du composant tant que l'alerte est ouverte, puis NULL : l'unicité de cette
+/// colonne garantit une seule alerte ouverte par composant.
+model StockAlert {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  componentId String    @map("component_id") @db.Uuid
+  openKey     String?   @unique @map("open_key") @db.Uuid
+  quantity    Int
+  threshold   Int
+  openedAt    DateTime  @default(now()) @map("opened_at") @db.Timestamptz(3)
+  closedAt    DateTime? @map("closed_at") @db.Timestamptz(3)
+
+  component Component @relation(fields: [componentId], references: [id], onDelete: Restrict)
+
+  @@index([componentId])
+  @@map("stock_alerts")
+  @@schema("materiel")
+}
+
+// ---------- Demandes ----------
+
+enum RequestType {
+  new_equipment
+  restocking
+  other
+
+  @@map("request_type")
+  @@schema("materiel")
+}
+
+enum RequestStatus {
+  pending
+  approved
+  in_progress
+  delivered
+  refused
+
+  @@map("request_status")
+  @@schema("materiel")
+}
+
+model SupplyRequest {
+  id                 String        @id @default(uuid(7)) @db.Uuid
+  type               RequestType
+  designation        String        @db.VarChar(150)
+  quantity           Int
+  justification      String        @db.VarChar(2000)
+  requesterId        String        @map("requester_id") @db.VarChar(40)
+  status             RequestStatus @default(pending)
+  decisionReason     String?       @map("decision_reason") @db.VarChar(1000)
+  integratedQuantity Int           @default(0) @map("integrated_quantity")
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  events       RequestEvent[]
+  integrations RequestIntegration[]
+
+  @@index([requesterId, createdAt])
+  @@index([status, createdAt])
+  @@map("requests")
+  @@schema("materiel")
+}
+
+/// Ajout seul (déclencheur) : chaque statut atteint, daté.
+model RequestEvent {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  requestId String        @map("request_id") @db.Uuid
+  status    RequestStatus
+  authorId  String        @map("author_id") @db.VarChar(40)
+  reason    String?       @db.VarChar(1000)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  request SupplyRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+
+  @@unique([requestId, status])
+  @@map("request_events")
+  @@schema("materiel")
+}
+
+/// Ajout seul (déclencheur) : ce qu'une demande livrée a ajouté au matériel ou au stock.
+model RequestIntegration {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  requestId   String   @map("request_id") @db.Uuid
+  equipmentId String?  @map("equipment_id") @db.Uuid
+  componentId String?  @map("component_id") @db.Uuid
+  quantity    Int
+  authorId    String   @map("author_id") @db.VarChar(40)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  request   SupplyRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  equipment Equipment?    @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  component Component?    @relation(fields: [componentId], references: [id], onDelete: Restrict)
+
+  @@index([requestId])
+  @@map("request_integrations")
+  @@schema("materiel")
+}
+
+// ---------- Maintenance ----------
+
+enum AnomalyStatus {
+  reported
+  in_progress
+  resolved
+
+  @@map("anomaly_status")
+  @@schema("materiel")
+}
+
+model Anomaly {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  equipmentId  String        @map("equipment_id") @db.Uuid
+  description  String        @db.VarChar(2000)
+  reporterId   String        @map("reporter_id") @db.VarChar(40)
+  status       AnomalyStatus @default(reported)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  handledById  String?       @map("handled_by_id") @db.VarChar(40)
+  handledAt    DateTime?     @map("handled_at") @db.Timestamptz(3)
+  resolvedById String?       @map("resolved_by_id") @db.VarChar(40)
+  resolvedAt   DateTime?     @map("resolved_at") @db.Timestamptz(3)
+  resolution   String?       @db.VarChar(2000)
+
+  equipment     Equipment      @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  interventions Intervention[]
+
+  @@index([equipmentId, status])
+  @@index([reporterId])
+  @@index([status, createdAt])
+  @@map("anomalies")
+  @@schema("materiel")
+}
+
+enum InterventionType {
+  diagnosis
+  repair
+  preventive
+  other
+
+  @@map("intervention_type")
+  @@schema("materiel")
+}
+
+/// Intervenant : un membre (`technicianId`) ou un organisme externe (`provider`, jamais une personne).
+model Intervention {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  equipmentId  String           @map("equipment_id") @db.Uuid
+  anomalyId    String?          @map("anomaly_id") @db.Uuid
+  type         InterventionType
+  performedOn  DateTime         @map("performed_on") @db.Date
+  description  String           @db.VarChar(2000)
+  technicianId String?          @map("technician_id") @db.VarChar(40)
+  provider     String?          @db.VarChar(150)
+  authorId     String           @map("author_id") @db.VarChar(40)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  equipment Equipment @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  anomaly   Anomaly?  @relation(fields: [anomalyId], references: [id], onDelete: Restrict)
+
+  @@index([equipmentId, performedOn])
+  @@map("interventions")
+  @@schema("materiel")
+}
+
+model MaintenancePlan {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  equipmentId  String   @map("equipment_id") @db.Uuid
+  title        String   @db.VarChar(150)
+  plannedOn    DateTime @map("planned_on") @db.Date
+  periodDays   Int      @map("period_days")
+  reminderDays Int      @default(7) @map("reminder_days")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  equipment   Equipment               @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  completions MaintenanceCompletion[]
+
+  @@index([active, plannedOn])
+  @@index([equipmentId])
+  @@map("maintenance_plans")
+  @@schema("materiel")
+}
+
+/// Ajout seul (déclencheur). `plannedOn` : échéance honorée ; la suivante est portée par le plan.
+model MaintenanceCompletion {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  planId      String   @map("plan_id") @db.Uuid
+  plannedOn   DateTime @map("planned_on") @db.Date
+  completedOn DateTime @map("completed_on") @db.Date
+  authorId    String   @map("author_id") @db.VarChar(40)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  plan MaintenancePlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([planId, createdAt])
+  @@map("maintenance_completions")
+  @@schema("materiel")
+}
+
+// ---------- Avis, journal, sauvegardes ----------
+
+enum NotificationType {
+  low_stock
+  anomaly_reported
+  anomaly_updated
+  request_submitted
+  request_updated
+  maintenance_due
+
+  @@map("notification_type")
+  @@schema("materiel")
+}
+
+/// `subject` : désignation du matériel, du composant ou de la demande ; jamais un nom de personne.
+model Notification {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  recipientId String           @map("recipient_id") @db.VarChar(40)
+  type        NotificationType
+  subject     String           @db.VarChar(250)
+  status      String?          @db.VarChar(30)
+  targetId    String           @map("target_id") @db.Uuid
+  dedupeKey   String?          @unique @map("dedupe_key") @db.VarChar(200)
+  readAt      DateTime?        @map("read_at") @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([recipientId, readAt, createdAt])
+  @@map("notifications")
+  @@schema("materiel")
+}
+
+enum JournalOutcome {
+  success
+  refused
+
+  @@map("journal_outcome")
+  @@schema("materiel")
+}
+
+/// Ajout seul (déclencheur).
+model JournalEntry {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  actorId   String         @map("actor_id") @db.VarChar(40)
+  action    String         @db.VarChar(60)
+  object    String?        @db.VarChar(250)
+  outcome   JournalOutcome @default(success)
+  detail    Json?
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@map("journal_entries")
+  @@schema("materiel")
+}
+
+/// Écrite par tools/backup.mjs après une copie relue. Ajout seul (déclencheur).
+model BackupRun {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  fileName  String   @map("file_name") @db.VarChar(200)
+  sizeBytes BigInt   @map("size_bytes")
+  sha256    String   @db.Char(64)
+
+  @@index([createdAt])
+  @@map("backup_runs")
+  @@schema("materiel")
+}
