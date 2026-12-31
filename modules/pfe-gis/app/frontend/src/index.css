@@ -1,0 +1,107 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+
+/* Design tokens: every colour and font of the screens is defined here. */
+@theme {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Inter Variable', sans-serif;
+
+  --color-page: #f4f5f7;
+  --color-surface: #ffffff;
+  --color-soft: #f9fafb;
+  --color-line: #e4e7ec;
+  --color-control: #d0d5dd;
+  --color-ink: #101828;
+  --color-body: #344054;
+  --color-muted: #5b6576;
+  --color-navy: #0f2a5f;
+  --color-navy-text: #c3cee6;
+  --color-primary: #1d4ed8; /* links and marks */
+  --color-primary-dark: #1e3a8a;
+  --color-fill: #1d4ed8; /* solid buttons, under white text */
+  --color-fill-dark: #1e3a8a;
+  --color-primary-soft: #e8eefc;
+  --color-ok: #116149;
+  --color-ok-soft: #e6f4ee;
+  --color-warn: #9a4a00;
+  --color-warn-soft: #fff1e6;
+  --color-danger: #b42318;
+  --color-danger-line: #f3c7c2;
+  --color-danger-soft: #fef3f2;
+}
+
+/* Dark mode: the same tokens with other values. The screens do not
+   change, and paper stays white. */
+@media not print {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-page: #0d121c;
+    --color-surface: #151b28;
+    --color-soft: #1a2130;
+    --color-line: #283246;
+    --color-control: #46536e;
+    --color-ink: #e9edf5;
+    --color-body: #c3cbd9;
+    --color-muted: #97a3b8;
+    --color-navy: #17315f;
+    --color-navy-text: #b9c7e4;
+    --color-primary: #8fb0ff;
+    --color-primary-dark: #b8ccff;
+    --color-primary-soft: #1d2b4d;
+    --color-fill: #3563e0;
+    --color-fill-dark: #2a52c4;
+    --color-ok: #6fcf9f;
+    --color-ok-soft: #14342b;
+    --color-warn: #f2b279;
+    --color-warn-soft: #3a2816;
+    --color-danger: #ff9f95;
+    --color-danger-line: #6f3531;
+    --color-danger-soft: #3b1d1e;
+  }
+}
+
+@page {
+  size: A4 landscape;
+  margin: 14mm;
+}
+
+/* Dialogs and messages rise into place. */
+.appear {
+  animation: appear 160ms ease-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5rem; /* what gets the focus is never under the fixed header */
+  }
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-balance;
+  }
+  button:not(:disabled),
+  label:has(input[type='radio']:not(:disabled)) {
+    cursor: pointer;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input[type='radio']:focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}

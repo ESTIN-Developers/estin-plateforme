@@ -3,6 +3,7 @@ import { helloModule } from '@estin/hello-frontend';
 import { pfeModule } from '@estin/pfe-frontend';
 import { pfeStagesModule } from '@estin/pfe-stages-frontend';
 import { litanModule } from '@estin/litan-frontend';
+import { pfeGisModule } from '@estin/pfe-gis-frontend';
 // estin:module-imports — `pnpm module:creer` ajoute les imports au-dessus de cette ligne.
 
 /**
@@ -13,6 +14,7 @@ import { litanModule } from '@estin/litan-frontend';
 export const MODULES: ModuleManifest[] = [
   pfeStagesModule,
   litanModule,
+  pfeGisModule,
   helloModule,
   pfeModule,
   // estin:module-list — `pnpm module:creer` ajoute les modules au-dessus de cette ligne.
