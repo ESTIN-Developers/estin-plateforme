@@ -5,6 +5,8 @@ packages:
   - 'modules/**'
   # Le gabarit de module est copié par `pnpm module:creer`, il n'est pas un paquet.
   - '!platform/shell/template/**'
+  # Application Go + React de l'équipe GIS : construite à part, avec son propre Dockerfile.
+  - '!modules/pfe-gis/app/**'
   - '!**/node_modules/**'
   - '!**/dist/**'
   - '!**/.next/**'

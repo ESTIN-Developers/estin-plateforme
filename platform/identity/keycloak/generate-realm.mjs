@@ -473,6 +473,27 @@ const realm = {
       protocolMappers: estinMappers,
     },
     {
+      clientId: 'pfe-gis',
+      name: "PFE (application de l'équipe GIS)",
+      description:
+        'Application hébergée hors de la coque : même session SSO, échange du code côté serveur.',
+      enabled: true,
+      publicClient: true,
+      standardFlowEnabled: true,
+      implicitFlowEnabled: false,
+      directAccessGrantsEnabled: false,
+      serviceAccountsEnabled: false,
+      protocol: 'openid-connect',
+      redirectUris: [
+        'https://pfe-estin-production.up.railway.app/sign-in/platform',
+        'http://localhost:8097/sign-in/platform',
+      ],
+      webOrigins: [],
+      attributes: { 'pkce.code.challenge.method': 'S256' },
+      fullScopeAllowed: true,
+      protocolMappers: estinMappers,
+    },
+    {
       clientId: 'estin-dev-cli',
       name: 'Outils de développement (curl, tests)',
       description: 'Développement et tests uniquement : mot de passe direct. Jamais en production.',

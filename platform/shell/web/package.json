@@ -17,6 +17,7 @@
     "@estin/identity-web": "workspace:*",
     "@estin/litan-frontend": "workspace:*",
     "@estin/pfe-frontend": "workspace:*",
+    "@estin/pfe-gis-frontend": "workspace:*",
     "@estin/pfe-stages-frontend": "workspace:*",
     "@estin/shell-errors": "workspace:*",
     "@estin/shell-ui": "workspace:*",

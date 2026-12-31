@@ -1,0 +1,17 @@
+{
+  "clientId": "",
+  "users": [
+    { "email": "first.admin@estin.dz", "name": "First Admin", "roles": ["administrator"] },
+    { "email": "first.teacher@estin.dz", "name": "First Teacher", "roles": ["teacher"] },
+    {
+      "email": "first.student@estin.dz",
+      "name": "First Student",
+      "roles": ["student", "teacher"],
+      "studentId": "2021-0000",
+      "program": "ING",
+      "specialty": "Software Engineering",
+      "group": "G1",
+      "demo": true
+    }
+  ]
+}
